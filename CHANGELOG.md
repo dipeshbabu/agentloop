@@ -24,6 +24,17 @@ trace, study, receipt, API and database schema versions.
 
 ### Fixed
 
+- The optimization search counts what it can't see (#434). Failed, errored
+  and interrupted attempts now count toward `max_cost_usd`; a failure of
+  unknown cost used to count as zero. With a cost budget and no declared
+  per-attempt bound, unknown cost stops the search (`cost_unknown`). Reports
+  are schema v2, with a `budget` block that states each limit's use,
+  overshoot, enforcement and whether it was hard, plus `planned_attempts`.
+  An `Evaluator` can declare `enforces_deadline` and `max_attempt_cost_usd`
+  to make limits hard: it receives the deadline, cancellation and remaining
+  budget, and the search reserves the bound before each attempt.
+  `process_evaluator` runs a command per attempt and stops it, with its child
+  processes, at the deadline or on cancellation.
 - `agentloop mcp` stops work it is asked to stop, and a bad request can no
   longer take it down (#433):
   - A request id that is a list or object crashed the server; ids must now be

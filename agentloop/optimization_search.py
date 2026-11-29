@@ -35,9 +35,30 @@ Order of work:
 4. Once, at the end: the selected combination and the baseline on the
    held-out cases, which are never seen during tuning.
 
-Budgets stop the search early and say why. If a cost budget is set and an
-attempt reports unknown cost, the budget can't be checked, so the search stops
-rather than guess.
+Budgets stop the search early and say why (issue #434). The report's
+``budget`` block records, for time and cost, the limit, what was used, any
+overshoot, how the limit was enforced and whether it was a hard limit:
+
+* A plain ``evaluate`` callback is cooperative: limits are checked between
+  attempts, so one slow or expensive attempt can overshoot them, and the
+  report says by how much.
+* An :class:`Evaluator` can declare what it enforces. ``enforces_deadline``
+  means it stops at ``context.deadline``, which makes the time limit hard.
+  ``max_attempt_cost_usd`` is an upper bound on one attempt's cost: the search
+  reserves it before dispatch and refuses an attempt whose bound does not fit
+  in what is left, which makes the cost limit hard as long as no attempt
+  exceeds its bound (an attempt that does is recorded, and the limit is then
+  reported as soft).
+* Unknown consumption is never counted as zero. Every attempt's cost is
+  counted, including failed, errored and interrupted ones (``cost_usd`` in a
+  result, or :class:`AttemptFailedError`). An attempt whose cost is unknown counts
+  at its declared bound; with no bound, a cost budget can't be checked, so the
+  search stops (``cost_unknown``) rather than guess.
+* Cancellation reaches the evaluator as ``context.cancel``. An attempt still
+  running when the search is cancelled is kept as ``interrupted``, with its
+  cost, and never retried.
+
+An incomplete search (any stop reason) is never recommended.
 """
 
 from __future__ import annotations
@@ -53,7 +74,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-SCHEMA = "agentloop.optimization_search/v1"
+SCHEMA = "agentloop.optimization_search/v2"
+# Clock tolerance before an evaluator that enforces deadlines counts as late.
+DEADLINE_TOLERANCE_S = 0.5
 
 
 class SearchError(ValueError):
@@ -104,6 +127,115 @@ class SearchBudget:
             not isinstance(self.max_cost_usd, int | float) or not self.max_cost_usd > 0
         ):
             raise SearchError("max_cost_usd must be positive when set")
+
+
+class AttemptFailedError(Exception):
+    """Raised by an evaluator for a failed attempt whose cost it knows.
+
+    Any other exception is a failure of unknown cost.
+    """
+
+    def __init__(self, reason: str, *, cost_usd: float | None = None) -> None:
+        super().__init__(reason)
+        self.cost_usd = cost_usd
+
+
+@dataclass(frozen=True)
+class AttemptContext:
+    """What an :class:`Evaluator` is told about one attempt."""
+
+    deadline: float  # on the search clock; the whole time budget's end
+    cancel: threading.Event  # set when the search is cancelled
+    cost_remaining_usd: float | None  # cost budget left before this attempt, if any
+    clock: Callable[[], float] = time.monotonic
+
+    def remaining_s(self) -> float:
+        return max(0.0, self.deadline - self.clock())
+
+
+@dataclass(frozen=True)
+class Evaluator:
+    """An evaluate function plus the limits it enforces itself.
+
+    ``run(interventions, case_id, context)`` returns the same mapping as a
+    plain ``evaluate``. Declare only what the evaluator really guarantees: the
+    report calls a limit hard on the strength of these declarations.
+    """
+
+    run: Callable[[tuple[str, ...], str, AttemptContext], Mapping[str, Any]]
+    enforces_deadline: bool = False
+    max_attempt_cost_usd: float | None = None
+
+    def __post_init__(self) -> None:
+        if not callable(self.run):
+            raise SearchError("Evaluator.run must be callable")
+        if type(self.enforces_deadline) is not bool:
+            raise SearchError("enforces_deadline must be True or False")
+        bound = self.max_attempt_cost_usd
+        if bound is not None and (
+            isinstance(bound, bool)
+            or not isinstance(bound, int | float)
+            or not math.isfinite(bound)
+            or bound < 0
+        ):
+            raise SearchError("max_attempt_cost_usd must be a finite non-negative number")
+
+
+def process_evaluator(
+    command: Callable[[tuple[str, ...], str], Sequence[str]],
+    *,
+    cwd: str,
+    max_attempt_cost_usd: float | None = None,
+) -> Evaluator:
+    """Evaluate each attempt by running a host-approved command (no shell).
+
+    ``command(interventions, case_id)`` returns the argv. The command prints
+    the result mapping as JSON on its last output line (within the last 2000
+    characters). It gets the time left in the budget and is stopped, with its
+    child processes, when that runs out or the search is cancelled, so the
+    time limit is hard (see ``agentloop.process_tree``). Its cost is whatever
+    it reports, or unknown when it is stopped or fails.
+    """
+    from agentloop.process_tree import run_process_tree
+
+    def run(combo: tuple[str, ...], case: str, context: AttemptContext) -> Mapping[str, Any]:
+        remaining = context.remaining_s()
+        if remaining <= 0:
+            raise AttemptFailedError("no time left in the budget", cost_usd=0.0)
+        outcome = run_process_tree(
+            list(command(combo, case)), cwd=cwd, timeout=min(remaining, 3600), cancel=context.cancel
+        )
+        receipt = {
+            key: outcome[key] for key in ("outcome", "exit_code", "termination") if key in outcome
+        }
+        if outcome["outcome"] == "failed_to_start":
+            raise AttemptFailedError(f"command could not start ({outcome['error']})", cost_usd=0.0)
+        if outcome["outcome"] != "exited":
+            return {
+                "status": "error",
+                "reason": f"command {outcome['outcome']}",
+                "receipt": receipt,
+            }
+        lines = [line for line in outcome["output_tail"].splitlines() if line.strip()]
+        try:
+            result = json.loads(lines[-1]) if lines else None
+        except ValueError:
+            result = None
+        if not isinstance(result, dict):
+            return {
+                "status": "error",
+                "reason": "the command printed no JSON result",
+                "receipt": receipt,
+            }
+        if outcome["exit_code"] != 0:
+            result = {
+                **result,
+                "status": "error",
+                "reason": f"command exited with code {outcome['exit_code']}",
+            }
+        return {**result, "receipt": receipt}
+
+    return Evaluator(run=run, enforces_deadline=True, max_attempt_cost_usd=max_attempt_cost_usd)
 
 
 @dataclass(frozen=True)
@@ -175,54 +307,147 @@ class _StopSearchError(Exception):
 
 
 class _Runner:
-    def __init__(self, spec, evaluate, cancel, clock):
-        self.spec, self.evaluate, self.cancel, self.clock = spec, evaluate, cancel, clock
+    def __init__(self, spec, evaluator: Evaluator, cancel, clock):
+        self.spec, self.evaluator, self.clock = spec, evaluator, clock
+        self.cancel = cancel if cancel is not None else threading.Event()
         self.started = clock()
+        self.deadline = self.started + spec.budget.max_elapsed_s
         self.attempts: list[dict[str, Any]] = []
-        self.cost = 0.0
+        self.measured_cost = 0.0  # costs attempts reported
+        self.cost_upper_bound = 0.0  # plus the declared bound for each unknown cost
+        self.unknown_cost_attempts = 0
+        self.cost_bound_exceeded = 0
+        self.late_attempts = 0  # finished after the deadline they were given
 
     def _check_budget(self) -> None:
         budget = self.spec.budget
-        if self.cancel is not None and self.cancel.is_set():
+        if self.cancel.is_set():
             raise _StopSearchError("cancelled")
         if len(self.attempts) >= budget.max_attempts:
             raise _StopSearchError("attempt_budget_exhausted")
-        if self.clock() - self.started >= budget.max_elapsed_s:
+        if self.clock() >= self.deadline:
             raise _StopSearchError("time_budget_exhausted")
-        if budget.max_cost_usd is not None and self.cost >= budget.max_cost_usd:
-            raise _StopSearchError("cost_budget_exhausted")
+        if budget.max_cost_usd is not None:
+            if self.cost_upper_bound >= budget.max_cost_usd:
+                raise _StopSearchError("cost_budget_exhausted")
+            bound = self.evaluator.max_attempt_cost_usd
+            if bound is not None and self.cost_upper_bound + bound > budget.max_cost_usd + 1e-12:
+                # Reservation: the next attempt could cost more than is left.
+                raise _StopSearchError("cost_budget_insufficient_for_next_attempt")
 
     def attempt(self, combo: tuple[str, ...], case: str, phase: str) -> dict[str, Any]:
         self._check_budget()
+        budget = self.spec.budget
         record: dict[str, Any] = {
             "index": len(self.attempts),
             "phase": phase,
             "interventions": list(combo),
             "case": case,
         }
+        remaining_cost = (
+            None if budget.max_cost_usd is None else budget.max_cost_usd - self.cost_upper_bound
+        )
+        context = AttemptContext(self.deadline, self.cancel, remaining_cost, self.clock)
         start = self.clock()
+        reported_cost: Any = None
+        stop: str | None = None
         try:
-            raw = self.evaluate(combo, case)
+            raw = self.evaluator.run(combo, case, context)
         except KeyboardInterrupt:
             record.update(status="interrupted", reason="interrupted by the caller")
-            self.attempts.append(record)
-            raise _StopSearchError("interrupted") from None
+            stop = "interrupted"
+        except AttemptFailedError as error:
+            record.update(status="failed", reason=str(error)[:500])
+            reported_cost = error.cost_usd
         except Exception as error:  # noqa: BLE001 - every failure is retained as evidence
             record.update(status="failed", reason=f"{type(error).__name__}: {error}"[:500])
-            self.attempts.append(record)
-            return record
-        finally:
-            record["evaluation_s"] = round(self.clock() - start, 6)
-        record.update(_validated(raw, self.spec))
+        else:
+            record.update(_validated(raw, self.spec))
+            if isinstance(raw, Mapping):
+                reported_cost = raw.get("cost_usd")
+                receipt = raw.get("receipt")
+                if isinstance(receipt, Mapping):
+                    record["receipt"] = json.loads(json.dumps(receipt, default=str))
+        finished = self.clock()
+        record["evaluation_s"] = round(finished - start, 6)
+        if self.evaluator.enforces_deadline and finished > self.deadline + DEADLINE_TOLERANCE_S:
+            record["late_s"] = round(finished - self.deadline, 6)
+            self.late_attempts += 1
+        if stop is None and self.cancel.is_set():
+            # Still running when the search was cancelled: whatever it returned
+            # is partial evidence, kept but never used.
+            record.update(
+                status="interrupted", reason="the search was cancelled during the attempt"
+            )
+            record.pop("metrics", None)
+            stop = "cancelled"
+        self._account(record, reported_cost)
         self.attempts.append(record)
-        cost = record.get("metrics", {}).get("cost_usd")
-        if self.spec.budget.max_cost_usd is not None:
-            if cost is None and record["status"] == "ok":
-                raise _StopSearchError("cost_unknown")
-            self.cost += cost or 0.0
-        if self.cancel is not None and self.cancel.is_set():
-            raise _StopSearchError("cancelled")
+        if stop is not None:
+            raise _StopSearchError(stop)
+        if (
+            budget.max_cost_usd is not None
+            and record["cost_usd"] is None
+            and self.evaluator.max_attempt_cost_usd is None
+        ):
+            raise _StopSearchError("cost_unknown")
         return record
+
+    def _account(self, record: dict[str, Any], reported: Any) -> None:
+        """Record an attempt's cost; unknown cost is never counted as zero."""
+        cost = _number(reported)
+        if cost is not None and cost < 0:
+            cost = None
+        record["cost_usd"] = cost
+        bound = self.evaluator.max_attempt_cost_usd
+        if cost is None:
+            self.unknown_cost_attempts += 1
+            if bound is not None:
+                record["cost_upper_bound_usd"] = bound
+                self.cost_upper_bound += bound
+            return
+        self.measured_cost += cost
+        self.cost_upper_bound += cost
+        if bound is not None and cost > bound + 1e-12:
+            record["cost_bound_exceeded"] = True
+            self.cost_bound_exceeded += 1
+
+    def budget_report(self, stop_reason: str | None) -> dict[str, Any]:
+        budget, elapsed = self.spec.budget, self.clock() - self.started
+        hard_time = self.evaluator.enforces_deadline and self.late_attempts == 0
+        report: dict[str, Any] = {
+            "stop_reason": stop_reason,
+            "attempts": {"limit": budget.max_attempts, "used": len(self.attempts)},
+            "time": {
+                "limit_s": budget.max_elapsed_s,
+                "elapsed_s": round(elapsed, 6),
+                "overshoot_s": round(max(0.0, elapsed - budget.max_elapsed_s), 6),
+                "enforcement": "evaluator_deadline"
+                if self.evaluator.enforces_deadline
+                else "checked_between_attempts",
+                "hard_limit": hard_time,
+                "late_attempts": self.late_attempts,
+            },
+            "cost": None,
+        }
+        if budget.max_cost_usd is not None:
+            bound = self.evaluator.max_attempt_cost_usd
+            unbounded_unknown = bound is None and self.unknown_cost_attempts > 0
+            report["cost"] = {
+                "limit_usd": budget.max_cost_usd,
+                "measured_usd": round(self.measured_cost, 6),
+                "upper_bound_usd": None if unbounded_unknown else round(self.cost_upper_bound, 6),
+                "unknown_cost_attempts": self.unknown_cost_attempts,
+                "overshoot_usd": None
+                if unbounded_unknown
+                else round(max(0.0, self.cost_upper_bound - budget.max_cost_usd), 6),
+                "enforcement": "reserved_per_attempt_bound"
+                if bound is not None
+                else "checked_between_attempts",
+                "hard_limit": bound is not None and self.cost_bound_exceeded == 0,
+                "attempts_over_bound": self.cost_bound_exceeded,
+            }
+        return report
 
 
 def _number(value: Any) -> float | None:
@@ -251,17 +476,26 @@ def _validated(raw: Any, spec: SearchSpec) -> dict[str, Any]:
 
 def run_search(
     spec: SearchSpec,
-    evaluate: Callable[[tuple[str, ...], str], Mapping[str, Any]],
+    evaluate: Evaluator | Callable[[tuple[str, ...], str], Mapping[str, Any]],
     *,
     cancel: threading.Event | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
-    """Run the search. Returns a report for review; never applies anything."""
+    """Run the search. Returns a report for review; never applies anything.
+
+    ``evaluate`` is an :class:`Evaluator`, or a plain ``evaluate(interventions,
+    case_id)`` callback, which is treated as cooperative: it enforces nothing.
+    """
     if not isinstance(spec, SearchSpec):
         raise SearchError("spec must be a SearchSpec")
-    if not callable(evaluate):
-        raise SearchError("evaluate must be callable")
-    runner = _Runner(spec, evaluate, cancel, clock)
+    if isinstance(evaluate, Evaluator):
+        evaluator = evaluate
+    elif callable(evaluate):
+        legacy = evaluate
+        evaluator = Evaluator(run=lambda combo, case, context: legacy(combo, case))
+    else:
+        raise SearchError("evaluate must be an Evaluator or callable")
+    runner = _Runner(spec, evaluator, cancel, clock)
     rng = random.Random(spec.seed)  # nosec B311 - seeded tie order, not security
     primary = spec.objectives[0]
     conflicts = {i.name: i.conflicts_with for i in spec.interventions}
@@ -306,11 +540,15 @@ def run_search(
         "selected": list(selected),
         "held_out": _held_out_summary(held_out, spec) if held_out else None,
         "decision": decision,
+        "planned_attempts": _planned(spec),
+        "budget": runner.budget_report(stop_reason),
         "overhead": {
             "attempts": len(runner.attempts),
             "elapsed_s": round(elapsed, 6),
             "evaluation_s": round(sum(a.get("evaluation_s", 0.0) for a in runner.attempts), 6),
-            "measured_cost_usd": round(runner.cost, 6) if spec.budget.max_cost_usd else None,
+            "measured_cost_usd": round(runner.measured_cost, 6)
+            if spec.budget.max_cost_usd
+            else None,
         },
         "deployed": False,
     }
@@ -320,12 +558,33 @@ def run_search(
     return report
 
 
+def _planned(spec: SearchSpec) -> dict[str, Any]:
+    """Attempts each phase needs, fixed before the search starts.
+
+    Combinations are chosen adaptively, so only their upper bound is known.
+    """
+    tuning, held = len(spec.tuning_cases), len(spec.held_out_cases)
+    singles = len(spec.interventions)
+    return {
+        "baseline": tuning,
+        "single": tuning * singles,
+        "combination_at_most": tuning * max(0, min(singles, spec.max_combination_size) - 1),
+        "held_out": 2 * held,
+    }
+
+
 def _stable(report: dict[str, Any]) -> dict[str, Any]:
     """The report without wall-clock fields, for a reproducible digest."""
     copy = json.loads(json.dumps(report, default=str))
     copy.pop("overhead", None)
+    budget = copy.get("budget") or {}
+    budget.pop("time", None)
     for attempt in copy["attempts"]:
         attempt.pop("evaluation_s", None)
+        attempt.pop("late_s", None)
+        receipt = attempt.get("receipt")
+        if isinstance(receipt, dict):
+            receipt.pop("termination", None)
     return copy
 
 
@@ -492,11 +751,15 @@ def _decision(selected, summaries, held_out, spec, stop_reason) -> dict[str, Any
 
 
 __all__ = [
+    "AttemptContext",
+    "AttemptFailedError",
+    "Evaluator",
     "Intervention",
     "Objective",
     "SCHEMA",
     "SearchBudget",
     "SearchError",
     "SearchSpec",
+    "process_evaluator",
     "run_search",
 ]
