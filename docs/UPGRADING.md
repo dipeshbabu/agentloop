@@ -18,6 +18,16 @@ Since `0.3.0` (unreleased):
   size, scope and freshness and hashable arguments and immutable returns. It
   abstains on requests that worked before. See
   [the pass](TRANSFORMATIONS.md#astmemoize_pure_function).
+- **Optimization search reports are schema v2.** Failed, errored and
+  interrupted attempts now count toward `max_cost_usd`. With a cost budget, a
+  failure whose cost is unknown stops the search (`cost_unknown`) unless the
+  evaluator declares `max_attempt_cost_usd`; it used to count as zero. Reports
+  add `budget` and `planned_attempts`, and each attempt has `cost_usd`. A plain
+  `evaluate` callback still works and is reported as cooperative. See
+  [optimization search](OPTIMIZATION_SEARCH.md#hard-and-soft-limits).
+- **`agentloop mcp`** refuses request ids that aren't strings or integers, and
+  ids already in use. It refuses calls beyond `--max-inflight` (default 4) as
+  busy. See [time limits and cancellation](MCP.md#time-limits-and-cancellation).
 
 Version `0.3.0` adds the quality-constrained optimization toolkit. Everything
 in it is opt-in, and existing traces, API v1, native trace schema 1.1 and the
