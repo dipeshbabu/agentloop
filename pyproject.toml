@@ -117,6 +117,7 @@ quote-style = "double"
 # list. Add a module here once `uv run --frozen mypy` passes with it included.
 python_version = "3.11"
 files = [
+  "agentloop/acceptance.py",
   "agentloop/conditioned_calibration.py",
   "agentloop/content_fingerprints.py",
   "agentloop/content_rules.py",

@@ -61,6 +61,74 @@ An intervention keeps quality when no tuning case's quality falls more than
 `quality_floor` below the baseline's on that case, and every case ran
 successfully. Unknown objective values never win.
 
+## Acceptance contract
+
+By default, the held-out step recommends any combination whose mean primary
+gain is positive and whose quality doesn't drop. That's a weak test. Timing
+noise between identical runs can be larger than a real gain. A tiny gain may
+not be worth a change. And "quality didn't drop" passes a candidate whose
+baseline was already wrong.
+
+Pass an `AcceptanceContract` to require more. It's frozen into the
+specification before any candidate is chosen:
+
+```python
+from agentloop.acceptance import AcceptanceContract
+
+spec = SearchSpec(
+    ...,
+    acceptance=AcceptanceContract(
+        min_improvement_pct=5.0,         # smallest gain worth a change
+        min_quality=0.8,                 # every candidate run must reach this
+        max_quality_drop=0.0,            # versus its paired baseline run
+        required_checks=("no_files_written",),
+        repetitions=3,                   # paired runs per held-out case
+        min_tasks=8,                     # held-out cases needed for a verdict
+        secondary_limits={"cost_usd": 0.0},
+        max_tail_regression_pct=10.0,    # p90 of the primary metric
+    ),
+)
+```
+
+With a contract, each held-out case runs `repetitions` times as a pair of
+baseline and candidate. Which side runs first alternates by case and
+repetition, so neither always gets the warm cache. Every pair is judged:
+
+| Check | Fails when |
+| --- | --- |
+| Completion | A candidate run fails or errors |
+| Absolute quality | A candidate run scores below `min_quality`, whatever the baseline scored |
+| Relative quality | A candidate run scores more than `max_quality_drop` below its paired baseline |
+| Checks | A name in `required_checks` is `false` in the candidate's `checks` result |
+| Practical effect | The interval for the improvement lies below `min_improvement_pct` |
+| Secondary limits | A metric's mean paired regression exceeds its limit |
+| Tail | The primary metric's `tail_quantile` regresses more than `max_tail_regression_pct` |
+
+The practical effect is the percentage improvement over the paired baseline.
+It's averaged within each case first, then bootstrapped over cases. So 20
+repetitions of 2 cases count as 2 tasks, not 40.
+
+The decision is then one of:
+
+- `recommend_for_review`: every check passed, and the whole interval is at or
+  above `min_improvement_pct`.
+- `rejected`: evidence against. A check failed, or the interval lies below the
+  threshold.
+- `indeterminate`: not enough evidence either way. A value is missing (unknown
+  cost is never treated as zero), a check wasn't reported, there are fewer than
+  `min_tasks` cases, or the interval straddles the threshold. Add cases or
+  repetitions, or reduce noise, and run again.
+
+Report a check with your result: `{"quality": 1.0, "runtime_ms": 820,
+"checks": {"no_files_written": true}}`. The full evaluation is in
+`held_out.acceptance`, and the decision names its `policy`:
+`acceptance_contract`, or `legacy_positive_mean_gain` without one.
+
+The interval describes these held-out cases under the conditions they ran in.
+It isn't a guarantee about other workloads, machines or load. Freeze the
+contract before you look at results, and choose `min_improvement_pct` from what
+a change is worth to you, not from what a run happened to show.
+
 ## Budgets and stopping
 
 | Limit | Stops when |
@@ -134,7 +202,7 @@ Unknown consumption is never counted as zero:
 | `candidates` | Each combination's mean metrics, whether it kept quality, and which cases regressed or failed |
 | `pareto` | Combinations that keep quality and aren't beaten on every objective |
 | `held_out` | Baseline and selected results on held-out cases, and the net gain per objective |
-| `decision` | `recommend_for_review`, `no_improvement`, `rejected` (held-out quality fell, or the gain didn't hold) or `incomplete`. A recommendation includes the combination's measured interaction: its gain minus the sum of its parts' gains. |
+| `decision` | `recommend_for_review`, `no_improvement`, `rejected` (held-out quality fell, or the gain didn't hold), `indeterminate` (with an acceptance contract: not enough evidence) or `incomplete`, and the `policy` that decided. A recommendation includes the combination's measured interaction: its gain minus the sum of its parts' gains. |
 | `planned_attempts` | Attempts each phase needs, fixed before the search starts. Combinations are adaptive, so only their maximum is known. |
 | `budget` | For attempts, time and cost: the limit, what was used, any overshoot, how it was enforced, whether it was a hard limit, and the stop reason. Cost shows the measured total and an upper bound that includes the bound of each unknown-cost attempt. |
 | `overhead` | Attempts, elapsed time and evaluation time: the cost of searching |

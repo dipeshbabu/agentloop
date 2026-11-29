@@ -36,7 +36,7 @@ import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeGuard
 
 from agentloop.study_statistics import task_weighted_summary
 
@@ -47,7 +47,7 @@ class AcceptanceError(ValueError):
     """An acceptance contract is invalid."""
 
 
-def _finite(value: Any) -> bool:
+def _finite(value: Any) -> TypeGuard[float]:
     return not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value)
 
 
@@ -74,9 +74,11 @@ class AcceptanceContract:
         if not _finite(self.max_quality_drop) or not 0 <= self.max_quality_drop <= 1:
             raise AcceptanceError("max_quality_drop must be from 0 to 1")
         checks = tuple(self.required_checks)
-        if isinstance(self.required_checks, str) or not all(
-            isinstance(name, str) and name for name in checks
-        ) or len(set(checks)) != len(checks):
+        if (
+            isinstance(self.required_checks, str)
+            or not all(isinstance(name, str) and name for name in checks)
+            or len(set(checks)) != len(checks)
+        ):
             raise AcceptanceError("required_checks must be distinct, nonempty names")
         object.__setattr__(self, "required_checks", checks)
         if type(self.repetitions) is not int or not 1 <= self.repetitions <= 100:
@@ -189,12 +191,14 @@ def evaluate_acceptance(
             elif checks[name] is not True:
                 rejected.append(f"{label}: check {name!r} failed")
         b, c = bm.get(primary), cm.get(primary)
-        gain = _change_pct(b, c, direction) if _finite(b) and _finite(c) else None
+        gain = None
+        if _finite(b) and _finite(c):
+            gain = _change_pct(b, c, direction)
+            if gain is not None:
+                tail_values["baseline"].append(float(b))
+                tail_values["candidate"].append(float(c))
         if gain is None:
             unknown.append(f"{label}: {primary} is missing or its baseline is not positive")
-        else:
-            tail_values["baseline"].append(float(b))
-            tail_values["candidate"].append(float(c))
         gains.append((case, gain))
         for metric in contract.secondary_limits:
             sb, sc = bm.get(metric), cm.get(metric)
