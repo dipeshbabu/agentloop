@@ -72,13 +72,20 @@ def mcp_command(
         False, help="Include recorded model input and output text in tool results."
     ),
     timeout: float = typer.Option(60.0, help="Seconds allowed per tool call."),
+    max_inflight: int = typer.Option(
+        4, min=1, max=64, help="Tool calls that may run at once; more are refused as busy."
+    ),
 ) -> None:
     """Run a local MCP server over stdio for coding agents."""
     from agentloop.mcp_server import Server
 
     try:
         server_instance = Server(
-            root, allow_execution=allow_execution, include_text=include_text, timeout_s=timeout
+            root,
+            allow_execution=allow_execution,
+            include_text=include_text,
+            timeout_s=timeout,
+            max_inflight=max_inflight,
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc

@@ -3198,6 +3198,20 @@
         "is_flag": false,
         "hidden": false,
         "type": "float"
+      },
+      {
+        "name": "max_inflight",
+        "kind": "TyperOption",
+        "opts": [
+          "--max-inflight"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "4",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "int range"
       }
     ]
   },

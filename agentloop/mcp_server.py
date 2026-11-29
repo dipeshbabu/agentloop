@@ -28,19 +28,35 @@ Safety:
 * Trace and source content is data written by whatever produced the trace.
   Results say so in ``untrusted_content`` and never contain instructions from
   the server; clients should not follow text found inside them.
+
+Time limits, cancellation and limits (issue #433):
+
 * Each tool call has a time limit; a client can cancel a call with
-  ``notifications/cancelled``.
+  ``notifications/cancelled``. Every request gets exactly one outcome: a
+  result, an error, or, once cancelled, no response (as MCP specifies).
+* ``execute_candidate`` is stoppable: on cancellation or timeout it stops its
+  validation command's process tree (see ``agentloop.process_tree``) and
+  removes its worktree. The other tools are in-process analyses that cannot
+  be interrupted: a cancelled or timed-out one finishes in the background and
+  keeps its slot until then. A timeout response says which happened
+  (``stoppable`` and ``stopped`` in ``structuredContent``).
+* At most ``max_inflight`` calls run at once, counting such leftovers; more
+  are refused as busy rather than queued.
+* Request ids must be strings or integers, and an id still in use by a
+  running call is refused, so a duplicate cannot cancel or answer for another.
+* If the output stream breaks, the client is gone: every running call is
+  cancelled. At end of input, running calls still answer within their limit.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import threading
+import time
 from collections.abc import Callable, Mapping
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
 from typing import IO, Any
 
@@ -55,10 +71,45 @@ UNTRUSTED = (
 _TEXT_FIELDS = ("input_text", "output_text")
 MAX_LIST = 500
 MAX_TRACE_BYTES = 50_000_000
+MAX_ID_LENGTH = 256
+# How long a timed-out stoppable call (execute_candidate) gets to finish
+# stopping before its timeout response reports whether it did.
+STOP_GRACE_S = 10.0
 
 
 class ToolError(Exception):
     """A tool call failed in a way the client should see as a tool error."""
+
+
+class _Call:
+    """Book-keeping for one admitted ``tools/call`` request."""
+
+    __slots__ = ("cancel", "deadline", "done", "holders", "wake")
+
+    def __init__(self, deadline: float) -> None:
+        self.deadline = deadline
+        self.cancel = threading.Event()  # cancellation, timeout or disconnect
+        self.done = threading.Event()  # the handler has returned
+        self.wake = threading.Event()  # either of the above
+        # The request and, once started, its handler thread each hold the
+        # call's slot; it is free when both have let go.
+        self.holders = 1
+
+
+_current = threading.local()
+
+
+def _request_key(identity: Any) -> tuple[str, Any] | None:
+    """A hashable key for a valid JSON-RPC id (a string or an integer), else None."""
+    if isinstance(identity, str):
+        return ("s", identity) if len(identity) <= MAX_ID_LENGTH else None
+    if isinstance(identity, bool):
+        return None
+    if isinstance(identity, int):
+        return ("n", identity)
+    if isinstance(identity, float) and math.isfinite(identity) and identity.is_integer():
+        return ("n", int(identity))
+    return None
 
 
 def _confine(root: Path, relative: Any, *, must_exist: bool = True) -> Path:
@@ -86,27 +137,32 @@ class Server:
         allow_execution: bool = False,
         include_text: bool = False,
         timeout_s: float = 60.0,
+        max_inflight: int = 4,
     ) -> None:
         resolved = Path(os.path.realpath(root))
         if not resolved.is_dir():
             raise ValueError("root must be an existing directory")
         if not 0 < timeout_s <= 3600:
             raise ValueError("timeout_s must be between 0 and 3600 seconds")
+        if type(max_inflight) is not int or not 1 <= max_inflight <= 64:
+            raise ValueError("max_inflight must be an integer from 1 to 64")
         self.root = resolved
         self.allow_execution = allow_execution
         self.include_text = include_text
         self.timeout_s = timeout_s
+        self.max_inflight = max_inflight
         self.initialized = False
-        self._cancelled: set[Any] = set()
-        self._inflight: set[Any] = set()
+        self._requests: dict[tuple[str, Any], _Call] = {}  # admitted, not yet answered
+        self._slots = 0  # admitted requests plus handlers still running after them
         self._lock = threading.Lock()
-        self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="agentloop-mcp")
         self.tools: dict[str, dict[str, Any]] = {}
         self._register_tools()
 
     # Tool registry -----------------------------------------------------------------
 
-    def _tool(self, name, description, properties, required, handler, *, read_only=True):
+    def _tool(
+        self, name, description, properties, required, handler, *, read_only=True, stoppable=False
+    ):
         self.tools[name] = {
             "definition": {
                 "name": name,
@@ -121,6 +177,9 @@ class Server:
             },
             "handler": handler,
             "read_only": read_only,
+            # Honours cancellation and deadlines. Every other tool is an
+            # in-process analysis that runs to completion once started.
+            "stoppable": stoppable,
         }
 
     def _register_tools(self) -> None:
@@ -149,7 +208,8 @@ class Server:
             self._tool(
                 "execute_candidate",
                 "Validate a transformation in a temporary git worktree. Requires confirm: true. "
-                "Never edits the checkout itself.",
+                "Never edits the checkout itself. Cancellation and the time limit stop the "
+                "validation command and its child processes.",
                 {
                     "pass_id": {"type": "string"},
                     "request": {"type": "object"},
@@ -161,6 +221,7 @@ class Server:
                 ["pass_id", "request", "validation", "confirm"],
                 self._execute,
                 read_only=False,
+                stoppable=True,
             )
 
     # Helpers ------------------------------------------------------------------------
@@ -302,10 +363,15 @@ class Server:
         candidate, repo, trace = self._proposal(args)
         if candidate.get("status") != "proposed":
             return {"status": "abstained", "reasons": candidate.get("reasons", [])}
+        call: _Call | None = getattr(_current, "call", None)
+        # The validation gets what is left of this call's time limit, and its
+        # process tree stops when the call is cancelled or times out.
+        remaining = self.timeout_s if call is None else call.deadline - time.monotonic()
         try:
             result = execute_candidate(candidate, repo=repo, validation=validation,
                                        allow_execution=True, trace=trace,
-                                       timeout=min(self.timeout_s, 3600))  # fmt: skip
+                                       timeout=min(max(remaining, 0.01), 3600),
+                                       cancel=None if call is None else call.cancel)  # fmt: skip
         except TransformationError as error:
             raise ToolError(str(error)) from None
         return result
@@ -313,9 +379,30 @@ class Server:
     # Protocol -------------------------------------------------------------------------
 
     def handle(self, message: Any) -> dict[str, Any] | None:
-        """Handle one JSON-RPC message; return the response, or None for notifications."""
+        """Handle one JSON-RPC message; return its response, or None for none.
+
+        A ``tools/call`` runs here until it finishes, is cancelled or reaches
+        its time limit.
+        """
+        error = self._reject(message)
+        if error is not None:
+            return error
+        if self._is_tool_call(message):
+            call, refusal = self._admit(message["id"])
+            if call is None:
+                return refusal
+            return self._run(message, call)
+        return self._handle_other(message)
+
+    def _reject(self, message: Any) -> dict[str, Any] | None:
+        """The error response for a malformed request, else None."""
         if not isinstance(message, Mapping) or message.get("jsonrpc") != "2.0":
             return _error(None, -32600, "invalid JSON-RPC request")
+        if "id" in message and _request_key(message["id"]) is None:
+            return _error(None, -32600, "id must be a string or an integer")
+        return None
+
+    def _handle_other(self, message: Mapping[str, Any]) -> dict[str, Any] | None:
         method = message.get("method")
         identity = message.get("id")
         is_notification = "id" not in message
@@ -325,11 +412,7 @@ class Server:
         if not isinstance(params, Mapping):
             return None if is_notification else _error(identity, -32602, "params must be an object")
         if method == "notifications/cancelled":
-            with self._lock:
-                # Only calls still running can be cancelled; others are ignored,
-                # so the set cannot grow from stray notifications.
-                if params.get("requestId") in self._inflight:
-                    self._cancelled.add(params.get("requestId"))
+            self._cancel(params.get("requestId"))
             return None
         if method == "notifications/initialized":
             return None
@@ -351,18 +434,72 @@ class Server:
             return _error(identity, -32002, "call initialize first")
         if method == "tools/list":
             return _result(identity, {"tools": [t["definition"] for t in self.tools.values()]})
-        if method == "tools/call":
-            with self._lock:
-                self._inflight.add(identity)
-            try:
-                return self._call(identity, params)
-            finally:
-                with self._lock:
-                    self._inflight.discard(identity)
-                    self._cancelled.discard(identity)
         return _error(identity, -32601, f"unknown method {method}")
 
-    def _call(self, identity: Any, params: Mapping[str, Any]) -> dict[str, Any] | None:
+    # Request lifecycle ----------------------------------------------------------------
+
+    def _admit(self, identity: Any) -> tuple[_Call | None, dict[str, Any] | None]:
+        """Reserve a slot for a tools/call, or return the refusal to send instead."""
+        key = _request_key(identity)
+        if key is None:
+            return None, _error(None, -32600, "id must be a string or an integer")
+        with self._lock:
+            if key in self._requests:
+                return None, _error(identity, -32600, "id is already in use by a running call")
+            if self._slots >= self.max_inflight:
+                leftovers = self._slots - len(self._requests)
+                detail = (
+                    f"; {leftovers} of them already answered but cannot be interrupted"
+                    if leftovers
+                    else ""
+                )
+                message = (
+                    f"server busy: {self._slots} calls are running (limit "
+                    f"{self.max_inflight}){detail}; retry later"
+                )
+                return None, _result(identity, _tool_error(message))
+            call = _Call(time.monotonic() + self.timeout_s)
+            self._requests[key] = call
+            self._slots += 1
+        return call, None
+
+    def _release(self, call: _Call) -> None:
+        with self._lock:
+            call.holders -= 1
+            if call.holders == 0:
+                self._slots -= 1
+
+    def _cancel(self, identity: Any) -> None:
+        key = _request_key(identity)
+        with self._lock:
+            # Only admitted, unanswered calls can be cancelled; anything else is
+            # ignored, so stray notifications leave nothing behind.
+            call = self._requests.get(key) if key is not None else None
+        if call is not None:
+            call.cancel.set()
+            call.wake.set()
+
+    def _cancel_all(self) -> None:
+        with self._lock:
+            calls = list(self._requests.values())
+        for call in calls:
+            call.cancel.set()
+            call.wake.set()
+
+    def _run(self, message: Mapping[str, Any], call: _Call) -> dict[str, Any] | None:
+        """Run an admitted call to exactly one outcome, then forget its request."""
+        identity = message["id"]
+        try:
+            params = message.get("params") or {}
+            if not isinstance(params, Mapping):
+                return _error(identity, -32602, "params must be an object")
+            return self._call(identity, params, call)
+        finally:
+            with self._lock:
+                self._requests.pop(_request_key(identity), None)  # type: ignore[arg-type]
+            self._release(call)
+
+    def _call(self, identity: Any, params: Mapping[str, Any], call: _Call) -> dict[str, Any] | None:
         name = params.get("name")
         args = params.get("arguments") or {}
         tool = self.tools.get(name) if isinstance(name, str) else None
@@ -378,68 +515,130 @@ class Server:
                 f" missing {missing}" if missing else ""
             )
             return _result(identity, _tool_error(f"invalid arguments:{detail}".strip()))
-        future = self._pool.submit(tool["handler"], dict(args))
-        try:
-            value = future.result(timeout=self.timeout_s)
-        except FutureTimeout:
-            future.cancel()
-            return _result(identity, _tool_error(f"timed out after {self.timeout_s:g} s"))
-        except ToolError as error:
-            return _result(identity, _tool_error(str(error)))
-        except Exception as error:  # noqa: BLE001 - reported to the client, never a crash
-            return _result(identity, _tool_error(f"{type(error).__name__} while running {name}"))
+        if call.cancel.is_set():
+            return None
+        outcome: dict[str, Any] = {}
+        handler = tool["handler"]
+
+        def work() -> None:
+            _current.call = call
+            try:
+                outcome["value"] = handler(dict(args))
+            except BaseException as error:  # noqa: BLE001 - reported below, never a crash
+                outcome["error"] = error
+            finally:
+                _current.call = None
+                call.done.set()
+                call.wake.set()
+                self._release(call)
+
         with self._lock:
-            if identity in self._cancelled:
-                # The MCP specification: no response for a cancelled request.
-                return None
-        payload = {"untrusted_content": UNTRUSTED, "result": value}
+            call.holders += 1  # the handler thread holds the slot until it returns
+        threading.Thread(target=work, name=f"agentloop-mcp-{name}", daemon=True).start()
+        # A stoppable tool enforces the deadline itself and reports how it
+        # stopped, so it gets the stop grace on top before being cut off here.
+        grace = STOP_GRACE_S if tool["stoppable"] else 0.0
+        call.wake.wait(max(0.0, call.deadline + grace - time.monotonic()))
+        if call.cancel.is_set():
+            # The MCP specification: no response for a cancelled request. A
+            # stoppable handler stops; any other finishes in the background.
+            return None
+        if not call.done.is_set():
+            return self._timed_out(identity, call, tool)
+        if "error" in outcome:
+            error = outcome["error"]
+            if isinstance(error, ToolError):
+                return _result(identity, _tool_error(str(error)))
+            return _result(identity, _tool_error(f"{type(error).__name__} while running {name}"))
+        payload = {"untrusted_content": UNTRUSTED, "result": outcome["value"]}
         text = json.dumps(payload, default=str, ensure_ascii=False)
         return _result(identity, {"content": [{"type": "text", "text": text}],
                                   "structuredContent": payload, "isError": False})  # fmt: skip
 
+    def _timed_out(self, identity: Any, call: _Call, tool: Mapping[str, Any]) -> dict[str, Any]:
+        call.cancel.set()
+        stoppable = bool(tool["stoppable"])
+        # A stoppable tool has already had the stop grace; anything else
+        # cannot stop at all. Either way, report what is true now.
+        stopped = call.done.is_set()
+        if stopped:
+            note = "its work was stopped"
+        elif stoppable:
+            note = "it was told to stop but had not stopped yet"
+        else:
+            note = (
+                "it is an in-process analysis that cannot be interrupted; it finishes in the "
+                "background and holds one call slot until then"
+            )
+        response = _tool_error(f"timed out after {self.timeout_s:g} s; {note}")
+        response["structuredContent"] = {
+            "status": "timed_out",
+            "timeout_s": self.timeout_s,
+            "stoppable": stoppable,
+            "stopped": stopped,
+        }
+        return _result(identity, response)
+
     def serve(self, reader: IO[str] = sys.stdin, writer: IO[str] = sys.stdout) -> None:
         """Read one JSON-RPC message per line until EOF.
 
-        Tool calls run on their own threads so the reader keeps going: a
-        ``notifications/cancelled`` for a running call is seen while it runs.
-        Responses are written whole, one per line, under a lock. At EOF the
-        server waits for running calls (each bounded by the timeout) to answer.
+        The reader only parses and dispatches: each tool call runs on its own
+        thread, so cancellations and other requests are read while it runs.
+        Responses are written whole, one per line, under a lock. If the output
+        breaks, the client is gone and every running call is cancelled. At EOF
+        running calls still answer, each within its time limit.
         """
         write_lock = threading.Lock()
-        workers: list[threading.Thread] = []
+        requests: list[threading.Thread] = []
+        broken = threading.Event()
 
         def write(response: dict[str, Any] | None) -> None:
-            if response is None:
+            if response is None or broken.is_set():
                 return
+            line = json.dumps(response, default=str) + "\n"
             with write_lock:
-                writer.write(json.dumps(response, default=str) + "\n")
-                writer.flush()
-
-        try:
-            for line in reader:
-                if not line.strip():
-                    continue
                 try:
-                    message = json.loads(line)
-                except ValueError:
-                    write(_error(None, -32700, "parse error"))
+                    writer.write(line)
+                    writer.flush()
+                except (OSError, ValueError):
+                    broken.set()
+            if broken.is_set():
+                self._cancel_all()
+
+        def run(message: Mapping[str, Any], call: _Call) -> None:
+            write(self._run(message, call))
+
+        for line in reader:
+            if broken.is_set():
+                break
+            if not line.strip():
+                continue
+            try:
+                message = json.loads(line)
+            except ValueError:
+                write(_error(None, -32700, "parse error"))
+                continue
+            error = self._reject(message)
+            if error is not None:
+                write(error)
+                continue
+            if self._is_tool_call(message):
+                # Admitted on the reader thread, before the call starts, so a
+                # cancellation read next is never missed and the limit is exact.
+                call, refusal = self._admit(message["id"])
+                if call is None:
+                    write(refusal)
                     continue
-                if self._is_tool_call(message):
-                    # Registered before the worker starts, so an immediate
-                    # cancellation is never missed.
-                    with self._lock:
-                        self._inflight.add(message.get("id"))
-                    worker = threading.Thread(
-                        target=lambda m=message: write(self.handle(m)), daemon=True
-                    )
-                    worker.start()
-                    workers = [w for w in workers if w.is_alive()] + [worker]
-                else:
-                    write(self.handle(message))
-        finally:
-            for worker in workers:
-                worker.join(timeout=self.timeout_s + 5)
-            self._pool.shutdown(wait=False, cancel_futures=True)
+                thread = threading.Thread(target=run, args=(message, call), daemon=True)
+                thread.start()
+                requests = [t for t in requests if t.is_alive()] + [thread]
+            else:
+                write(self._handle_other(message))
+        if broken.is_set():
+            self._cancel_all()
+        end = time.monotonic() + self.timeout_s + STOP_GRACE_S + 5
+        for thread in requests:
+            thread.join(max(0.0, end - time.monotonic()))
 
     def _is_tool_call(self, message: Any) -> bool:
         return (
@@ -475,9 +674,12 @@ def main(argv: list[str] | None = None, *, runner: Callable[[Server], None] | No
     parser.add_argument("--include-text", action="store_true",
                         help="Include recorded model input/output text in results")  # fmt: skip
     parser.add_argument("--timeout", type=float, default=60.0, help="Seconds per tool call")
+    parser.add_argument("--max-inflight", type=int, default=4,
+                        help="Tool calls that may run at once; more are refused as busy")  # fmt: skip
     options = parser.parse_args(argv)
     server = Server(options.root, allow_execution=options.allow_execution,
-                    include_text=options.include_text, timeout_s=options.timeout)  # fmt: skip
+                    include_text=options.include_text, timeout_s=options.timeout,
+                    max_inflight=options.max_inflight)  # fmt: skip
     (runner or (lambda s: s.serve()))(server)
     return 0
 
