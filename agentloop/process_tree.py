@@ -35,7 +35,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -54,8 +54,12 @@ def run_process_tree(
     cwd: str | os.PathLike[str],
     timeout: float,
     cancel: threading.Event | None = None,
+    env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Run ``argv`` until it exits, ``timeout`` seconds pass, or ``cancel`` is set.
+
+    ``env`` is the command's whole environment; ``None`` inherits this
+    process's environment.
 
     Returns ``outcome`` (``exited``, ``timed_out``, ``cancelled`` or
     ``failed_to_start``), ``exit_code`` when it exited, ``output_tail`` and,
@@ -78,6 +82,7 @@ def run_process_tree(
                 stdin=subprocess.DEVNULL,
                 stdout=output,
                 stderr=subprocess.STDOUT,
+                env=None if env is None else dict(env),
                 **options,
             )
         except OSError as error:

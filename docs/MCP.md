@@ -58,7 +58,10 @@ Copy it into your agent's skills directory.
 `execute_candidate` exists only when the server is started with
 `--allow-execution`, and each call needs `confirm: true`. It re-proposes the
 change against `HEAD`, runs your validation command (an argv list, no shell),
-and reports accepted or rejected. Your checkout itself is never edited.
+and reports accepted or rejected. Your checkout itself is never edited. The
+command gets a minimal environment, without your credentials, and runs on this
+machine as you: the worktree is not a sandbox. See
+[executing a candidate](TRANSFORMATIONS.md#executing-a-candidate).
 
 ## Safety
 

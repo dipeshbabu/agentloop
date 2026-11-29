@@ -40,7 +40,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from agentloop.execution_ir import build_execution_ir
 from agentloop.source_provenance import (
@@ -306,10 +306,113 @@ def _indent(text: str) -> int | None:
 _CACHE_NAMES = {"cache", "lru_cache", "cached", "functools.cache", "functools.lru_cache"}
 
 
+# Annotations that are certainly unhashable (as arguments) or mutable (as returns).
+_MUTABLE_TYPES = frozenset(
+    {
+        "list", "dict", "set", "bytearray", "List", "Dict", "Set", "DefaultDict", "OrderedDict",
+        "Counter", "Deque", "deque", "defaultdict", "MutableMapping", "MutableSequence",
+        "MutableSet",
+    }
+)  # fmt: skip
+MAX_CACHE_SIZE = 1_000_000
+
+
+def _annotation_mutable(node: ast.expr | None) -> bool:
+    """True when an annotation names a mutable container, e.g. list[int] or Dict."""
+    if node is None:
+        return False
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        try:
+            node = ast.parse(node.value, mode="eval").body
+        except SyntaxError:
+            return False
+    if isinstance(node, ast.BinOp):  # X | Y: mutable if either side can be
+        return _annotation_mutable(node.left) or _annotation_mutable(node.right)
+    target = node.value if isinstance(node, ast.Subscript) else node
+    name = ast.unparse(target).rsplit(".", 1)[-1]
+    if name in {"Optional", "Union"} and isinstance(node, ast.Subscript):
+        inner = node.slice
+        parts = inner.elts if isinstance(inner, ast.Tuple) else [inner]
+        return any(_annotation_mutable(part) for part in parts)
+    return name in _MUTABLE_TYPES
+
+
+def _memoize_declarations(request: Mapping[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
+    """The cache contract the host must declare; reasons to abstain when it doesn't."""
+    reasons: list[str] = []
+    cache = request.get("cache")
+    if not isinstance(cache, Mapping):
+        reasons.append(
+            "declare the cache: {'maxsize': N, 'scope': 'process', 'freshness': 'static'}"
+        )
+        cache = {"maxsize": 1, "scope": "process", "freshness": "static"}  # judge the rest
+    maxsize = cache.get("maxsize")
+    if type(maxsize) is not int or not 1 <= maxsize <= MAX_CACHE_SIZE:
+        reasons.append(
+            f"cache.maxsize must be an integer from 1 to {MAX_CACHE_SIZE}; an unbounded "
+            "process-lifetime cache can grow without limit"
+        )
+    scope = cache.get("scope")
+    if scope in {"request", "tenant", "user", "session"}:
+        reasons.append(
+            f"a {scope}-scoped cache can't be a module-level decorator, which shares results "
+            "between every caller in the process; use request-local reuse "
+            "(agentloop.request_reuse) instead"
+        )
+    elif scope != "process":
+        reasons.append(
+            "cache.scope must be 'process', declaring that results may be shared between "
+            "every caller and tenant in the process"
+        )
+    freshness = cache.get("freshness")
+    if freshness != "static":
+        reasons.append(
+            "cache.freshness must be 'static': results depend only on the arguments, never on "
+            "time, files, configuration or remote state. Results that can go stale need "
+            "invalidation this pass doesn't provide"
+        )
+    if request.get("arguments") != "hashable":
+        reasons.append("declare arguments: 'hashable'; unhashable arguments make a cache fail")
+    if request.get("returns") != "immutable":
+        reasons.append(
+            "declare returns: 'immutable'; a cached mutable result is one object shared by "
+            "every caller, so one caller's change is seen by all"
+        )
+    if reasons:
+        return None, reasons
+    return {"maxsize": maxsize, "scope": scope, "freshness": freshness}, []
+
+
+def _memoize_static_checks(node: ast.FunctionDef) -> list[str]:
+    """Reasons the function itself rules out caching, whatever was declared."""
+    reasons = []
+    arguments = node.args
+    for arg in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]:
+        if arg.annotation is not None and _annotation_mutable(arg.annotation):
+            reasons.append(
+                f"argument {arg.arg!r} is annotated {ast.unparse(arg.annotation)}, which is "
+                "unhashable"
+            )
+    if node.returns is not None and _annotation_mutable(node.returns):
+        reasons.append(f"the function returns {ast.unparse(node.returns)}, which is mutable")
+    for item in ast.walk(node):
+        if isinstance(item, ast.Return) and isinstance(
+            item.value, ast.List | ast.Dict | ast.Set | ast.ListComp | ast.DictComp | ast.SetComp
+        ):
+            reasons.append(
+                f"line {item.lineno} returns a new mutable object; callers would share one cached object"
+            )
+            break
+    if any(isinstance(item, ast.Global | ast.Nonlocal) for item in ast.walk(node)):
+        reasons.append("the function uses global or nonlocal state, so its results can go stale")
+    return reasons
+
+
 def _propose_memoize(repo: Path, request: Mapping[str, Any], trace: Any) -> dict[str, Any]:
     span_id = request.get("span_id")
     if not isinstance(span_id, str) or not span_id:
         return _abstain(["request needs the span_id of the traced call"])
+    declared, undeclared = _memoize_declarations(request)
     if trace is None:
         return _abstain(["this pass needs the trace that recorded the span"])
     ir = build_execution_ir(trace)
@@ -325,6 +428,7 @@ def _propose_memoize(repo: Path, request: Mapping[str, Any], trace: Any) -> dict
         operation["deterministic"]["basis"] != "declared"
     ):
         reasons.append("the operation must declare deterministic: true")
+    reasons.extend(undeclared)
     event = next(e for e in trace.events if e.event_id == span_id)
     receipt = (event.metadata or {}).get(SOURCE_KEY)
     files = _python_files(repo)
@@ -361,12 +465,17 @@ def _propose_memoize(repo: Path, request: Mapping[str, Any], trace: Any) -> dict
         return _abstain(["generators cannot be memoized with functools.cache"])
     if any(_decorator_name(d) in _CACHE_NAMES for d in node.decorator_list):
         return _abstain(["the function is already cached"])
+    static = _memoize_static_checks(node)
+    if static:
+        return _abstain(static)
+    if declared is None:  # unreachable: undeclared reasons abstained above
+        return _abstain(["the cache contract is incomplete"])
 
     lines = text.splitlines(keepends=True)
     newline = "\r\n" if "\r\n" in text else "\n"
     def_line = node.lineno - 1
     indent = lines[def_line][: len(lines[def_line]) - len(lines[def_line].lstrip())]
-    lines.insert(def_line, f"{indent}@functools.cache{newline}")
+    lines.insert(def_line, f"{indent}@functools.lru_cache(maxsize={declared['maxsize']}){newline}")
     if not _imports_functools(tree):
         lines.insert(_import_position(tree), f"import functools{newline}")
     after = "".join(lines)
@@ -376,6 +485,13 @@ def _propose_memoize(repo: Path, request: Mapping[str, Any], trace: Any) -> dict
             "source": {key: location[key] for key in ("status", "path", "qualname", "line_start")},
             "effect": "none (declared)",
             "deterministic": "true (declared)",
+            "cache": {
+                **declared,
+                "decorator": "functools.lru_cache",
+                "arguments": "hashable (declared; no unhashable annotation)",
+                "returns": "immutable (declared; no mutable annotation or literal)",
+                "exceptions": "not cached: a call that raises runs again next time",
+            },
         },
     )
 
@@ -438,14 +554,16 @@ JSON_SET = PassSpec(
 
 MEMOIZE = PassSpec(
     pass_id="ast.memoize_pure_function",  # nosec B106 - a pass identifier, not a password
-    version="1",
+    version="2",
     kind="ast",
-    summary="Add @functools.cache to a declared-pure, module-level function.",
+    summary="Add a bounded functools.lru_cache to a declared-pure, module-level function.",
     applies_to=frozenset({"parallelize_tools", "cache_context"}),
     required_evidence=(
         "source receipt resolved exactly",
         "declared effect none",
         "declared deterministic",
+        "declared cache size, process scope and static freshness",
+        "declared hashable arguments and immutable returns, not contradicted by annotations",
     ),
     allowed_effects=frozenset({"none"}),
     objective="latency and repeated calls",
@@ -532,6 +650,60 @@ def _git(args: list[str], cwd: Path, timeout: int = 60) -> subprocess.CompletedP
     )
 
 
+# What a validation command gets from this process's environment by default:
+# enough to find programs, temporary space and the locale, and none of the
+# variables that usually hold credentials. Pass env= for anything else.
+BASE_ENVIRONMENT = (
+    "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "SYSTEMDRIVE", "TEMP", "TMP",
+    "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "LANG",
+    "LC_ALL", "LC_CTYPE", "TZ", "TERM",
+)  # fmt: skip
+
+
+class IsolationProvider(Protocol):
+    """An external sandbox that runs a validation command for AgentLoop.
+
+    AgentLoop provides no isolation itself. A provider runs ``argv`` in its own
+    isolated copy of ``workspace`` with exactly ``env``, stops it at
+    ``timeout`` or ``cancel``, and returns the same shape as
+    ``agentloop.process_tree.run_process_tree``: ``outcome`` (``exited``,
+    ``timed_out``, ``cancelled`` or ``failed_to_start``), ``exit_code``,
+    ``output_tail`` and, when it stopped the command, ``termination``.
+    ``describe()`` says what isolation it provides, for the receipt.
+    """
+
+    name: str
+
+    def describe(self) -> Mapping[str, Any]: ...
+
+    def run(
+        self,
+        argv: Sequence[str],
+        *,
+        workspace: Path,
+        env: Mapping[str, str],
+        timeout: float,
+        cancel: threading.Event | None,
+    ) -> Mapping[str, Any]: ...
+
+
+def validation_environment(
+    env: Mapping[str, str] | None = None, *, inherit_env: bool = False
+) -> dict[str, str]:
+    """The environment a validation command gets: a minimal base plus ``env``."""
+    if env is not None and (
+        not isinstance(env, Mapping)
+        or not all(isinstance(k, str) and isinstance(v, str) for k, v in env.items())
+    ):
+        raise TransformationError("env must map names to text values")
+    if inherit_env:
+        base = dict(os.environ)
+    else:
+        wanted = {name.upper() for name in BASE_ENVIRONMENT}
+        base = {name: value for name, value in os.environ.items() if name.upper() in wanted}
+    return {**base, **dict(env or {})}
+
+
 def execute_candidate(
     candidate: Mapping[str, Any],
     *,
@@ -542,6 +714,10 @@ def execute_candidate(
     registry: PassRegistry | None = None,
     trace: Any = None,
     cancel: threading.Event | None = None,
+    env: Mapping[str, str] | None = None,
+    inherit_env: bool = False,
+    isolation: IsolationProvider | None = None,
+    untrusted: bool = False,
 ) -> dict[str, Any]:
     """Apply a proposed candidate in a temporary worktree of ``HEAD`` and validate it.
 
@@ -555,9 +731,36 @@ def execute_candidate(
     The validation command's whole process tree is stopped when ``timeout``
     passes or ``cancel`` is set; ``termination`` in the result says how, and
     whether it is gone (see ``agentloop.process_tree``).
+
+    Boundary (issue #436):
+
+    * **Runner.** Without ``isolation``, the command runs on this machine as
+      this user (``runner.kind: trusted_host``). The worktree keeps the
+      checkout tidy; it is not a security boundary. ``untrusted=True`` refuses
+      to run without an external ``isolation`` provider.
+    * **Environment.** The command gets ``BASE_ENVIRONMENT`` plus ``env``, not
+      this process's whole environment, so credentials are not passed on by
+      default. ``inherit_env=True`` restores the old behaviour. The receipt
+      lists the variable names, never their values.
+    * **Verdict.** ``validation_passed`` means only that the host's command
+      exited 0. Nothing here measures quality or performance, so
+      ``verified_improvement`` is always ``False``; a recommendation needs
+      measured evidence (an acceptance contract). The legacy ``status`` values
+      (``accepted``, ``rejected``, ``cancelled``, ``error``) are unchanged.
+    * **Integrity.** ``HEAD`` and the status of the original checkout are
+      compared before and after; if either changed, the result is ``invalid``.
+      ``cleanup`` reports whether the worktree and temporary files were removed.
     """
     if allow_execution is not True:
         raise TransformationError("execution is opt-in: pass allow_execution=True")
+    if untrusted and isolation is None:
+        raise TransformationError(
+            "untrusted candidates run only through an external isolation provider; "
+            "AgentLoop's worktree is not a sandbox"
+        )
+    if isolation is not None and not callable(getattr(isolation, "run", None)):
+        raise TransformationError("isolation must provide run(...)")
+    environment = validation_environment(env, inherit_env=inherit_env)
     if candidate.get("status") != "proposed":
         raise TransformationError("only a proposed candidate can be executed")
     if (
@@ -583,6 +786,11 @@ def execute_candidate(
         "pass": candidate["pass"],
         "base_revision": head,
         "validation": list(validation),
+        "runner": _runner_receipt(isolation, environment, inherit_env),
+        "validation_passed": False,
+        "verified_improvement": False,
+        "verification": "validation_only: the host's command was run; quality and performance "
+        "were not measured",
     }
     workdir = Path(tempfile.mkdtemp(prefix="agentloop-candidate-"))
     worktree = workdir / "checkout"
@@ -618,24 +826,101 @@ def execute_candidate(
                 {"diff": diff, "status": "cancelled", "reason": "cancelled before validation"}
             )
             return result
-        outcome = _run_validation(list(validation), worktree, timeout, cancel)
+        outcome = _run_validation(
+            list(validation), worktree, timeout, cancel, env=environment, isolation=isolation
+        )
         result.update({"diff": diff, **outcome})
+        result["validation_passed"] = outcome["status"] == "accepted"
         return result
     finally:
-        _git(["worktree", "remove", "--force", str(worktree)], root)
-        _git(["worktree", "prune"], root)
+        removed = _git(["worktree", "remove", "--force", str(worktree)], root)
+        pruned = _git(["worktree", "prune"], root)
         shutil.rmtree(workdir, ignore_errors=True)
         status_after = _git(["status", "--porcelain=v1", "--untracked-files=all"], root).stdout
-        result["original_checkout_unchanged"] = status_after == status_before
+        head_after = _git(["rev-parse", "HEAD"], root).stdout.strip()
+        unchanged = status_after == status_before and head_after == head
+        result["original_checkout_unchanged"] = unchanged
+        result["original_head_unchanged"] = head_after == head
         result["rolled_back"] = not worktree.exists()
+        result["cleanup"] = {
+            "worktree_removed": not worktree.exists(),
+            "worktree_remove_exit_code": removed.returncode,
+            "worktree_prune_exit_code": pruned.returncode,
+            "temporary_directory_removed": not workdir.exists(),
+        }
+        result["cleanup"]["complete"] = (
+            result["cleanup"]["worktree_removed"]
+            and result["cleanup"]["temporary_directory_removed"]
+        )
+        if not unchanged:
+            # Something changed the real checkout while the candidate ran: the
+            # validation may have tested a different tree, so its verdict
+            # can't be relied on.
+            result["status"] = "invalid"
+            result["validation_passed"] = False
+            result["reason"] = "the original checkout changed while the candidate ran " + (
+                "(HEAD moved)" if head_after != head else "(files changed)"
+            )
+
+
+def _runner_receipt(
+    isolation: IsolationProvider | None, environment: Mapping[str, str], inherit_env: bool
+) -> dict[str, Any]:
+    env = {"inherited": inherit_env, "names": sorted(environment)}
+    if isolation is None:
+        return {
+            "kind": "trusted_host",
+            "isolation": "none: the command runs on this machine as this user; the temporary "
+            "worktree is not a security boundary",
+            "environment": env,
+        }
+    try:
+        described = dict(isolation.describe())
+    except Exception as error:  # noqa: BLE001 - a provider's description is advisory
+        described = {"error": f"describe() failed: {type(error).__name__}"}
+    return {
+        "kind": "external",
+        "name": str(getattr(isolation, "name", type(isolation).__name__)),
+        "isolation": described,
+        "environment": env,
+    }
 
 
 def _run_validation(
-    argv: list[str], cwd: Path, timeout: float, cancel: threading.Event | None = None
+    argv: list[str],
+    cwd: Path,
+    timeout: float,
+    cancel: threading.Event | None = None,
+    *,
+    env: Mapping[str, str] | None = None,
+    isolation: IsolationProvider | None = None,
 ) -> dict[str, Any]:
     from agentloop.process_tree import run_process_tree
 
-    run = run_process_tree(argv, cwd=cwd, timeout=timeout, cancel=cancel)
+    if isolation is None:
+        run = run_process_tree(argv, cwd=cwd, timeout=timeout, cancel=cancel, env=env)
+    else:
+        try:
+            run = dict(
+                isolation.run(
+                    argv, workspace=cwd, env=dict(env or {}), timeout=timeout, cancel=cancel
+                )  # fmt: skip
+            )
+        except Exception as error:  # noqa: BLE001 - reported, never trusted as a pass
+            return {
+                "status": "error",
+                "reason": f"the isolation provider failed ({type(error).__name__})",
+            }
+        if run.get("outcome") not in {"exited", "timed_out", "cancelled", "failed_to_start"}:
+            return {"status": "error", "reason": "the isolation provider returned no valid outcome"}
+        if run["outcome"] == "exited" and (
+            isinstance(run.get("exit_code"), bool) or not isinstance(run.get("exit_code"), int)
+        ):
+            return {"status": "error", "reason": "the isolation provider returned no exit code"}
+        run.setdefault("output_tail", "")
+        run.setdefault("error", "unknown")
+        run.setdefault("termination", {"method": "external", "process_tree_stopped": None})
+        run["output_tail"] = str(run["output_tail"])[-2000:]
     outcome = run["outcome"]
     if outcome == "failed_to_start":
         return {"status": "error", "reason": f"validation could not start ({run['error']})"}
@@ -668,7 +953,9 @@ def candidate_json(candidate: Mapping[str, Any]) -> str:
 
 
 __all__ = [
+    "BASE_ENVIRONMENT",
     "EXECUTION_SCHEMA",
+    "IsolationProvider",
     "JSON_SET",
     "MEMOIZE",
     "SCHEMA",
@@ -680,4 +967,5 @@ __all__ = [
     "default_registry",
     "execute_candidate",
     "propose",
+    "validation_environment",
 ]

@@ -24,6 +24,22 @@ trace, study, receipt, API and database schema versions.
 
 ### Fixed
 
+- Candidate execution and caching no longer overreach (#436):
+  - The memoize pass proposed an unbounded, process-lifetime
+    `functools.cache` from "pure and deterministic" alone. Version 2 proposes a
+    bounded `lru_cache` only when the request declares size, process scope,
+    static freshness, hashable arguments and immutable returns. It abstains on
+    unhashable or mutable annotations, mutable literal returns and global
+    state.
+  - Validation commands inherited every environment variable, credentials
+    included. They now get a minimal environment plus what you pass in `env=`
+    (`inherit_env=True` restores the old behaviour).
+  - `validation_passed` is now separate from `verified_improvement`, which is
+    always false: execution doesn't measure.
+  - A checkout whose `HEAD` or files change during the run gives `invalid`.
+  - A `cleanup` receipt reports whether the worktree was removed.
+  - The runner is recorded: the trusted host (not a sandbox) or an external
+    `isolation` provider. `untrusted=True` refuses to run without one.
 - `agentloop mcp` stops work it is asked to stop, and a bad request can no
   longer take it down (#433):
   - A request id that is a list or object crashed the server; ids must now be
