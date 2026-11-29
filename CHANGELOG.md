@@ -24,6 +24,24 @@ trace, study, receipt, API and database schema versions.
 
 ### Fixed
 
+- `agentloop mcp` stops work it is asked to stop, and a bad request can no
+  longer take it down (#433):
+  - A request id that is a list or object crashed the server; ids must now be
+    strings or integers, and an id still in use by a running call is refused.
+  - `execute_candidate` stops its validation command *and the processes it
+    started* on cancellation or timeout, removes its worktree, and reports how
+    it stopped them and whether they are gone (`termination`). It used to stop
+    only the direct child; on Linux and macOS a surviving child could also hold
+    the call open past its time limit.
+  - On Windows, `execute_candidate` hung until the client sent another
+    message, because its `git` commands inherited the server's input pipe.
+  - Other tools are in-process analyses that cannot be interrupted. A timed-out
+    one is now reported as such (`stoppable: false, stopped: false`) instead of
+    implied stopped, and it keeps its slot until it finishes.
+  - At most `--max-inflight` calls (default 4) run at once; more are refused
+    as busy instead of queueing behind stuck calls, whose wait used to count
+    against their own time limit. A broken output stream cancels running
+    calls.
 - The CLI no longer crashes at startup when an older Typer is installed
   with click 8.2 or newer ("Secondary flag is not valid for non-boolean
   flag"). AgentLoop allowed Typer 0.12 to 0.15.3, which break with current

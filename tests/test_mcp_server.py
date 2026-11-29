@@ -338,7 +338,7 @@ def test_serve_answers_completed_calls_and_ignores_stray_cancellations(workspace
     server.serve(reader, out)
     by_id = {r["id"]: r for r in out.responses()}
     assert by_id[3]["result"]["isError"] is False
-    assert server._cancelled == set() and server._inflight == set()
+    assert server._requests == {} and server._slots == 0
 
 
 def test_handler_crashes_are_tool_errors(workspace):

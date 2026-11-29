@@ -36,6 +36,7 @@ import os
 import shutil
 import subprocess  # nosec B404 - git and host-supplied argv only, never a shell
 import tempfile
+import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -518,9 +519,12 @@ def _git(args: list[str], cwd: Path, timeout: int = 60) -> subprocess.CompletedP
     git = shutil.which("git")
     if git is None:
         raise TransformationError("git is required to execute a candidate")
+    # stdin is never inherited: under the MCP server it is the protocol pipe,
+    # and on Windows a child cannot start while another thread reads it.
     return subprocess.run(  # nosec B603 - fixed git argv, no shell
         [git, *args],
         cwd=cwd,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -537,6 +541,7 @@ def execute_candidate(
     timeout: float = 300,
     registry: PassRegistry | None = None,
     trace: Any = None,
+    cancel: threading.Event | None = None,
 ) -> dict[str, Any]:
     """Apply a proposed candidate in a temporary worktree of ``HEAD`` and validate it.
 
@@ -546,6 +551,10 @@ def execute_candidate(
     reproduces the same receipt, which catches a checkout whose files differ
     from what was proposed. The worktree is always removed, and the original
     checkout's status is compared before and after.
+
+    The validation command's whole process tree is stopped when ``timeout``
+    passes or ``cancel`` is set; ``termination`` in the result says how, and
+    whether it is gone (see ``agentloop.process_tree``).
     """
     if allow_execution is not True:
         raise TransformationError("execution is opt-in: pass allow_execution=True")
@@ -604,7 +613,12 @@ def execute_candidate(
             with open(located[1], "w", encoding="utf-8", newline="") as handle:
                 handle.write(text)
         diff = _git(["diff", "--no-color"], worktree).stdout
-        outcome = _run_validation(list(validation), worktree, timeout)
+        if cancel is not None and cancel.is_set():
+            result.update(
+                {"diff": diff, "status": "cancelled", "reason": "cancelled before validation"}
+            )
+            return result
+        outcome = _run_validation(list(validation), worktree, timeout, cancel)
         result.update({"diff": diff, **outcome})
         return result
     finally:
@@ -616,26 +630,35 @@ def execute_candidate(
         result["rolled_back"] = not worktree.exists()
 
 
-def _run_validation(argv: list[str], cwd: Path, timeout: float) -> dict[str, Any]:
-    try:
-        completed = subprocess.run(  # nosec B603 - host-supplied argv, no shell
-            argv,
-            cwd=cwd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return {"status": "rejected", "reason": f"validation exceeded {timeout:g} seconds"}
-    except OSError as error:
-        return {"status": "error", "reason": f"validation could not start ({type(error).__name__})"}
-    accepted = completed.returncode == 0
+def _run_validation(
+    argv: list[str], cwd: Path, timeout: float, cancel: threading.Event | None = None
+) -> dict[str, Any]:
+    from agentloop.process_tree import run_process_tree
+
+    run = run_process_tree(argv, cwd=cwd, timeout=timeout, cancel=cancel)
+    outcome = run["outcome"]
+    if outcome == "failed_to_start":
+        return {"status": "error", "reason": f"validation could not start ({run['error']})"}
+    if outcome == "timed_out":
+        return {
+            "status": "rejected",
+            "reason": f"validation exceeded {timeout:g} seconds",
+            "termination": run["termination"],
+            "validation_output_tail": run["output_tail"],
+        }
+    if outcome == "cancelled":
+        return {
+            "status": "cancelled",
+            "reason": "cancelled during validation",
+            "termination": run["termination"],
+            "validation_output_tail": run["output_tail"],
+        }
+    accepted = run["exit_code"] == 0
     return {
         "status": "accepted" if accepted else "rejected",
-        "reason": None if accepted else f"validation exited with code {completed.returncode}",
-        "exit_code": completed.returncode,
-        "validation_output_tail": (completed.stdout + completed.stderr)[-2000:],
+        "reason": None if accepted else f"validation exited with code {run['exit_code']}",
+        "exit_code": run["exit_code"],
+        "validation_output_tail": run["output_tail"],
     }
 
 
