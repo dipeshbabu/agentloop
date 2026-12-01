@@ -100,6 +100,37 @@ callback yourself.
 The verdict is `recommend_for_review`, `rejected`, `indeterminate`,
 `incomplete` (the budget ran out) or `no_candidates`.
 
+## Stage switches
+
+Stage passes don't edit code. They change one value in a config file you
+declare, such as turning a verifier off. Under `passes`, list the stages each
+pass may switch. A stage applies to a finding when the finding's calls have
+its `span_name`:
+
+```json
+"passes": {
+  "stage.skip_unchanged_check": [
+    {
+      "span_name": "verify_answer",
+      "switch": {"file": "app/agent.json", "pointer": "/stages/verify", "from": true, "to": false},
+      "role": "verifier", "effect": "none", "required": false, "compliance": false,
+      "allow_skip": true, "when_skipped": "pass_input_through"
+    }
+  ]
+}
+```
+
+Your agent must read the switch, and its verifier must record a
+[content fingerprint](CONTENT_FINGERPRINTS.md) on each call. The
+[stage passes](TRANSFORMATIONS.md#stage-passes) section lists every
+declaration and check.
+
+Finding the waste and removing it safely are judged separately. A verifier
+that returned every tuning draft unchanged gets a candidate. If it corrects
+drafts on held-out tasks, the acceptance contract rejects the candidate on
+quality, however much faster it is. The report keeps both the proposed
+binding and the rejection.
+
 ## Interrupting and resuming
 
 Every attempt is appended to `journal.jsonl`. Each entry includes the hash of
@@ -126,9 +157,15 @@ refuses when:
 
 - The runner runs on this machine as you, in temporary worktrees that aren't a
   sandbox. It gets a minimal environment plus `env`.
-- Only findings with a registered pass become candidates. Today that's the
-  memoize pass for repeated calls, plus explicit `config.json_set` requests
-  you list under `passes`. The report shows every other finding as unsupported.
+- Only findings with a registered pass become candidates. Today those passes
+  are:
+  - the memoize pass, for repeated calls;
+  - the [stage passes](#stage-switches);
+  - explicit `config.json_set` requests you list under `passes`.
+
+  The report shows every other finding as unsupported.
+- Candidates that edit the same file are never combined, so two stage
+  switches in one config file are searched one at a time.
 - The baseline runs each tuning task once. Timing noise is handled by the
   held-out pairs and the acceptance contract, not by the baseline.
 - A recommendation describes these tasks on this machine. Review the diff,

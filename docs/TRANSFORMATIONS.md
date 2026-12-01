@@ -106,6 +106,101 @@ receipt records the declared cache. A call that raises isn't cached, so it
 runs again next time. The decorator goes directly above `def`, so tracing
 decorators still record each call.
 
+### Stage passes
+
+Four passes act on findings about whole steps: a check that changed nothing,
+a lookup that found nothing new, repeated context, and identical tool calls.
+Equal fingerprints show that a step repeated work in one trace. They don't
+prove the step is unnecessary, so these passes never delete code. Each one
+changes a single value in a JSON file that you declare controls the stage,
+with the same rules as `config.json_set`, and only after checking the trace.
+
+| Pass | Finding | Switch |
+| --- | --- | --- |
+| `stage.skip_unchanged_check` | [`unchanged_output`](CONTENT_FINGERPRINTS.md#the-rules) | Turns off a verifier or rewriter |
+| `stage.skip_redundant_retrieval` | [`repeated_result`](CONTENT_FINGERPRINTS.md#the-rules) | Turns off a later retrieval round |
+| `stage.deduplicate_context` | `cache_context` | Turns on exact, protected-aware context deduplication |
+| `stage.request_local_reuse` | `parallelize_tools` | Turns on [request-local reuse](REQUEST_REUSE.md) |
+
+All four are version 1. A request declares the stage:
+
+```python
+{
+    "span_name": "verify_answer",
+    "switch": {"file": "app/agent.json", "pointer": "/stages/verify", "from": True, "to": False},
+    "role": "verifier",
+    "effect": "none",
+    "required": False,
+    "compliance": False,
+    "allow_skip": True,
+    "when_skipped": "pass_input_through",
+}
+```
+
+Every stage pass abstains, listing every reason, unless:
+
+- the switch still has its `from` value;
+- `required` and `compliance` are declared, and both are `false`;
+- the stage's effect is declared `none` or `read`, and no call in the trace
+  declares anything else;
+- the trace has calls with that span name, and every one succeeded and runs no
+  nested steps.
+
+The two skip passes also need `allow_skip: true`: explicit permission to skip
+a verifier or a retriever. Each pass then checks its own evidence.
+
+**`stage.skip_unchanged_check`**
+
+- `role` is `verifier` or `rewriter`.
+- `when_skipped` is `pass_input_through`: the caller hands the input on when
+  the switch is off.
+- Every call has a [content fingerprint](CONTENT_FINGERPRINTS.md) under one
+  scope, and none is fingerprinted `required=True`.
+- Every output equals its input. One changed output means the stage did work,
+  and the pass abstains.
+
+**`stage.skip_redundant_retrieval`**
+
+- `role` is `retriever`.
+- `rounds` is `later`: the switch turns off every call after the first in a
+  task.
+- `freshness` is `static` or `request`.
+- Every call is fingerprinted, and in every task each later call returned only
+  results earlier calls had returned.
+- Calls in one task share an authorization and freshness scope (from
+  `agentloop.effects`).
+- No other step consumes a later call's output.
+- Steps named in `also_skips`, such as the rephrase that writes the second
+  query, feed only that round.
+
+**`stage.deduplicate_context`**
+
+- `adapter` is `agentloop.request_reuse.deduplicate_context`, which removes
+  only exact duplicates and never a protected segment.
+- `protected_marked` is `true`: you pass every instruction and policy segment
+  with `protected=True`.
+- The trace shows repeated context.
+
+**`stage.request_local_reuse`**
+
+- `adapter` is `agentloop.request_reuse.reusable`.
+- `auth_scope` is `per_request`, and `data_version` is `keyed` or `static`.
+- The request's `finding` recommends request-local reuse, and its calls are the
+  stage's.
+
+A candidate's `evidence` records:
+
+- the affected calls;
+- `predicted_savings`, labelled `estimate`: the baseline duration of those
+  calls;
+- the declarations it relied on;
+- `validation_obligations`;
+- `measured: null`.
+
+Nothing is measured when a candidate is proposed. An
+[optimization session](OPTIMIZATION_SESSION.md) measures it on held-out tasks
+and rejects it when quality drops, however much faster it is.
+
 ## Candidates and receipts
 
 A candidate records:

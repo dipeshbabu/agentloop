@@ -13,7 +13,7 @@ import pytest
 
 from agentloop import optimization_session
 from agentloop.optimization_session import Session, SessionError, run_session
-from tests.session_fixture import AGENT, build, git
+from tests.session_fixture import AGENT, VERIFY_STAGE, build, git, verifying
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
 
@@ -238,3 +238,41 @@ def test_configs_are_validated_before_anything_runs(tmp_path):
         with pytest.raises(SessionError, match=fragment):
             optimization_session.load_config(path)
     assert not (tmp_path / "out").exists()
+
+
+# Stage passes (issue #438) ------------------------------------------------------------------
+
+
+def test_an_unneeded_verifier_is_detected_and_recommended_for_removal(tmp_path):
+    result = run_session(verifying(tmp_path, needed=False), tmp_path / "out")
+    assert result["verdict"] == "recommend_for_review" and result["recommendation"] == ["c1"]
+    binding = next(b for b in result["bindings"] if b["status"] == "proposed")
+    assert binding["rule_id"] == "unchanged_output"
+    assert binding["pass"] == "stage.skip_unchanged_check"
+    candidate = result["candidates"]["c1"]
+    assert '"verify": false' in candidate["diff"]
+    assert candidate["evidence"]["predicted_savings"]["basis"] == "estimate"
+    assert candidate["evidence"]["validation_obligations"]
+    assert result["acceptance"]["verdict"] == "accepted"
+    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    assert "Predicted savings (estimate, not measured)" in markdown
+
+
+def test_a_verifier_needed_only_on_held_out_tasks_is_detected_but_rejected(tmp_path):
+    # Detection: on every tuning task the verifier returned its draft unchanged.
+    result = run_session(verifying(tmp_path, needed=True), tmp_path / "out")
+    assert any(b["status"] == "proposed" for b in result["bindings"])
+    # Safe removal: held-out quality drops, so equal digests and a large speedup don't count.
+    assert result["verdict"] == "rejected" and result["recommendation"] == []
+    assert "below the required 1" in result["reason"]
+    assert result["acceptance"]["effect"]["interval"]["lower"] > 50  # it really was faster
+
+
+def test_a_stage_the_config_does_not_declare_abstains(tmp_path):
+    other = {**VERIFY_STAGE, "span_name": "polish_answer"}
+    config = verifying(tmp_path, needed=False, passes={"stage.skip_unchanged_check": [other]})
+    result = run_session(config, tmp_path / "out")
+    assert result["verdict"] == "no_candidates"
+    assert result["bindings"][0]["reasons"] == [
+        "the config declares no stage.skip_unchanged_check stage for the finding's calls"
+    ]
