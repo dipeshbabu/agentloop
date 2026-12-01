@@ -124,6 +124,21 @@ def _keyring(trace: Any) -> _Keyring:
     return keyring
 
 
+def rotate_content_key(trace: Any) -> str:
+    """Start a new key and scope for the rest of ``trace``; return the new scope.
+
+    Records made before the rotation keep their old scope, so rules never
+    compare them with records made after it. Use it at a boundary where two
+    parts of one trace must not be correlated, such as two tenants' tasks.
+    """
+    previous = getattr(trace, "_content_keyring", None)
+    keyring = _Keyring()
+    if previous is not None:
+        keyring.pending = previous.pending  # records made under an open span stay pending
+    trace._content_keyring = keyring
+    return keyring.scope
+
+
 def _record(trace: Any, input: Any, output: Any, required: bool) -> dict[str, Any]:
     if input is _MISSING and output is _MISSING:
         raise TypeError("record at least one of input or output")

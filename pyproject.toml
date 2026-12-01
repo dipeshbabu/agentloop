@@ -119,6 +119,7 @@ python_version = "3.11"
 files = [
   "agentloop/acceptance.py",
   "agentloop/conditioned_calibration.py",
+  "agentloop/content_capture.py",
   "agentloop/content_fingerprints.py",
   "agentloop/content_rules.py",
   "agentloop/execution_ir.py",

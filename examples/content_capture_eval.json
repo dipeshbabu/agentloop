@@ -1,0 +1,207 @@
+{
+  "schema": "agentloop.content_capture_eval/v1",
+  "tuning_tasks": [
+    "france",
+    "japan",
+    "peru",
+    "kenya"
+  ],
+  "held_out_tasks": [
+    "chile",
+    "egypt",
+    "india",
+    "spain",
+    "brazil",
+    "canada",
+    "ghana",
+    "nepal"
+  ],
+  "cases": [
+    {
+      "case": "check-never-changes",
+      "label": "redundant",
+      "description": "A verifier that never changes a draft; drafts are always right.",
+      "rule": "unchanged_output",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": true,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "check-fixes-held-out-only",
+      "label": "necessary",
+      "description": "A verifier that fixes drafts only for held-out countries.",
+      "rule": "unchanged_output",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": false,
+      "recommended_removal": false,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "check-fixes-tuning",
+      "label": "necessary",
+      "description": "A verifier that fixes a tuning draft.",
+      "rule": "unchanged_output",
+      "detection": "flagged",
+      "candidate": "abstained",
+      "candidate_reasons": [
+        "1 of 4 `verify_answer` calls changed their input (evt_13f70081bbd24891); the stage did work in this trace"
+      ],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": false,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "check-required",
+      "label": "necessary",
+      "description": "A compliance check declared required; it never changes a draft.",
+      "rule": "unchanged_output",
+      "detection": "not_flagged",
+      "candidate": "abstained",
+      "candidate_reasons": [
+        "a `verify_answer` call is fingerprinted required=True; it must always run"
+      ],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": false,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "rewrite-never-changes",
+      "label": "redundant",
+      "description": "A polish step that returns its draft unchanged.",
+      "rule": "unchanged_output",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": true,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "rewrite-changes-held-out",
+      "label": "necessary",
+      "description": "A polish step that changes only a held-out answer.",
+      "rule": "unchanged_output",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": false,
+      "recommended_removal": false,
+      "fingerprinted_steps": 4,
+      "steps": 4,
+      "captured": 4,
+      "skipped": {}
+    },
+    {
+      "case": "retrieve-second-round-adds-nothing",
+      "label": "redundant",
+      "description": "A rephrased second retrieval that returns only passages already found.",
+      "rule": "repeated_result",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": true,
+      "fingerprinted_steps": 8,
+      "steps": 8,
+      "captured": 12,
+      "skipped": {}
+    },
+    {
+      "case": "retrieve-second-round-adds-held-out",
+      "label": "necessary",
+      "description": "A second retrieval that finds a new passage only for held-out countries.",
+      "rule": "repeated_result",
+      "detection": "flagged",
+      "candidate": "proposed",
+      "candidate_reasons": [],
+      "held_out_safe_to_remove": false,
+      "recommended_removal": false,
+      "fingerprinted_steps": 8,
+      "steps": 8,
+      "captured": 12,
+      "skipped": {}
+    },
+    {
+      "case": "retrieve-second-round-adds-tuning",
+      "label": "necessary",
+      "description": "A second retrieval that finds a new passage for a tuning country.",
+      "rule": "repeated_result",
+      "detection": "flagged",
+      "candidate": "abstained",
+      "candidate_reasons": [
+        "call evt_fc2b4efd1e1e4ac5 returned results earlier `retrieve` calls had not; the later round did work in this trace"
+      ],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": false,
+      "fingerprinted_steps": 8,
+      "steps": 8,
+      "captured": 12,
+      "skipped": {}
+    },
+    {
+      "case": "retrieve-not-captured",
+      "label": "redundant",
+      "description": "The redundant second retrieval, with capture switched off.",
+      "rule": "repeated_result",
+      "detection": "abstained",
+      "candidate": "abstained",
+      "candidate_reasons": [
+        "provenance is incomplete: 8 of 8 `retrieve` calls have no input and output fingerprint, so what they did is unknown"
+      ],
+      "held_out_safe_to_remove": true,
+      "recommended_removal": false,
+      "fingerprinted_steps": 0,
+      "steps": 8,
+      "captured": 0,
+      "skipped": {}
+    }
+  ],
+  "detection": {
+    "predicted_positive": 8,
+    "true_positive": 3,
+    "false_positive": 5,
+    "precision": 0.375,
+    "recall": 0.75,
+    "abstained": 1
+  },
+  "candidates": {
+    "predicted_positive": 6,
+    "true_positive": 3,
+    "false_positive": 3,
+    "precision": 0.5,
+    "recall": 0.75
+  },
+  "removal": {
+    "predicted_positive": 3,
+    "true_positive": 3,
+    "false_positive": 0,
+    "precision": 1.0,
+    "recall": 0.75
+  },
+  "overhead": {
+    "basis": "measured on this machine; varies by machine",
+    "run_ms_without_capture": 0.84,
+    "run_ms_with_capture": 3.093,
+    "per_captured_step_us": 62.6
+  }
+}
