@@ -271,7 +271,7 @@ class Session:
                 "the checkout moved from the frozen source revision; start a new session"
             )
         entries = self._journal()
-        for name, candidate in self._candidates().items():
+        for name, candidate in {**self._candidates(), **self._candidates("shadow")}.items():
             if _sha(_strip(candidate)) != candidate.get("_session_sha256"):
                 raise SessionError(f"candidate {name} was changed after it was proposed")
         return {"state": data["state"], "attempts": len(entries)}
@@ -306,11 +306,11 @@ class Session:
             stream.flush()
             os.fsync(stream.fileno())
 
-    def _candidates(self) -> dict[str, dict[str, Any]]:
-        folder = self.root / "candidates"
-        if not folder.is_dir():
+    def _candidates(self, folder: str = "candidates") -> dict[str, dict[str, Any]]:
+        path = self.root / folder
+        if not path.is_dir():
             return {}
-        return {path.stem: _read(path) for path in sorted(folder.glob("*.json"))}
+        return {item.stem: _read(item) for item in sorted(path.glob("*.json"))}
 
     # Running -----------------------------------------------------------------------
 
@@ -411,6 +411,8 @@ class Session:
                             bindings.append({**summary, "pass": spec.pass_id, "status": "abstained",
                                              "reasons": [reason]})  # fmt: skip
                             continue
+                        if spec.pass_id.startswith("retry."):
+                            request = {**request, "completed": _completed(row, config)}
                         candidate = propose(registry, spec.pass_id, request, repo=checkout,
                                             trace=trace)  # fmt: skip
                         entry = {**summary, "pass": spec.pass_id, "request": request,
@@ -423,13 +425,18 @@ class Session:
                             [c["after_sha256"] for c in candidate["changes"]]
                             + [c["path"] for c in candidate["changes"]]
                         )
+                        shadow = (candidate.get("evidence") or {}).get("mode") == "shadow"
                         if change not in seen:
-                            name = f"c{len(seen) + 1}"
+                            count = sum(1 for v in seen.values() if v.startswith("s") == shadow)
+                            name = f"{'s' if shadow else 'c'}{count + 1}"
                             seen[change] = name
                             stored = {**candidate, "_session_name": name}
                             stored["_session_sha256"] = _sha(_strip(stored))
-                            _write_atomic(folder / f"{name}.json", stored)
-                        bindings.append({**entry, "status": "proposed", "candidate": seen[change],
+                            target = self.root / "shadow" if shadow else folder
+                            target.mkdir(exist_ok=True)
+                            _write_atomic(target / f"{name}.json", stored)
+                        bindings.append({**entry, "status": "shadow" if shadow else "proposed",
+                                         "candidate": seen[change],
                                          "receipt_sha256": candidate["receipt_sha256"]})  # fmt: skip
         return _grouped(bindings)
 
@@ -513,6 +520,36 @@ class Session:
 
     # Report ------------------------------------------------------------------------
 
+    def _shadow_report(self) -> dict[str, Any]:
+        """Shadow limits replayed on every baseline run; nothing is enforced."""
+        from agentloop.loop_guards import LoopLimits
+        from agentloop.retry_passes import replay_limits
+        from agentloop.tracer import AgentTrace
+
+        data = self.data()
+        config = data["frozen"]["config"]
+        result = {}
+        for name, candidate in self._candidates("shadow").items():
+            limits = LoopLimits(**candidate["evidence"]["limits"])
+            replay = []
+            for row in data["baseline"]:
+                if not row.get("trace_file"):
+                    continue
+                trace = AgentTrace.from_json(self.root / row["trace_file"])
+                outcome = replay_limits(limits, trace)
+                replay.append({"task": row["task"], "completed": _completed(row, config),
+                               **outcome})  # fmt: skip
+            result[name] = {
+                "pass": candidate["pass"],
+                "receipt_sha256": candidate["receipt_sha256"],
+                "diff": candidate["diff"],
+                "evidence": candidate["evidence"],
+                "replay": replay,
+                "would_stop_a_completed_run": any(r["stopped"] and r["completed"] for r in replay),
+                "enforcement": "not proposed; enforcing a guard is the host's decision",
+            }
+        return result
+
     def _report(self, *, checkout_unchanged: bool) -> dict[str, Any]:
         data = self.data()
         frozen = data["frozen"]
@@ -562,6 +599,12 @@ class Session:
                 }
                 for name, c in candidates.items()
             },  # fmt: skip
+            "shadow_proposals": self._shadow_report(),
+            "prediction_check": _prediction_check(
+                candidates,
+                search.get("selected") or [],
+                (search.get("held_out") or {}).get("acceptance"),
+            ),  # fmt: skip
             "acceptance": (search.get("held_out") or {}).get("acceptance"),
             "budget": search.get("budget"),
             "planned_attempts": search.get("planned_attempts"),
@@ -582,6 +625,40 @@ class Session:
         _write_atomic(self.root / "report.json", report)
         (self.root / "report.md").write_text(_markdown(report), encoding="utf-8", newline="\n")
         return report
+
+
+def _completed(row: Mapping[str, Any], config: Mapping[str, Any]) -> bool:
+    """Whether a baseline run met the session's completion contract."""
+    if row.get("status") != "ok":
+        return False
+    quality = (row.get("result") or {}).get("quality")
+    floor = (config.get("acceptance") or {}).get("min_quality", 1.0)
+    return isinstance(quality, int | float) and quality >= floor
+
+
+def _prediction_check(
+    candidates: Mapping[str, Any], selection: list[str], acceptance: Any
+) -> list[dict[str, Any]]:
+    """Simulated gain next to the measured held-out interval, for the judged selection."""
+    if not acceptance or len(selection) != 1:
+        return []
+    name = selection[0]
+    predicted = ((candidates.get(name) or {}).get("evidence") or {}).get("predicted_savings")
+    if not isinstance(predicted, Mapping) or predicted.get("basis") != "simulated":
+        return []
+    interval = acceptance["effect"]["interval"]
+    simulated = predicted.get("gain_pct_of_run")
+    lower, upper = interval.get("lower"), interval.get("upper")
+    inside = None
+    if None not in (simulated, lower, upper):
+        inside = lower <= simulated <= upper
+    return [{
+        "candidate": name,
+        "simulated_gain_pct": simulated,
+        "measured_interval_pct": [lower, upper],
+        "simulation_inside_interval": inside,
+        "basis": "simulated from baseline durations; measured on held-out pairs",
+    }]  # fmt: skip
 
 
 def _grouped(bindings: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -644,6 +721,10 @@ def _requests(
         stages: list[Any] = [{**stage, "finding": bound} for stage in settings
                              if isinstance(stage, Mapping) and stage.get("span_name") in names]  # fmt: skip
         return stages or [None]
+    if pass_id.startswith(("schedule.", "retry.")) and isinstance(settings, Mapping):
+        bound = {key: finding.get(key)
+                 for key in ("rule_id", "finding_id", "affected_spans", "observations")}  # fmt: skip
+        return [{**settings, "finding": bound}]
     if pass_id == "ast.memoize_pure_function":  # nosec B105 - a pass id, not a password
         spans = [item["span_id"] for item in finding.get("evidence", []) if item.get("span_id")]
         return [{"span_id": span, **settings} for span in spans[:1]]
@@ -706,6 +787,21 @@ def _markdown(report: Mapping[str, Any]) -> str:
         if evidence.get("validation_obligations"):
             lines += ["", "Validation obligations:", ""]
             lines += [f"- {item}" for item in evidence["validation_obligations"]]
+    for check in report.get("prediction_check") or []:
+        lower, upper = check["measured_interval_pct"]
+        lines += ["", "## Simulation versus measurement", "",
+                  f"- Candidate {check['candidate']}: simulated gain "
+                  f"{check['simulated_gain_pct']}% of the run; measured held-out interval "
+                  f"{lower:.2f}% to {upper:.2f}%"]  # fmt: skip
+    for name, shadow in (report.get("shadow_proposals") or {}).items():
+        stopped = [r["task"] for r in shadow["replay"] if r["stopped"]]
+        lines += ["", f"## Shadow proposal {name} ({shadow['pass']['id']})", "",
+                  "Shadow mode changes nothing: the guard only records what it would stop. "
+                  "Enforcing it is your decision.", "", "```diff", shadow["diff"].rstrip(), "```",
+                  "", f"Replayed on the baseline runs, it would stop: "
+                  f"{', '.join(stopped) if stopped else 'none'}"
+                  + (" (including a run that completed)"
+                     if shadow["would_stop_a_completed_run"] else "")]  # fmt: skip
     if report["how_to_apply"]:
         lines += ["", "## To apply after review", ""] + [f"    {c}" for c in report["how_to_apply"]]
         lines += ["", "To undo:", ""] + [f"    {c}" for c in report["how_to_undo"]]

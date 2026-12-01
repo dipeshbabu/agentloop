@@ -13,7 +13,15 @@ import pytest
 
 from agentloop import optimization_session
 from agentloop.optimization_session import Session, SessionError, run_session
-from tests.session_fixture import AGENT, VERIFY_STAGE, build, git, verifying
+from tests.session_fixture import (
+    AGENT,
+    VERIFY_STAGE,
+    build,
+    git,
+    retrying,
+    scheduling,
+    verifying,
+)
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
 
@@ -191,7 +199,7 @@ def test_findings_no_pass_applies_to_are_reported_unsupported(tmp_path, monkeypa
     def with_unsupported(trace, **kwargs):
         diagnosis = real(trace, **kwargs)
         extra = dict(
-            diagnosis["findings"][0], rule_id="runaway_loop", title="Loop", finding_id="f-x"
+            diagnosis["findings"][0], rule_id="split_large_step", title="Split", finding_id="f-x"
         )
         diagnosis["findings"] = [*diagnosis["findings"], extra]
         return diagnosis
@@ -199,7 +207,7 @@ def test_findings_no_pass_applies_to_are_reported_unsupported(tmp_path, monkeypa
     monkeypatch.setattr(findings, "build_diagnosis", with_unsupported)
     result = run_session(build(tmp_path, budget={"max_attempts": 3}), tmp_path / "out")
     unsupported = [b for b in result["bindings"] if b["status"] == "unsupported"]
-    assert unsupported and unsupported[0]["rule_id"] == "runaway_loop"
+    assert unsupported and unsupported[0]["rule_id"] == "split_large_step"
     assert unsupported[0]["reasons"] == ["no registered pass applies to this finding"]
 
 
@@ -276,3 +284,51 @@ def test_a_stage_the_config_does_not_declare_abstains(tmp_path):
     assert result["bindings"][0]["reasons"] == [
         "the config declares no stage.skip_unchanged_check stage for the finding's calls"
     ]
+
+
+# Scheduling and retry plans (issue #439) ----------------------------------------------------
+
+
+def test_declared_independent_lookups_run_concurrently_and_match_the_simulation(tmp_path):
+    result = run_session(scheduling(tmp_path, racy=False), tmp_path / "out")
+    assert result["verdict"] == "recommend_for_review" and result["recommendation"] == ["c1"]
+    binding = next(b for b in result["bindings"] if b["status"] == "proposed")
+    assert (binding["rule_id"], binding["pass"]) == (
+        "parallelize_tools",
+        "schedule.concurrent_tools",
+    )
+    assert '"max_concurrency": 5' in result["candidates"]["c1"]["diff"]
+    (check,) = result["prediction_check"]
+    lower, upper = check["measured_interval_pct"]
+    assert check["simulated_gain_pct"] > 50 and lower > 50  # measured, not just predicted
+    assert abs(check["simulated_gain_pct"] - (lower + upper) / 2) < 15
+    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    assert "## Simulation versus measurement" in markdown
+
+
+def test_a_faster_agent_that_answers_wrong_under_concurrency_is_rejected(tmp_path):
+    # Same frozen tasks; the tool hides shared state behind a read-only declaration.
+    result = run_session(scheduling(tmp_path, racy=True), tmp_path / "out")
+    assert any(b["status"] == "proposed" for b in result["bindings"])
+    assert result["verdict"] in {"no_improvement", "rejected"}
+    assert result["recommendation"] == []
+
+
+def test_retry_limits_are_shadow_proposals_replayed_but_never_searched(tmp_path):
+    result = run_session(retrying(tmp_path), tmp_path / "out")
+    assert result["verdict"] == "no_candidates" and result["candidates"] == {}
+    binding = next(b for b in result["bindings"] if b.get("pass") == "retry.shadow_limits")
+    assert binding["status"] == "shadow" and binding["candidate"] == "s1"
+    shadow = result["shadow_proposals"]["s1"]
+    assert shadow["evidence"]["limits"]["max_retries_per_step"] == 2
+    assert '"mode": "shadow"' in shadow["diff"]
+    assert [r["stopped"] for r in shadow["replay"]] == [False, False, False]
+    assert shadow["would_stop_a_completed_run"] is False
+    assert "host's decision" in shadow["enforcement"]
+    assert Session.open(tmp_path / "out").verify()["state"] == "reported"
+    path = tmp_path / "out/shadow/s1.json"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('"shadow"', '"enforce"'), encoding="utf-8"
+    )
+    with pytest.raises(SessionError, match="changed"):
+        Session.open(tmp_path / "out")
