@@ -53,7 +53,12 @@ Copy it into your agent's skills directory.
 | `execution_ir` | The [execution IR](EXECUTION_IR.md) | No |
 | `timing_sensitivity` | [Simulated](TIMING_SENSITIVITY.md) critical-path gains | No |
 | `propose_transformation` | A dry-run [transformation](TRANSFORMATIONS.md) candidate with its diff | No |
+| `session_plan` | A dry-run [optimization session](OPTIMIZATION_SESSION.md) plan and its `plan_id` | No |
+| `session_status` | A session's state, progress and whether its records are intact | No |
+| `session_report` | A session's verdict and evidence, and `verified_improvement` | No |
 | `execute_candidate` | The candidate validated in a temporary git worktree | Only a temporary worktree, which is then removed. Off by default. |
+| `session_run` | Runs an approved session plan to a verdict | The session directory and temporary worktrees. Off by default. |
+| `session_resume` | Continues an interrupted session | The same. Off by default. |
 
 `execute_candidate` exists only when the server is started with
 `--allow-execution`, and each call needs `confirm: true`. It re-proposes the
@@ -62,6 +67,35 @@ and reports accepted or rejected. Your checkout itself is never edited. The
 command gets a minimal environment, without your credentials, and runs on this
 machine as you: the worktree is not a sandbox. See
 [executing a candidate](TRANSFORMATIONS.md#executing-a-candidate).
+
+### Sessions
+
+The session tools give an agent the same workflow as
+[`agentloop session`](OPTIMIZATION_SESSION.md#the-workflow), with the same
+structured results:
+
+1. `session_plan` with a config and an output directory: a dry run that says
+   what would run and returns a `plan_id`.
+2. Show the plan to the user. Only after they approve, call `session_run` with
+   `approve` set to that `plan_id`.
+3. `session_status` while it runs, or after an interruption.
+4. `session_report` for the verdict.
+
+`session_run` and `session_resume` exist only with `--allow-execution`. They
+fail closed:
+
+- An `approve` that isn't the current plan's id is refused before anything
+  runs. So is one for a plan whose config, commit, runner, budget, workload,
+  passes or output directory changed since.
+- A config whose `repo` or `workload` is outside the root is refused before
+  either is read.
+- Both are stoppable. Cancellation or the call's time limit (`--timeout`)
+  interrupts the session. The time limit returns `status: "interrupted"`;
+  continue with `session_resume`. An interrupted or rejected session never
+  has `verified_improvement: true`.
+
+A session can take minutes, so start the server with a larger `--timeout`
+(up to 3600 seconds) when you plan to run sessions through it.
 
 ## Safety
 

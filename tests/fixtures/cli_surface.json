@@ -5187,14 +5187,92 @@
     "path": "session",
     "hidden": false,
     "deprecated": false,
-    "help": "Run a resumable optimization session from one host config: baseline, findings, candidates, a bounded search and a verdict. Nothing is applied.",
+    "help": "Optimize an agent in a resumable session: init a config, plan (a dry run), run with the plan's approval id, then check status and review the verdict. Nothing is applied.",
     "params": []
   },
   {
-    "path": "session run",
+    "path": "session init",
     "hidden": false,
     "deprecated": false,
-    "help": "Freeze the config and run the session to a verdict.",
+    "help": "Write a starting config: a task split, the runner, and default acceptance and budget.",
+    "params": [
+      {
+        "name": "config",
+        "kind": "TyperArgument",
+        "opts": [
+          "config"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "workload",
+        "kind": "TyperOption",
+        "opts": [
+          "--workload"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "runner",
+        "kind": "TyperOption",
+        "opts": [
+          "--runner"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "repo",
+        "kind": "TyperOption",
+        "opts": [
+          "--repo"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "Path('.')",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "session plan",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Dry run: show what would run, where and within what limits, and the plan id to approve.",
     "params": [
       {
         "name": "config",
@@ -5223,6 +5301,70 @@
         "is_flag": false,
         "hidden": false,
         "type": "path"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "session run",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Run an approved plan to a verdict. Nothing is applied.",
+    "params": [
+      {
+        "name": "config",
+        "kind": "TyperArgument",
+        "opts": [
+          "config"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "out",
+        "kind": "TyperOption",
+        "opts": [
+          "--out"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "approve",
+        "kind": "TyperOption",
+        "opts": [
+          "--approve"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
       }
     ]
   },
@@ -5245,6 +5387,92 @@
         "is_flag": false,
         "hidden": false,
         "type": "path"
+      },
+      {
+        "name": "approve",
+        "kind": "TyperOption",
+        "opts": [
+          "--approve"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      }
+    ]
+  },
+  {
+    "path": "session status",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Where a session is and whether its records are intact. Runs nothing.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "session review",
+    "hidden": false,
+    "deprecated": false,
+    "help": "The verdict and its evidence. Exits 1 unless the improvement is verified.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
       }
     ]
   },

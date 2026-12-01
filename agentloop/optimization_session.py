@@ -189,6 +189,44 @@ def _runner_argv(runner: list[str]) -> list[str]:
 
 # Session --------------------------------------------------------------------------------
 
+#: The fields an approval covers: what will run, on what, with what limits, and where.
+PLAN_FIELDS = (
+    "config_sha256", "repo", "source_revision", "workload_sha256", "runner_sha256",
+    "pass_versions", "manifest_sha256", "out",
+)  # fmt: skip
+
+
+def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
+    """Everything a session freezes, and the plan id an approval must match."""
+    from agentloop.experiment_types import fingerprint
+    from agentloop.transformations import default_registry
+
+    config, repo = load_config(config_path)
+    workload = config.pop("_workload")
+    head = _git(["rev-parse", "HEAD"], repo).strip()
+    tasks = {task["id"]: task for task in workload["tasks"]}
+    manifest = {
+        key: [{"id": task_id, "input_sha256": fingerprint(tasks[task_id]["input"])}
+              for task_id in config[key]]
+        for key in ("tuning", "held_out")
+    }  # fmt: skip
+    frozen = {
+        "schema": SESSION_SCHEMA,
+        "config": config,
+        "config_sha256": _sha(config),
+        "repo": str(repo),
+        "source_revision": head,
+        "workload": workload,
+        "workload_sha256": _sha(workload),
+        "runner_sha256": _sha(config["runner"]),
+        "pass_versions": {c["id"]: c["version"] for c in default_registry().contracts()},
+        "manifest": manifest,
+        "manifest_sha256": _sha(manifest),
+        "out": str(root),
+    }
+    frozen["plan_id"] = _sha({key: frozen[key] for key in PLAN_FIELDS})
+    return frozen
+
 
 class Session:
     """A session directory: frozen state, attempt journal, artifacts and report."""
@@ -201,36 +239,25 @@ class Session:
     # Freezing ----------------------------------------------------------------------
 
     @classmethod
-    def create(cls, config_path: str | os.PathLike[str], root: str | os.PathLike[str]) -> Session:
-        config, repo = load_config(config_path)
+    def create(
+        cls,
+        config_path: str | os.PathLike[str],
+        root: str | os.PathLike[str],
+        *,
+        approval: str | None = None,
+    ) -> Session:
+        """Freeze a new session. With ``approval``, it must be the current plan's id."""
         root = Path(root).resolve()
         if root.exists() and any(root.iterdir()):
             raise SessionError(f"{root} is not empty; resume it, or choose a new directory")
+        frozen = _freeze(config_path, root)
+        if approval is not None and approval != frozen["plan_id"]:
+            raise SessionError(
+                f"the approval {approval[:16]}… doesn't match the current plan "
+                f"{frozen['plan_id'][:16]}…; the config, checkout, runner, budget or output "
+                "changed since it was approved. Review the plan again"
+            )
         root.mkdir(parents=True, exist_ok=True)
-        from agentloop.experiment_types import fingerprint
-        from agentloop.transformations import default_registry
-
-        workload = config.pop("_workload")
-        head = _git(["rev-parse", "HEAD"], repo).strip()
-        tasks = {task["id"]: task for task in workload["tasks"]}
-        manifest = {
-            key: [{"id": task_id, "input_sha256": fingerprint(tasks[task_id]["input"])}
-                  for task_id in config[key]]
-            for key in ("tuning", "held_out")
-        }  # fmt: skip
-        frozen = {
-            "schema": SESSION_SCHEMA,
-            "config": config,
-            "config_sha256": _sha(config),
-            "repo": str(repo),
-            "source_revision": head,
-            "workload": workload,
-            "workload_sha256": _sha(workload),
-            "runner_sha256": _sha(config["runner"]),
-            "pass_versions": {c["id"]: c["version"] for c in default_registry().contracts()},
-            "manifest": manifest,
-            "manifest_sha256": _sha(manifest),
-        }
         session = cls(root)
         _write_atomic(session.state_path, {"frozen": frozen, "state": "frozen", "history": []})
         session.journal_path.touch()
@@ -265,6 +292,10 @@ class Session:
                            ("manifest", "manifest_sha256")):  # fmt: skip
             if _sha(frozen.get(key)) != frozen.get(field):
                 raise SessionError(f"the frozen {key} was changed after the session started")
+        if "plan_id" in frozen and frozen["plan_id"] != _sha(
+            {key: frozen.get(key) for key in PLAN_FIELDS}
+        ):
+            raise SessionError("the frozen plan was changed after the session started")
         repo = Path(frozen["repo"])
         if _git(["rev-parse", "HEAD"], repo).strip() != frozen["source_revision"]:
             raise SessionError(
@@ -902,14 +933,35 @@ def run_session(
     resume: bool = False,
     cancel: threading.Event | None = None,
     progress: Callable[[str], None] | None = None,
+    approval: str | None = None,
 ) -> dict[str, Any]:
-    """Start a session from a config, or resume the one in ``root``."""
+    """Start a session from a config, or resume the one in ``root``.
+
+    ``approval``, when given, must be the plan id from
+    :func:`agentloop.session_workflow.plan_session` (or, on resume, the
+    session's frozen plan id); anything else is refused before running.
+    The CLI and MCP server always pass one.
+    """
     if resume:
         session = Session.open(root)
+        frozen = session.data()["frozen"]
+        if approval is not None and approval != frozen.get("plan_id"):
+            raise SessionError(
+                "the approval doesn't match this session's plan; review it with "
+                "`agentloop session status` and approve its plan id"
+            )
+        from agentloop.transformations import default_registry
+
+        current = {c["id"]: c["version"] for c in default_registry().contracts()}
+        if current != frozen["pass_versions"]:
+            raise SessionError(
+                "the installed transformation passes differ from the frozen ones; "
+                "start a new session"
+            )
     else:
         if config_path is None:
             raise SessionError("a new session needs a config")
-        session = Session.create(config_path, root)
+        session = Session.create(config_path, root, approval=approval)
     return session.run(cancel=cancel, progress=progress)
 
 
