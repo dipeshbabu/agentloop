@@ -794,7 +794,9 @@ def _decision(selected, summaries, held_out, spec, stop_reason, acceptance=None)
                 "interaction": interaction,
                 "policy": policy,
             }
-        reasons = acceptance["rejected_because" if verdict == "rejected" else "indeterminate_because"]
+        reasons = acceptance[
+            "rejected_because" if verdict == "rejected" else "indeterminate_because"
+        ]
         return {
             "status": verdict,
             "reason": reasons[0] if reasons else verdict,
