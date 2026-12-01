@@ -9,6 +9,28 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Stage passes (#438). Four config passes act on `unchanged_output`,
+  `repeated_result`, `cache_context` and request-local-reuse findings. Each
+  changes one host-declared JSON switch and never deletes code:
+  `stage.skip_unchanged_check`, `stage.skip_redundant_retrieval`,
+  `stage.deduplicate_context` and `stage.request_local_reuse`. Each pass
+  checks:
+  - required and compliance declarations;
+  - effects;
+  - failed calls and nested steps;
+  - complete fingerprint provenance.
+
+  Skipping a verifier or a retriever needs explicit `allow_skip`. The verifier
+  pass needs every output unchanged. The retrieval pass needs every later call
+  to add nothing within one authorization and freshness scope, with no other
+  step consuming its output. Candidates record the affected calls, savings
+  labelled as an estimate, the declarations used and validation obligations.
+  Optimization sessions bind them to findings through `passes` stage
+  declarations.
+
+  On a fresh workload where the check was needed only on held-out tasks, the
+  session proposed switching the check off, then rejected it on quality
+  despite a speedup of nearly 100%.
 - Optimization sessions (#437). `agentloop session run CONFIG --out DIR` takes
   an agent from a baseline to a reviewable verdict from one host config: no
   pass requests or evaluation callback to write. It freezes the config,

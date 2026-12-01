@@ -402,10 +402,14 @@ class Session:
                                      "reasons": ["no registered pass applies to this finding"]})  # fmt: skip
                     continue
                 for spec in passes:
-                    for request in _requests(spec.pass_id, finding, config):
+                    for request in _requests(spec.pass_id, finding, config, trace):
                         if request is None:
+                            reason = (f"the config declares no {spec.pass_id} stage for the "
+                                      "finding's calls"
+                                      if (config.get("passes") or {}).get(spec.pass_id)
+                                      else f"the config has no settings for {spec.pass_id}")  # fmt: skip
                             bindings.append({**summary, "pass": spec.pass_id, "status": "abstained",
-                                             "reasons": [f"the config has no settings for {spec.pass_id}"]})  # fmt: skip
+                                             "reasons": [reason]})  # fmt: skip
                             continue
                         candidate = propose(registry, spec.pass_id, request, repo=checkout,
                                             trace=trace)  # fmt: skip
@@ -554,6 +558,7 @@ class Session:
                     "receipt_sha256": c["receipt_sha256"],
                     "diff": c["diff"],
                     "rollback": rollback(c["pass"]["id"]),
+                    "evidence": c.get("evidence", {}),
                 }
                 for name, c in candidates.items()
             },  # fmt: skip
@@ -622,11 +627,23 @@ def _declare_effects(trace: Any, effects: Mapping[str, Any]) -> list[str]:
     return matched
 
 
-def _requests(pass_id: str, finding: Mapping[str, Any], config: Mapping[str, Any]) -> list[Any]:
+def _requests(
+    pass_id: str, finding: Mapping[str, Any], config: Mapping[str, Any], trace: Any = None
+) -> list[Any]:
     """Pass requests bound to a finding's evidence and the host's pass settings."""
     settings = (config.get("passes") or {}).get(pass_id)
     if settings is None:
         return [None]
+    if pass_id.startswith("stage.") and isinstance(settings, list):
+        # One request per declared stage whose calls the finding names.
+        affected = set(finding.get("affected_spans") or [])
+        names = {e.name for e in getattr(trace, "events", []) if e.event_id in affected}
+        names.add((finding.get("observations") or {}).get("span_name"))
+        bound = {key: finding.get(key)
+                 for key in ("rule_id", "finding_id", "affected_spans", "observations")}  # fmt: skip
+        stages: list[Any] = [{**stage, "finding": bound} for stage in settings
+                             if isinstance(stage, Mapping) and stage.get("span_name") in names]  # fmt: skip
+        return stages or [None]
     if pass_id == "ast.memoize_pure_function":  # nosec B105 - a pass id, not a password
         spans = [item["span_id"] for item in finding.get("evidence", []) if item.get("span_id")]
         return [{"span_id": span, **settings} for span in spans[:1]]
@@ -679,6 +696,16 @@ def _markdown(report: Mapping[str, Any]) -> str:
     for name, candidate in report["candidates"].items():
         lines += ["", f"## Candidate {name} ({candidate['pass']['id']})", "", "```diff",
                   candidate["diff"].rstrip(), "```", "", f"Rollback: {candidate['rollback']}"]  # fmt: skip
+        evidence = candidate.get("evidence") or {}
+        if evidence.get("affected_spans"):
+            lines.append(f"Affected calls: {len(evidence['affected_spans'])}")
+        predicted = evidence.get("predicted_savings") or {}
+        if "baseline_duration_ms" in predicted:
+            lines.append(f"Predicted savings (estimate, not measured): "
+                         f"{predicted['baseline_duration_ms']} ms of baseline calls")  # fmt: skip
+        if evidence.get("validation_obligations"):
+            lines += ["", "Validation obligations:", ""]
+            lines += [f"- {item}" for item in evidence["validation_obligations"]]
     if report["how_to_apply"]:
         lines += ["", "## To apply after review", ""] + [f"    {c}" for c in report["how_to_apply"]]
         lines += ["", "To undo:", ""] + [f"    {c}" for c in report["how_to_undo"]]

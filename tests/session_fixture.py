@@ -11,6 +11,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import agentloop
+
 AGENT = '''"""Answers questions about capitals."""
 
 import time
@@ -76,11 +78,67 @@ def git(repo: Path, *args: str) -> str:
     ).stdout
 
 
-def build(root: Path, *, agent: str = AGENT, **config_overrides) -> Path:
+VERIFYING_AGENT = '''"""Drafts an answer from a table, then checks it with a slow verifier stage."""
+
+import json
+import pathlib
+import time
+
+from agentloop.content_fingerprints import record_content
+from agentloop.tracer import trace_model_call
+
+STAGES = json.loads((pathlib.Path(__file__).parent / "agent.json").read_text())["stages"]
+TRUTH = {
+    "france": "Paris", "japan": "Tokyo", "peru": "Lima", "kenya": "Nairobi",
+    "chile": "Santiago", "egypt": "Cairo", "india": "New Delhi", "spain": "Madrid",
+}
+DRAFTS = dict(TRUTH)  # DRAFT_ERRORS
+
+
+def verify(draft, countries):
+    with trace_model_call("verify_answer", model="checker"):
+        time.sleep(0.05)
+        checked = ", ".join(TRUTH[country] for country in countries)
+        record_content(input=draft, output=checked)
+    return checked
+
+
+def answer(countries):
+    draft = ", ".join(DRAFTS[country] for country in countries)
+    return verify(draft, countries) if STAGES["verify"] else draft
+'''
+
+VERIFY_STAGE = {
+    "span_name": "verify_answer",
+    "switch": {"file": "app/agent.json", "pointer": "/stages/verify", "from": True, "to": False},
+    "role": "verifier",
+    "effect": "none",
+    "required": False,
+    "compliance": False,
+    "allow_skip": True,
+    "when_skipped": "pass_input_through",
+}
+
+
+def verifying(root: Path, *, needed: bool, **config_overrides) -> Path:
+    """A session over the verifying agent; ``needed`` makes drafts wrong on held-out tasks only."""
+    agent = VERIFYING_AGENT
+    if needed:  # India appears only in held-out tasks h1 and h5
+        agent = agent.replace("# DRAFT_ERRORS", '\nDRAFTS["india"] = "Mumbai"')
+    config = {"effects": {}, "passes": {"stage.skip_unchanged_check": [VERIFY_STAGE]},
+              **config_overrides}  # fmt: skip
+    files = {"app/agent.json": json.dumps({"stages": {"verify": True}}, indent=2) + "\n"}
+    return build(root, agent=agent, files=files, **config)
+
+
+def build(root: Path, *, agent: str = AGENT, files: dict[str, str] | None = None,
+          **config_overrides) -> Path:  # fmt: skip
     """Write the agent repo, workload and config under ``root``; return the config path."""
     repo = root / "repo"
     (repo / "app").mkdir(parents=True)
     (repo / "app/agent.py").write_text(agent, encoding="utf-8", newline="\n")
+    for name, text in (files or {}).items():
+        (repo / name).write_text(text, encoding="utf-8", newline="\n")
     (repo / "runner.py").write_text(RUNNER, encoding="utf-8", newline="\n")
     git(repo, "init", "-q")
     git(repo, "config", "user.email", "test@example.invalid")
@@ -120,6 +178,8 @@ def build(root: Path, *, agent: str = AGENT, **config_overrides) -> Path:
         },  # fmt: skip
         "budget": {"max_attempts": 200, "max_elapsed_s": 900},
         "timeout_s": 60,
+        # The runner imports this checkout's agentloop, whatever version is installed.
+        "env": {"PYTHONPATH": str(Path(agentloop.__file__).resolve().parent.parent)},
     }
     config.update(config_overrides)
     path = root / "session.config.json"
