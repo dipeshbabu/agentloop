@@ -361,7 +361,15 @@ class Session:
         try:
             if data["state"] == "frozen":
                 notify("Capturing the baseline on the tuning tasks")
-                baseline = self._baseline(workspace, cancel)
+                try:
+                    baseline = self._baseline(workspace, cancel)
+                except KeyboardInterrupt:
+                    # A cancelled baseline run: nothing is recorded, so resuming
+                    # captures the baseline again from the start.
+                    if cancel is None or not cancel.is_set():
+                        raise
+                    self._advance("frozen", last_stop="cancelled")
+                    return {"status": "interrupted", "resume": str(self.root)}
                 self._advance("baseline_captured", baseline=baseline)
             if self.data()["state"] == "baseline_captured":
                 notify("Mapping findings to transformation passes")

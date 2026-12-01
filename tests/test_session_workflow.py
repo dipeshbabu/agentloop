@@ -228,3 +228,15 @@ def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
             break
         time.sleep(0.1)
     assert session_status(tmp_path / "out")["finished"] is False
+
+
+def test_a_baseline_cancelled_midway_is_interrupted_and_resumable(tmp_path):
+    config = build(tmp_path, runner=["{python}", "-c", "import time; time.sleep(60)"])
+    cancel = threading.Event()
+    threading.Timer(1.0, cancel.set).start()
+    started = time.monotonic()
+    result = run_session(config, tmp_path / "out", cancel=cancel)
+    assert result["status"] == "interrupted" and time.monotonic() - started < 30
+    status = session_status(tmp_path / "out")
+    assert status["state"] == "frozen" and status["interrupted"] == "cancelled"
+    assert review_session(tmp_path / "out")["verified_improvement"] is False

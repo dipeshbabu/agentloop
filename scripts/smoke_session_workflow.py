@@ -200,12 +200,18 @@ def run_flow(command: list[str], workdir: Path) -> dict[str, Any]:
     require(comparable(cli_review) == comparable(mcp_review),
             f"CLI and MCP verdicts differ:\n{comparable(cli_review)}\n{comparable(mcp_review)}")  # fmt: skip
 
-    # A run cut off by the MCP time limit is interrupted, never verified.
+    # A run cut off by the MCP time limit is interrupted, never verified. Its runner
+    # sleeps, so the limit is reached on any machine.
+    slow = workdir / "slow.config.json"
+    slow.write_text(json.dumps({**data, "runner": ["{python}", "-c", "import time; time.sleep(60)"]}),
+                    encoding="utf-8")  # fmt: skip
     short = Mcp(command, workdir, "--allow-execution", "--timeout", "3")
     try:
-        cut_plan = short.tool("session_plan", {"config": relative, "out": "cut-out"})
-        cut = short.tool("session_run", {"config": relative, "out": "cut-out",
+        cut_plan = short.tool("session_plan", {"config": slow.name, "out": "cut-out"})
+        started = time.monotonic()
+        cut = short.tool("session_run", {"config": slow.name, "out": "cut-out",
                                          "approve": cut_plan["plan_id"]}, timeout=120)  # fmt: skip
+        require(time.monotonic() - started < 30, "the time limit didn't stop the runner")
         require(cut.get("status") == "interrupted", f"expected an interrupted run: {cut}")
         cut_report = short.tool("session_report", {"directory": "cut-out"})
         require(cut_report["verified_improvement"] is False, "an unfinished session was verified")
@@ -221,9 +227,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if shutil.which("git") is None:
         raise SystemExit("git is required")
+    executable = shutil.which(args.agentloop) if args.agentloop else None
+    if args.agentloop and executable is None:
+        raise SystemExit(f"{args.agentloop} is not an executable")
     command = (
-        [args.agentloop]
-        if args.agentloop
+        [str(Path(executable).resolve())]
+        if executable
         else [sys.executable, "-c", "from agentloop.entrypoint import app; app()"]
     )
     with tempfile.TemporaryDirectory() as directory:
