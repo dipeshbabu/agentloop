@@ -9,6 +9,25 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Opt-in content capture from declarations (#440).
+  `@capture_content(role=..., input=...)` fingerprints only a step's
+  role-appropriate values: draft and checked draft, or query and results.
+  It records only inside a `content_capture(CapturePolicy(...))` block.
+  Credential-like mapping keys are dropped before hashing. A `redact` hook,
+  role limits and a size bound are available. Failed calls, interrupted
+  streams, unsupported or oversized values and missing outputs are skipped
+  and counted in `agentloop.content_capture` coverage metadata, never
+  guessed. Sync, async and generator steps are supported, and
+  `rotate_content_key` starts a new scope within a trace. The LangGraph
+  adapter takes the same declarations by state key, checked against
+  LangGraph 1.2.11.
+
+  A fresh 10-agent evaluation scores detection, stage-pass candidates and
+  held-out removal separately. Detection precision was
+  0.375, candidate precision 0.5, and removal
+  precision 1.0 with recall 0.75; the one miss had
+  capture off and abstained. Capture cost about
+  63 µs per step on one machine.
 - Scheduling and retry candidate plans (#439). `schedule.concurrent_tools`
   raises the `max_concurrency` a host passes to `ToolScheduler`. It applies
   only when every sibling group of the declared tools compiles from declared
