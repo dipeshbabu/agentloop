@@ -141,6 +141,7 @@ nav:
       - Compiling a schedule: SCHEDULE_COMPILER.md
       - Retry and loop passes: RETRY_PASSES.md
       - Optimization search: OPTIMIZATION_SEARCH.md
+      - Optimization sessions: OPTIMIZATION_SESSION.md
       - Conditioned calibration: CONDITIONED_CALIBRATION.md
       - Coding agents (MCP): MCP.md
       - System telemetry: SYSTEM_TELEMETRY.md

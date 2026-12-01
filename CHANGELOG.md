@@ -9,6 +9,20 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Optimization sessions (#437). `agentloop session run CONFIG --out DIR` takes
+  an agent from a baseline to a reviewable verdict from one host config: no
+  pass requests or evaluation callback to write. It freezes the config,
+  source revision, workload, runner and pass versions; captures a baseline in
+  a temporary worktree; maps real findings to registered passes using
+  host-declared effects and pass settings (keeping abstentions and
+  unsupported findings with reasons); searches candidate combinations, each
+  in its own worktree; and judges the selection on held-out tasks against a
+  frozen acceptance contract. `report.json` and `report.md` hold the verdict,
+  evidence, diffs, receipts and how to apply or undo a change. Nothing is
+  applied. Every attempt is journalled with a hash chain, so an interrupted
+  session resumes (`agentloop session resume DIR`) without rerunning recorded
+  attempts; edited configs, candidates, journals, traces or a moved checkout
+  are refused. `agentloop session verify DIR` checks a session directory.
 - Acceptance contracts for optimization decisions (#435). A positive mean
   gain is not an improvement: `AcceptanceContract` is frozen into the search
   specification and requires every held-out candidate run to complete, reach
