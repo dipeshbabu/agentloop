@@ -5182,5 +5182,92 @@
         "type": "str"
       }
     ]
+  },
+  {
+    "path": "session",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Run a resumable optimization session from one host config: baseline, findings, candidates, a bounded search and a verdict. Nothing is applied.",
+    "params": []
+  },
+  {
+    "path": "session run",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Freeze the config and run the session to a verdict.",
+    "params": [
+      {
+        "name": "config",
+        "kind": "TyperArgument",
+        "opts": [
+          "config"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "out",
+        "kind": "TyperOption",
+        "opts": [
+          "--out"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      }
+    ]
+  },
+  {
+    "path": "session resume",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Continue an interrupted session; recorded attempts are replayed, not rerun.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      }
+    ]
+  },
+  {
+    "path": "session verify",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Check a session's frozen state, journal and candidates for changes.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      }
+    ]
   }
 ]

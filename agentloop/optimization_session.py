@@ -1,0 +1,800 @@
+"""One resumable session from a baseline to a reviewable verdict (issue #437).
+
+Each component already existed: findings, source receipts, the execution IR,
+transformation passes, a bounded search, and acceptance contracts. A
+developer still had to pick pass IDs, write pass requests and hand-write an
+evaluate callback. A session does that from one host config:
+
+1. **Freeze.** The config, source revision, workload, runner and pass versions
+   are hashed into ``session.json``, with the tuning and held-out task
+   manifests, before anything runs.
+2. **Baseline.** Each tuning task runs once in a temporary worktree of the
+   frozen revision, through the guided runner protocol (a JSON request on
+   stdin, a native trace written to ``trace_path``).
+3. **Bind.** Host-declared effects are attached to matching spans. Each
+   finding is mapped to the registered passes that apply to its rule, with a
+   request built from the finding's evidence and the host's pass settings.
+   Unsupported findings and abstentions are kept, with reasons.
+4. **Search.** The bounded search runs candidate combinations, each in its own
+   worktree, on the tuning tasks, then judges the selection on held-out tasks
+   against the frozen acceptance contract. The evaluator is built in.
+5. **Report.** ``report.json`` and ``report.md`` hold the verdict, gates,
+   uncertainty, every diff, receipts and how to apply or undo a change.
+   Nothing is ever applied to the checkout.
+
+Every attempt is appended to ``journal.jsonl``, each entry chained to the hash
+of the one before. An interrupted session resumes from its directory: the
+journal replays recorded attempts in order, so the search takes the same path
+without running them again, and only new attempts execute. Resuming refuses a
+changed config, a moved or edited source revision, tampered candidates or a
+broken journal.
+
+The runner runs on this machine as this user, in temporary worktrees: they
+are not a sandbox. Like ``execute_candidate``, it gets a minimal environment
+plus the config's ``env``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+from agentloop.acceptance import AcceptanceContract
+from agentloop.optimization_search import (
+    AttemptContext,
+    AttemptFailedError,
+    Evaluator,
+    Intervention,
+    Objective,
+    SearchBudget,
+    SearchSpec,
+    run_search,
+)
+
+CONFIG_SCHEMA = "agentloop.session_config/v1"
+SESSION_SCHEMA = "agentloop.optimization_session/v1"
+STATES = ("frozen", "baseline_captured", "candidates_bound", "searched", "reported")
+OBJECTIVES = {"runtime_ms", "cost_usd"}
+_CONFIG_KEYS = {
+    "schema", "repo", "workload", "tuning", "held_out", "runner", "objective", "effects",
+    "passes", "acceptance", "budget", "timeout_s", "env", "inherit_env", "seed",
+}  # fmt: skip
+
+
+class SessionError(ValueError):
+    """The session can't start or continue; nothing further was run."""
+
+
+# Small helpers --------------------------------------------------------------------------
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _sha(value: Any) -> str:
+    data = value if isinstance(value, bytes) else _canonical(value).encode("utf-8")
+    return hashlib.sha256(data).hexdigest()
+
+
+def _write_atomic(path: Path, value: Any) -> None:
+    """Write JSON so a crash leaves either the old file or the new one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            json.dump(value, stream, indent=2, sort_keys=True, default=str)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def _read(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SessionError(f"cannot read {path.name} ({type(error).__name__})") from None
+
+
+def _git(args: list[str], cwd: Path) -> str:
+    from agentloop.transformations import _git as run_git
+
+    completed = run_git(args, cwd)
+    if completed.returncode != 0:
+        raise SessionError(f"git {' '.join(args[:2])} failed: {completed.stderr.strip()[:200]}")
+    return completed.stdout
+
+
+# Config ---------------------------------------------------------------------------------
+
+
+def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
+    """Read and validate a session config; paths in it are relative to its folder."""
+    from agentloop.improvement_capture import read_workload
+
+    config_path = Path(path).resolve()
+    config = _read(config_path)
+    base = config_path.parent
+    if not isinstance(config, dict) or config.get("schema") != CONFIG_SCHEMA:
+        raise SessionError(f"config schema must be {CONFIG_SCHEMA}")
+    unknown = set(config) - _CONFIG_KEYS
+    if unknown:
+        raise SessionError(f"unknown config fields: {sorted(unknown)}")
+    for key in ("repo", "workload", "tuning", "held_out", "runner", "acceptance"):
+        if key not in config:
+            raise SessionError(f"config needs {key!r}")
+    runner = config["runner"]
+    if (
+        not isinstance(runner, list)
+        or not runner
+        or not all(isinstance(part, str) and part for part in runner)
+    ):
+        raise SessionError("runner must be a non-empty argv list of strings")
+    try:
+        workload = read_workload(base / config["workload"])
+    except ValueError as error:
+        raise SessionError(f"workload: {error}") from None
+    ids = [task["id"] for task in workload["tasks"]]
+    for key in ("tuning", "held_out"):
+        chosen = config[key]
+        if not isinstance(chosen, list) or not chosen or len(set(chosen)) != len(chosen):
+            raise SessionError(f"{key} must list unique task ids")
+        missing = set(chosen) - set(ids)
+        if missing:
+            raise SessionError(f"{key} names tasks not in the workload: {sorted(missing)}")
+    if set(config["tuning"]) & set(config["held_out"]):
+        raise SessionError("a task can't be both a tuning and a held-out task")
+    if config.get("objective", "runtime_ms") not in OBJECTIVES:
+        raise SessionError(f"objective must be one of {sorted(OBJECTIVES)}")
+    effects = config.get("effects", {})
+    if not isinstance(effects, dict) or not all(
+        isinstance(key, str) and ":" in key and isinstance(value, dict)
+        for key, value in effects.items()
+    ):
+        raise SessionError("effects maps 'path:qualname' to an effect declaration")
+    if not isinstance(config.get("passes", {}), dict):
+        raise SessionError("passes maps pass ids to their host settings")
+    timeout = config.get("timeout_s", 120)
+    if isinstance(timeout, bool) or not isinstance(timeout, int | float) or not 0 < timeout <= 3600:
+        raise SessionError("timeout_s must be from 0 to 3600 seconds")
+    try:
+        AcceptanceContract(**config["acceptance"])
+        SearchBudget(**config.get("budget", {}))
+    except (TypeError, ValueError) as error:
+        raise SessionError(f"acceptance or budget: {error}") from None
+    repo = (base / config["repo"]).resolve()
+    if not (repo / ".git").exists():
+        raise SessionError("repo must be a git checkout")
+    return {**config, "_workload": workload}, repo
+
+
+def _runner_argv(runner: list[str]) -> list[str]:
+    # "{python}" stands for the interpreter running AgentLoop, so a config can
+    # name a Python runner portably.
+    return [sys.executable if part == "{python}" else part for part in runner]
+
+
+# Session --------------------------------------------------------------------------------
+
+
+class Session:
+    """A session directory: frozen state, attempt journal, artifacts and report."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.state_path = root / "session.json"
+        self.journal_path = root / "journal.jsonl"
+
+    # Freezing ----------------------------------------------------------------------
+
+    @classmethod
+    def create(cls, config_path: str | os.PathLike[str], root: str | os.PathLike[str]) -> Session:
+        config, repo = load_config(config_path)
+        root = Path(root).resolve()
+        if root.exists() and any(root.iterdir()):
+            raise SessionError(f"{root} is not empty; resume it, or choose a new directory")
+        root.mkdir(parents=True, exist_ok=True)
+        from agentloop.experiment_types import fingerprint
+        from agentloop.transformations import default_registry
+
+        workload = config.pop("_workload")
+        head = _git(["rev-parse", "HEAD"], repo).strip()
+        tasks = {task["id"]: task for task in workload["tasks"]}
+        manifest = {
+            key: [{"id": task_id, "input_sha256": fingerprint(tasks[task_id]["input"])}
+                  for task_id in config[key]]
+            for key in ("tuning", "held_out")
+        }  # fmt: skip
+        frozen = {
+            "schema": SESSION_SCHEMA,
+            "config": config,
+            "config_sha256": _sha(config),
+            "repo": str(repo),
+            "source_revision": head,
+            "workload": workload,
+            "workload_sha256": _sha(workload),
+            "runner_sha256": _sha(config["runner"]),
+            "pass_versions": {c["id"]: c["version"] for c in default_registry().contracts()},
+            "manifest": manifest,
+            "manifest_sha256": _sha(manifest),
+        }
+        session = cls(root)
+        _write_atomic(session.state_path, {"frozen": frozen, "state": "frozen", "history": []})
+        session.journal_path.touch()
+        return session
+
+    @classmethod
+    def open(cls, root: str | os.PathLike[str]) -> Session:
+        session = cls(Path(root).resolve())
+        if not session.state_path.is_file():
+            raise SessionError(f"{root} has no session.json")
+        session.verify()
+        return session
+
+    def data(self) -> dict[str, Any]:
+        return _read(self.state_path)
+
+    def _advance(self, state: str, **extra: Any) -> None:
+        data = self.data()
+        data["history"].append({"state": state, "at": time.time()})
+        data.update(state=state, **extra)
+        _write_atomic(self.state_path, data)
+
+    # Integrity ---------------------------------------------------------------------
+
+    def verify(self) -> dict[str, Any]:
+        """Check the frozen state, journal chain and candidates; raise on tampering."""
+        data = self.data()
+        frozen = data.get("frozen") or {}
+        if frozen.get("schema") != SESSION_SCHEMA:
+            raise SessionError("not an optimization session")
+        for key, field in (("config", "config_sha256"), ("workload", "workload_sha256"),
+                           ("manifest", "manifest_sha256")):  # fmt: skip
+            if _sha(frozen.get(key)) != frozen.get(field):
+                raise SessionError(f"the frozen {key} was changed after the session started")
+        repo = Path(frozen["repo"])
+        if _git(["rev-parse", "HEAD"], repo).strip() != frozen["source_revision"]:
+            raise SessionError(
+                "the checkout moved from the frozen source revision; start a new session"
+            )
+        entries = self._journal()
+        for name, candidate in self._candidates().items():
+            if _sha(_strip(candidate)) != candidate.get("_session_sha256"):
+                raise SessionError(f"candidate {name} was changed after it was proposed")
+        return {"state": data["state"], "attempts": len(entries)}
+
+    def _journal(self) -> list[dict[str, Any]]:
+        entries, previous = [], "0" * 64
+        text = self.journal_path.read_text(encoding="utf-8") if self.journal_path.exists() else ""
+        for number, line in enumerate(text.splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                raise SessionError(f"journal line {number} is not JSON") from None
+            body = {key: value for key, value in entry.items() if key != "entry_sha256"}
+            if body.get("previous_sha256") != previous or _sha(body) != entry.get("entry_sha256"):
+                raise SessionError(f"journal line {number} was changed or reordered")
+            previous = entry["entry_sha256"]
+            entries.append(entry)
+        return entries
+
+    def _append(self, record: dict[str, Any]) -> None:
+        entries = self._journal()
+        body = {
+            **record,
+            "index": len(entries),
+            "previous_sha256": entries[-1]["entry_sha256"] if entries else "0" * 64,
+        }
+        line = _canonical({**body, "entry_sha256": _sha(body)})
+        with self.journal_path.open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(line + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    def _candidates(self) -> dict[str, dict[str, Any]]:
+        folder = self.root / "candidates"
+        if not folder.is_dir():
+            return {}
+        return {path.stem: _read(path) for path in sorted(folder.glob("*.json"))}
+
+    # Running -----------------------------------------------------------------------
+
+    def run(
+        self,
+        *,
+        cancel: threading.Event | None = None,
+        progress: Callable[[str], None] | None = None,
+    ) -> dict[str, Any]:
+        """Advance the session as far as it goes; returns the report when it gets there."""
+        notify = progress or (lambda message: None)
+        data = self.data()
+        frozen = data["frozen"]
+        repo = Path(frozen["repo"])
+        status_before = _git(["status", "--porcelain=v1", "--untracked-files=all"], repo)
+        workspace = _Workspaces(repo, frozen)
+        try:
+            if data["state"] == "frozen":
+                notify("Capturing the baseline on the tuning tasks")
+                baseline = self._baseline(workspace, cancel)
+                self._advance("baseline_captured", baseline=baseline)
+            if self.data()["state"] == "baseline_captured":
+                notify("Mapping findings to transformation passes")
+                bindings = self._bind(workspace)
+                self._advance("candidates_bound", bindings=bindings)
+            if self.data()["state"] == "candidates_bound":
+                notify("Searching candidate combinations")
+                search = self._search(workspace, cancel)
+                if search["stop_reason"] in {"cancelled", "interrupted"}:
+                    self._advance("candidates_bound", last_stop=search["stop_reason"])
+                    return {"status": "interrupted", "resume": str(self.root)}
+                self._advance("searched", search_sha256=_sha(search))
+                _write_atomic(self.root / "search.json", search)
+            notify("Writing the report")
+            status_after = _git(["status", "--porcelain=v1", "--untracked-files=all"], repo)
+            report = self._report(checkout_unchanged=status_after == status_before)
+            self._advance("reported")
+            return report
+        finally:
+            workspace.close()
+
+    def _baseline(
+        self, workspace: _Workspaces, cancel: threading.Event | None
+    ) -> list[dict[str, Any]]:
+        frozen = self.data()["frozen"]
+        tasks = {task["id"]: task for task in frozen["workload"]["tasks"]}
+        rows = []
+        for task_id in frozen["config"]["tuning"]:
+            result = workspace.run_task((), tasks[task_id], cancel=cancel, label="baseline")
+            if result.get("trace_file"):
+                kept = self.root / "baseline" / f"{task_id}.json"
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(result["trace_file"], kept)
+                result["trace_file"] = kept.relative_to(self.root).as_posix()
+            rows.append({"task": task_id, **result})
+        if not any(row["status"] == "ok" for row in rows):
+            raise SessionError("no baseline task completed; check the runner and the workload")
+        return rows
+
+    def _bind(self, workspace: _Workspaces) -> list[dict[str, Any]]:
+        from agentloop.findings import build_diagnosis
+        from agentloop.tracer import AgentTrace
+        from agentloop.transformations import default_registry, propose
+
+        data = self.data()
+        config = data["frozen"]["config"]
+        registry = default_registry()
+        specs = [registry.get(contract["id"]) for contract in registry.contracts()]
+        bindings: list[dict[str, Any]] = []
+        seen: dict[str, str] = {}
+        folder = self.root / "candidates"
+        folder.mkdir(exist_ok=True)
+        checkout = workspace.checkout(())
+        for row in data["baseline"]:
+            if row["status"] != "ok":
+                continue
+            trace = AgentTrace.from_json(self.root / row["trace_file"])
+            declared = _declare_effects(trace, config.get("effects", {}))
+            for finding in build_diagnosis(trace).get("findings", []):
+                summary = {
+                    "finding_id": finding["finding_id"],
+                    "rule_id": finding["rule_id"],
+                    "title": finding["title"],
+                    "task": row["task"],
+                }
+                passes = [spec for spec in specs if finding["rule_id"] in spec.applies_to]
+                if not passes:
+                    bindings.append({**summary, "status": "unsupported",
+                                     "reasons": ["no registered pass applies to this finding"]})  # fmt: skip
+                    continue
+                for spec in passes:
+                    for request in _requests(spec.pass_id, finding, config):
+                        if request is None:
+                            bindings.append({**summary, "pass": spec.pass_id, "status": "abstained",
+                                             "reasons": [f"the config has no settings for {spec.pass_id}"]})  # fmt: skip
+                            continue
+                        candidate = propose(registry, spec.pass_id, request, repo=checkout,
+                                            trace=trace)  # fmt: skip
+                        entry = {**summary, "pass": spec.pass_id, "request": request,
+                                 "effects_declared_by_host": declared}  # fmt: skip
+                        if candidate["status"] != "proposed":
+                            bindings.append({**entry, "status": "abstained",
+                                             "reasons": candidate.get("reasons", [])})  # fmt: skip
+                            continue
+                        change = _sha(
+                            [c["after_sha256"] for c in candidate["changes"]]
+                            + [c["path"] for c in candidate["changes"]]
+                        )
+                        if change not in seen:
+                            name = f"c{len(seen) + 1}"
+                            seen[change] = name
+                            stored = {**candidate, "_session_name": name}
+                            stored["_session_sha256"] = _sha(_strip(stored))
+                            _write_atomic(folder / f"{name}.json", stored)
+                        bindings.append({**entry, "status": "proposed", "candidate": seen[change],
+                                         "receipt_sha256": candidate["receipt_sha256"]})  # fmt: skip
+        return _grouped(bindings)
+
+    def _search(self, workspace: _Workspaces, cancel: threading.Event | None) -> dict[str, Any]:
+        from agentloop.transformations import conflicts
+
+        data = self.data()
+        frozen = data["frozen"]
+        config = frozen["config"]
+        candidates = self._candidates()
+        if not candidates:
+            return {"stop_reason": None, "decision": {"status": "no_candidates",
+                    "reason": "no finding produced an eligible candidate",
+                    "recommendation": None}, "attempts": []}  # fmt: skip
+        names = list(candidates)
+        by_receipt = {candidates[name]["receipt_sha256"]: name for name in names}
+        clashes: dict[str, set[str]] = {name: set() for name in names}
+        for pair in conflicts([candidates[name] for name in names]):
+            a, b = (by_receipt[receipt] for receipt in pair["candidates"])
+            clashes[a].add(b)
+            clashes[b].add(a)
+        # Each candidate carries whole files, so two that edit the same file
+        # can't be combined without one overwriting the other.
+        files = {name: {c["path"] for c in candidates[name]["changes"]} for name in names}
+        for index, a in enumerate(names):
+            for b in names[index + 1 :]:
+                if files[a] & files[b]:
+                    clashes[a].add(b)
+                    clashes[b].add(a)
+        objective = config.get("objective", "runtime_ms")
+        objectives = [Objective(objective, "min")]
+        if objective != "cost_usd":
+            objectives.append(Objective("cost_usd", "min"))
+        spec = SearchSpec(
+            interventions=[Intervention(name, frozenset(clashes[name])) for name in names],
+            tuning_cases=config["tuning"],
+            held_out_cases=config["held_out"],
+            objectives=objectives,
+            budget=SearchBudget(**config.get("budget", {})),
+            acceptance=AcceptanceContract(**config["acceptance"]),
+            seed=config.get("seed", 0),
+        )
+        tasks = {task["id"]: task for task in frozen["workload"]["tasks"]}
+        journal = self._journal()
+        position = {"next": 0}
+
+        def run(combo: tuple[str, ...], case: str, context: AttemptContext) -> Mapping[str, Any]:
+            index = position["next"]
+            position["next"] += 1
+            key = {"interventions": list(combo), "case": case}
+            if index < len(journal):
+                recorded = journal[index]
+                if recorded["key"] != key:
+                    raise SessionError(
+                        f"journal entry {index} was {recorded['key']}, but the search asked for "
+                        f"{key}; the session can't be resumed"
+                    )
+                if recorded.get("trace_file"):
+                    trace = self.root / recorded["trace_file"]
+                    if not trace.is_file() or _sha(trace.read_bytes()) != recorded["trace_sha256"]:
+                        raise SessionError(f"the trace of journal entry {index} changed")
+                return _replayed(recorded["result"])
+            if context.cancel.is_set():
+                raise KeyboardInterrupt
+            outcome = workspace.run_task(
+                combo, tasks[case], cancel=context.cancel,
+                timeout=min(config.get("timeout_s", 120), max(context.remaining_s(), 0.01)),
+                label=f"attempt {index}", candidates=candidates,
+            )  # fmt: skip
+            record = {"key": key, "result": outcome["result"], "status": outcome["status"]}
+            if outcome.get("trace_file"):
+                kept = self.root / "attempts" / f"{index:05d}.json"
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(outcome["trace_file"], kept)
+                record["trace_file"] = kept.relative_to(self.root).as_posix()
+                record["trace_sha256"] = _sha(kept.read_bytes())
+            self._append(record)
+            return _replayed(outcome["result"])
+
+        return run_search(spec, Evaluator(run=run, enforces_deadline=True), cancel=cancel)
+
+    # Report ------------------------------------------------------------------------
+
+    def _report(self, *, checkout_unchanged: bool) -> dict[str, Any]:
+        data = self.data()
+        frozen = data["frozen"]
+        search = _read(self.root / "search.json") if (self.root / "search.json").exists() else {}
+        from agentloop.transformations import TransformationError, default_registry
+
+        registry = default_registry()
+
+        def rollback(pass_id: str) -> str | None:
+            try:
+                return registry.get(pass_id).rollback
+            except TransformationError:
+                return None
+
+        candidates = self._candidates()
+        decision = search.get("decision", {"status": "incomplete"})
+        recommended = decision.get("recommendation") or []
+        report = {
+            "schema": "agentloop.session_report/v1",
+            "verdict": decision.get("status"),
+            "reason": decision.get("reason"),
+            "recommendation": recommended,
+            "applied": False,
+            "source_revision": frozen["source_revision"],
+            "checkout_unchanged": checkout_unchanged,
+            "frozen": {
+                key: frozen[key]
+                for key in (
+                    "config_sha256",
+                    "workload_sha256",
+                    "runner_sha256",
+                    "manifest_sha256",
+                    "pass_versions",
+                )
+            },  # fmt: skip
+            "baseline": [
+                {k: row.get(k) for k in ("task", "status", "reason")} for row in data["baseline"]
+            ],
+            "bindings": data.get("bindings", []),
+            "candidates": {
+                name: {
+                    "pass": c["pass"],
+                    "receipt_sha256": c["receipt_sha256"],
+                    "diff": c["diff"],
+                    "rollback": rollback(c["pass"]["id"]),
+                }
+                for name, c in candidates.items()
+            },  # fmt: skip
+            "acceptance": (search.get("held_out") or {}).get("acceptance"),
+            "budget": search.get("budget"),
+            "planned_attempts": search.get("planned_attempts"),
+            "attempts": len(self._journal()),
+            "search_report_sha256": search.get("report_sha256"),
+            "how_to_apply": [
+                f"git apply {self.root / 'candidates' / (name + '.diff')}" for name in recommended
+            ],  # fmt: skip
+            "how_to_undo": [
+                f"git apply -R {self.root / 'candidates' / (name + '.diff')}"
+                for name in recommended
+            ],  # fmt: skip
+        }
+        for name, candidate in candidates.items():
+            (self.root / "candidates" / f"{name}.diff").write_text(
+                candidate["diff"], encoding="utf-8", newline="\n"
+            )
+        _write_atomic(self.root / "report.json", report)
+        (self.root / "report.md").write_text(_markdown(report), encoding="utf-8", newline="\n")
+        return report
+
+
+def _grouped(bindings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Merge the same finding, pass and outcome seen on several tasks into one row."""
+    rows: dict[str, dict[str, Any]] = {}
+    for item in bindings:
+        key = _sha([item["rule_id"], item["title"], item.get("pass"), item["status"],
+                    item.get("candidate"), item.get("reasons")])  # fmt: skip
+        if key in rows:
+            rows[key]["tasks"].append(item["task"])
+            rows[key]["finding_ids"].append(item["finding_id"])
+            continue
+        row = {k: v for k, v in item.items() if k not in {"task", "finding_id"}}
+        rows[key] = {**row, "tasks": [item["task"]], "finding_ids": [item["finding_id"]]}
+    return list(rows.values())
+
+
+def _strip(candidate: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in candidate.items() if key != "_session_sha256"}
+
+
+def _replayed(result: Mapping[str, Any]) -> Mapping[str, Any]:
+    if result.get("status") == "failed":
+        raise AttemptFailedError(str(result.get("reason")), cost_usd=result.get("cost_usd"))
+    return dict(result)
+
+
+def _declare_effects(trace: Any, effects: Mapping[str, Any]) -> list[str]:
+    """Attach host-declared effects to spans whose source receipt matches."""
+    from agentloop.execution_ir import EFFECTS_KEY
+    from agentloop.source_provenance import SOURCE_KEY
+
+    matched = []
+    for event in trace.events:
+        metadata = event.metadata if isinstance(event.metadata, dict) else {}
+        receipt = metadata.get(SOURCE_KEY) or {}
+        key = f"{receipt.get('path')}:{receipt.get('qualname')}"
+        if key in effects and EFFECTS_KEY not in metadata:
+            # Provenance is recorded in the binding (effects_declared_by_host).
+            metadata[EFFECTS_KEY] = dict(effects[key])
+            event.metadata = metadata
+            matched.append(event.event_id)
+    return matched
+
+
+def _requests(pass_id: str, finding: Mapping[str, Any], config: Mapping[str, Any]) -> list[Any]:
+    """Pass requests bound to a finding's evidence and the host's pass settings."""
+    settings = (config.get("passes") or {}).get(pass_id)
+    if settings is None:
+        return [None]
+    if pass_id == "ast.memoize_pure_function":  # nosec B105 - a pass id, not a password
+        spans = [item["span_id"] for item in finding.get("evidence", []) if item.get("span_id")]
+        return [{"span_id": span, **settings} for span in spans[:1]]
+    if pass_id == "config.json_set" and isinstance(settings, list):  # nosec B105 - a pass id, not a password
+        return list(settings)
+    return [None]
+
+
+def _markdown(report: Mapping[str, Any]) -> str:
+    lines = [
+        "# Optimization session report",
+        "",
+        f"**Verdict:** {report['verdict']}"
+        + (f" — {report['reason']}" if report.get("reason") else ""),
+        "",
+        "Nothing was applied. The checkout "
+        + (
+            "is unchanged."
+            if report["checkout_unchanged"]
+            else "**changed while the session ran**."
+        ),
+        f"Source revision: `{report['source_revision']}`.",
+        "",
+        "## Findings and candidates",
+        "",
+        "| Finding | Rule | Tasks | Pass | Status | Candidate or reason |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for item in report["bindings"]:
+        detail = item.get("candidate") or "; ".join(item.get("reasons") or [])[:160]
+        lines.append(f"| {item['title']} | {item['rule_id']} | {', '.join(item['tasks'])} | "
+                     f"{item.get('pass', '—')} | {item['status']} | {detail} |")  # fmt: skip
+    acceptance = report.get("acceptance")
+    if acceptance:
+        interval = acceptance["effect"]["interval"]
+        lines += [
+            "",
+            "## Held-out evidence",
+            "",
+            f"- Pairs: {acceptance['pairs']}; cases with a measured change: {interval['task_count']}",
+            f"- Improvement interval ({interval.get('confidence', 0.95):.0%}): "
+            f"{interval['lower']:.2f}% to {interval['upper']:.2f}% "
+            f"(required {acceptance['contract']['min_improvement_pct']}%)"
+            if interval.get("lower") is not None
+            else "- Improvement interval: not computed",
+        ]
+        for label, reasons in (("Rejected because", acceptance["rejected_because"]),
+                               ("Indeterminate because", acceptance["indeterminate_because"])):  # fmt: skip
+            lines += [f"- {label}: {reason}" for reason in reasons[:10]]
+    for name, candidate in report["candidates"].items():
+        lines += ["", f"## Candidate {name} ({candidate['pass']['id']})", "", "```diff",
+                  candidate["diff"].rstrip(), "```", "", f"Rollback: {candidate['rollback']}"]  # fmt: skip
+    if report["how_to_apply"]:
+        lines += ["", "## To apply after review", ""] + [f"    {c}" for c in report["how_to_apply"]]
+        lines += ["", "To undo:", ""] + [f"    {c}" for c in report["how_to_undo"]]
+    return "\n".join(lines) + "\n"
+
+
+# Worktrees and the runner -------------------------------------------------------------------
+
+
+class _Workspaces:
+    """Temporary worktrees of the frozen revision, one per candidate combination."""
+
+    def __init__(self, repo: Path, frozen: Mapping[str, Any]) -> None:
+        self.repo, self.frozen = repo, frozen
+        self.parent = Path(tempfile.mkdtemp(prefix="agentloop-session-"))
+        self.trees: dict[tuple[str, ...], Path] = {}
+        self.runs = 0
+
+    def checkout(self, combo: tuple[str, ...], candidates: Mapping[str, Any] | None = None) -> Path:
+        from agentloop.transformations import _checkout_file
+
+        if combo in self.trees:
+            return self.trees[combo]
+        tree = self.parent / f"w{len(self.trees)}"
+        _git(["worktree", "add", "--detach", str(tree), self.frozen["source_revision"]], self.repo)
+        for name in combo:
+            for relative, text in (candidates or {})[name].get("_after", {}).items():
+                located = _checkout_file(tree, relative)
+                if located is None:
+                    raise SessionError(f"candidate {name} has an unsafe path {relative!r}")
+                Path(located[1]).write_text(text, encoding="utf-8", newline="")
+        self.trees[combo] = tree
+        return tree
+
+    def run_task(
+        self, combo, task, *, cancel=None, timeout=None, label="", candidates=None
+    ) -> dict[str, Any]:
+        from agentloop.process_tree import run_process_tree
+        from agentloop.quality import _trace_output, score_output
+        from agentloop.tracer import AgentTrace
+        from agentloop.transformations import validation_environment
+
+        config = self.frozen["config"]
+        tree = self.checkout(tuple(combo), candidates)
+        self.runs += 1
+        trace_file = self.parent / "traces" / f"{self.runs:06d}.json"
+        trace_file.parent.mkdir(exist_ok=True)
+        request = {"task_id": task["id"], "repetition": 0, "input": task["input"],
+                   "trace_path": str(trace_file)}  # fmt: skip
+        environment = validation_environment(
+            config.get("env"), inherit_env=bool(config.get("inherit_env"))
+        )
+        outcome = run_process_tree(
+            _runner_argv(config["runner"]), cwd=tree, timeout=timeout or config.get("timeout_s", 120),
+            cancel=cancel, env=environment, stdin_text=json.dumps(request) + "\n",
+        )  # fmt: skip
+        if outcome["outcome"] == "cancelled":
+            raise KeyboardInterrupt
+        if outcome["outcome"] != "exited" or outcome.get("exit_code") != 0:
+            reason = f"runner {outcome['outcome']}" + (
+                f" with code {outcome.get('exit_code')}" if outcome["outcome"] == "exited" else ""
+            )
+            failure = {"status": "failed", "reason": reason, "cost_usd": None}
+            return {"status": "failed", "reason": reason, "result": failure}
+        if not trace_file.is_file():
+            failure = {"status": "failed", "reason": "the runner wrote no trace", "cost_usd": None}
+            return {"status": "failed", "reason": failure["reason"], "result": failure}
+        trace = AgentTrace.from_json(trace_file)
+        report = trace.report()
+        quality = score_output(
+            _trace_output(trace), task, task.get("scorer", {"type": "exact_match"})
+        )
+        cost = report.get("estimated_cost_usd") if report.get("cost_status") == "complete" else None
+        result = {
+            "quality": float(quality["score"]),
+            "runtime_ms": trace.elapsed_ms,
+            "cost_usd": cost,
+            "checks": {"completed": True},
+        }
+        return {"status": "ok", "result": result, "trace_file": str(trace_file)}
+
+    def close(self) -> None:
+        for tree in self.trees.values():
+            from agentloop.transformations import _git as run_git
+
+            run_git(["worktree", "remove", "--force", str(tree)], self.repo)
+        if self.trees:
+            from agentloop.transformations import _git as run_git
+
+            run_git(["worktree", "prune"], self.repo)
+        shutil.rmtree(self.parent, ignore_errors=True)
+
+
+def run_session(
+    config_path: str | os.PathLike[str] | None,
+    root: str | os.PathLike[str],
+    *,
+    resume: bool = False,
+    cancel: threading.Event | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Start a session from a config, or resume the one in ``root``."""
+    if resume:
+        session = Session.open(root)
+    else:
+        if config_path is None:
+            raise SessionError("a new session needs a config")
+        session = Session.create(config_path, root)
+    return session.run(cancel=cancel, progress=progress)
+
+
+__all__ = [
+    "CONFIG_SCHEMA",
+    "SESSION_SCHEMA",
+    "Session",
+    "SessionError",
+    "load_config",
+    "run_session",
+]
