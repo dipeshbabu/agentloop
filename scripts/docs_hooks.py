@@ -116,6 +116,7 @@ PAGE_ICONS = {
     "SCHEDULE_COMPILER.md": "octicons/git-merge-queue-16",
     "RETRY_PASSES.md": "octicons/sync-16",
     "OPTIMIZATION_SEARCH.md": "octicons/goal-16",
+    "OPTIMIZATION_SESSION.md": "octicons/workflow-16",
     "CONDITIONED_CALIBRATION.md": "octicons/sliders-16",
     "MCP.md": "octicons/plug-16",
     "SYSTEM_TELEMETRY.md": "octicons/cpu-16",

@@ -77,6 +77,10 @@ compare_prediction(group["predicted_gain_ms"], serial_runtimes_ms, scheduled_run
 Thread start-up, rate limits and contention on a shared service usually make
 the measured gain smaller than predicted. Keep the comparison either way.
 
+To turn a compiled schedule into a reviewable candidate and measure it, use
+the [`schedule.concurrent_tools` pass](TRANSFORMATIONS.md#scheduling-and-retry-passes)
+in an [optimization session](OPTIMIZATION_SESSION.md).
+
 ## Limits
 
 - Declarations are trusted as given. A tool declared `read` that actually writes

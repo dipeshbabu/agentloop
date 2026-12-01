@@ -55,11 +55,13 @@ def run_process_tree(
     timeout: float,
     cancel: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
+    stdin_text: str | None = None,
 ) -> dict[str, Any]:
     """Run ``argv`` until it exits, ``timeout`` seconds pass, or ``cancel`` is set.
 
     ``env`` is the command's whole environment; ``None`` inherits this
-    process's environment.
+    process's environment. ``stdin_text`` is given to the command as its
+    standard input; without it, the input is empty.
 
     Returns ``outcome`` (``exited``, ``timed_out``, ``cancelled`` or
     ``failed_to_start``), ``exit_code`` when it exited, ``output_tail`` and,
@@ -71,7 +73,11 @@ def run_process_tree(
     if not 0 < timeout <= 3600:
         raise ValueError("timeout must be between 0 and 3600 seconds")
     deadline = time.monotonic() + timeout
-    with tempfile.TemporaryFile() as output:
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as given:
+        if stdin_text is not None:
+            # A file, like the output: the command can't block us on a pipe.
+            given.write(stdin_text.encode("utf-8"))
+            given.seek(0)
         options: dict[str, Any] = {}
         if sys.platform != "win32":
             options["start_new_session"] = True
@@ -79,7 +85,7 @@ def run_process_tree(
             process = subprocess.Popen(  # nosec B603 - host-approved argv, no shell
                 list(argv),
                 cwd=Path(cwd),
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL if stdin_text is None else given,
                 stdout=output,
                 stderr=subprocess.STDOUT,
                 env=None if env is None else dict(env),

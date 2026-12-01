@@ -1,0 +1,334 @@
+"""One resumable optimization session from host config to verdict (issue #437)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+import pytest
+
+from agentloop import optimization_session
+from agentloop.optimization_session import Session, SessionError, run_session
+from tests.session_fixture import (
+    AGENT,
+    VERIFY_STAGE,
+    build,
+    git,
+    retrying,
+    scheduling,
+    verifying,
+)
+
+pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
+
+
+def cli(*args, cwd=None):
+    return subprocess.run(  # nosec B603 - fixed test command
+        [sys.executable, "-c", "from agentloop.entrypoint import app; app()", *args],
+        capture_output=True, text=True, encoding="utf-8", timeout=600, cwd=cwd,
+    )  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def finished(tmp_path_factory):
+    """A complete session run through the installed command."""
+    root = tmp_path_factory.mktemp("session")
+    config = build(root)
+    result = cli("session", "run", str(config), "--out", str(root / "out"))
+    assert result.returncode == 0, result.stderr
+    return root, result
+
+
+def report(root):
+    return json.loads((root / "out/report.json").read_text(encoding="utf-8"))
+
+
+# End to end -----------------------------------------------------------------------------
+
+
+def test_the_installed_command_takes_a_real_finding_to_a_verified_verdict(finished):
+    root, result = finished
+    assert "Verdict: recommend_for_review" in result.stdout
+    assert "Nothing was applied." in result.stdout
+    data = report(root)
+    assert data["verdict"] == "recommend_for_review" and data["recommendation"] == ["c1"]
+    binding = data["bindings"][0]
+    assert binding["rule_id"] == "parallelize_tools"  # a real finding from the baseline
+    assert binding["pass"] == "ast.memoize_pure_function" and binding["candidate"] == "c1"
+    assert binding["tasks"] == ["t1", "t2", "t3"]
+    assert "+@functools.lru_cache(maxsize=128)" in data["candidates"]["c1"]["diff"]
+    acceptance = data["acceptance"]
+    assert acceptance["verdict"] == "accepted"
+    assert acceptance["effect"]["interval"]["lower"] >= 20.0
+    assert acceptance["effect"]["interval"]["task_count"] == 6
+    assert data["planned_attempts"]["held_out"] == 2 * 6 * 2
+    assert data["candidates"]["c1"]["rollback"]
+    markdown = (root / "out/report.md").read_text(encoding="utf-8")
+    assert "git apply" in markdown and "git apply -R" in markdown
+
+
+def test_the_baseline_checkout_is_never_changed(finished):
+    root, _ = finished
+    repo = root / "repo"
+    assert report(root)["applied"] is False and report(root)["checkout_unchanged"] is True
+    assert git(repo, "status", "--porcelain") == ""
+    assert "functools" not in (repo / "app/agent.py").read_text(encoding="utf-8")
+    worktrees = git(repo, "worktree", "list", "--porcelain").count("worktree ")
+    assert worktrees == 1  # every temporary worktree was removed
+
+
+def test_the_frozen_session_records_its_identities(finished):
+    root, _ = finished
+    frozen = json.loads((root / "out/session.json").read_text(encoding="utf-8"))["frozen"]
+    assert frozen["source_revision"] == git(root / "repo", "rev-parse", "HEAD").strip()
+    assert frozen["pass_versions"]["ast.memoize_pure_function"] == "2"
+    assert [item["id"] for item in frozen["manifest"]["held_out"]] == [f"h{i}" for i in range(1, 7)]
+    for key in ("config_sha256", "workload_sha256", "runner_sha256", "manifest_sha256"):
+        assert len(frozen[key]) == 64
+    verified = cli("session", "verify", str(root / "out"))
+    assert verified.returncode == 0 and json.loads(verified.stdout)["state"] == "reported"
+
+
+# Tampering ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("target", ["candidate", "journal", "config"])
+def test_tampering_is_detected(finished, tmp_path, target):
+    root, _ = finished
+    copy = tmp_path / "out"
+    shutil.copytree(root / "out", copy)
+    if target == "candidate":
+        path = copy / "candidates/c1.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["diff"] = data["diff"].replace("maxsize=128", "maxsize=None")
+        path.write_text(json.dumps(data), encoding="utf-8")
+    elif target == "journal":
+        path = copy / "journal.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        lines[3] = lines[3].replace('"quality":1.0', '"quality":0.5')
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    else:
+        path = copy / "session.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["frozen"]["config"]["acceptance"]["min_improvement_pct"] = 0.0
+        path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SessionError, match="changed"):
+        Session.open(copy)
+    result = cli("session", "verify", str(copy))
+    assert result.returncode == 2 and "changed" in result.stderr
+
+
+# Resume ---------------------------------------------------------------------------------
+
+
+def test_an_interrupted_session_resumes_without_rerunning_recorded_attempts(tmp_path):
+    config = build(tmp_path)
+    out = tmp_path / "out"
+    cancel = threading.Event()
+
+    def stop_after_attempts():
+        journal = out / "journal.jsonl"
+        while not cancel.is_set():
+            if journal.exists() and len(journal.read_text(encoding="utf-8").splitlines()) >= 8:
+                cancel.set()
+            time.sleep(0.02)
+
+    threading.Thread(target=stop_after_attempts, daemon=True).start()
+    first = run_session(config, out, cancel=cancel)
+    assert first["status"] == "interrupted"
+    before = (out / "journal.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(before) >= 8
+    traces_before = sorted(p.name for p in (out / "attempts").glob("*.json"))
+
+    resumed = run_session(None, out, resume=True)
+    assert resumed["verdict"] == "recommend_for_review"
+    after = (out / "journal.jsonl").read_text(encoding="utf-8").splitlines()
+    assert after[: len(before)] == before  # recorded attempts were replayed, not rerun
+    assert len(after) == resumed["attempts"] == 30
+    assert (
+        sorted(p.name for p in (out / "attempts").glob("*.json"))[: len(traces_before)]
+        == traces_before
+    )
+
+
+def test_a_moved_source_revision_refuses_to_resume(tmp_path):
+    config = build(tmp_path)
+    Session.create(config, tmp_path / "out")
+    repo = tmp_path / "repo"
+    (repo / "app/agent.py").write_text(AGENT + "\n# edited\n", encoding="utf-8")
+    git(repo, "commit", "-qam", "edit the agent")
+    with pytest.raises(SessionError, match="moved from the frozen source revision"):
+        run_session(None, tmp_path / "out", resume=True)
+
+
+def test_a_session_directory_is_never_reused(tmp_path):
+    config = build(tmp_path)
+    Session.create(config, tmp_path / "out")
+    with pytest.raises(SessionError, match="not empty"):
+        Session.create(config, tmp_path / "out")
+
+
+# Findings that don't become candidates ------------------------------------------------------
+
+
+def test_spans_without_declared_effects_abstain_with_the_reason(tmp_path):
+    result = run_session(build(tmp_path, effects={}), tmp_path / "out")
+    assert result["verdict"] == "no_candidates" and result["recommendation"] == []
+    reasons = " ".join(" ".join(b.get("reasons") or []) for b in result["bindings"])
+    assert "effect 'none'" in reasons
+    assert all(b["status"] == "abstained" for b in result["bindings"])
+
+
+def test_a_pass_without_host_settings_abstains(tmp_path):
+    result = run_session(build(tmp_path, passes={}), tmp_path / "out")
+    assert result["verdict"] == "no_candidates"
+    assert result["bindings"][0]["reasons"] == [
+        "the config has no settings for ast.memoize_pure_function"
+    ]
+
+
+def test_findings_no_pass_applies_to_are_reported_unsupported(tmp_path, monkeypatch):
+    from agentloop import findings
+
+    real = findings.build_diagnosis
+
+    def with_unsupported(trace, **kwargs):
+        diagnosis = real(trace, **kwargs)
+        extra = dict(
+            diagnosis["findings"][0], rule_id="split_large_step", title="Split", finding_id="f-x"
+        )
+        diagnosis["findings"] = [*diagnosis["findings"], extra]
+        return diagnosis
+
+    monkeypatch.setattr(findings, "build_diagnosis", with_unsupported)
+    result = run_session(build(tmp_path, budget={"max_attempts": 3}), tmp_path / "out")
+    unsupported = [b for b in result["bindings"] if b["status"] == "unsupported"]
+    assert unsupported and unsupported[0]["rule_id"] == "split_large_step"
+    assert unsupported[0]["reasons"] == ["no registered pass applies to this finding"]
+
+
+# Verdicts that must not recommend ---------------------------------------------------------
+
+
+def test_budget_exhaustion_gives_an_incomplete_verdict(tmp_path):
+    result = run_session(build(tmp_path, budget={"max_attempts": 6}), tmp_path / "out")
+    assert result["verdict"] == "incomplete" and result["recommendation"] == []
+    assert "attempt_budget_exhausted" in result["reason"]
+    assert result["budget"]["attempts"]["used"] == 6
+
+
+def test_wrong_answers_are_rejected_even_when_faster(tmp_path):
+    wrong = AGENT.replace('"japan": "Tokyo"', '"japan": "Kyoto"')
+    result = run_session(build(tmp_path, agent=wrong), tmp_path / "out")
+    assert result["verdict"] == "rejected"
+    assert "below the required 1" in result["reason"]
+
+
+def test_configs_are_validated_before_anything_runs(tmp_path):
+    good = json.loads(build(tmp_path).read_text(encoding="utf-8"))
+    cases = [
+        ({"schema": "other"}, "schema"),
+        ({"surprise": 1}, "unknown config fields"),
+        ({"runner": "python runner.py"}, "argv"),
+        ({"held_out": ["t1"]}, "both a tuning and a held-out"),
+        ({"tuning": ["nope"]}, "not in the workload"),
+        ({"objective": "quality"}, "objective"),
+        ({"acceptance": {"min_improvement_pct": -1}}, "acceptance"),
+        ({"timeout_s": 0}, "timeout_s"),
+    ]
+    for change, fragment in cases:
+        path = tmp_path / "bad.json"
+        path.write_text(json.dumps({**good, **change}), encoding="utf-8")
+        with pytest.raises(SessionError, match=fragment):
+            optimization_session.load_config(path)
+    assert not (tmp_path / "out").exists()
+
+
+# Stage passes (issue #438) ------------------------------------------------------------------
+
+
+def test_an_unneeded_verifier_is_detected_and_recommended_for_removal(tmp_path):
+    result = run_session(verifying(tmp_path, needed=False), tmp_path / "out")
+    assert result["verdict"] == "recommend_for_review" and result["recommendation"] == ["c1"]
+    binding = next(b for b in result["bindings"] if b["status"] == "proposed")
+    assert binding["rule_id"] == "unchanged_output"
+    assert binding["pass"] == "stage.skip_unchanged_check"
+    candidate = result["candidates"]["c1"]
+    assert '"verify": false' in candidate["diff"]
+    assert candidate["evidence"]["predicted_savings"]["basis"] == "estimate"
+    assert candidate["evidence"]["validation_obligations"]
+    assert result["acceptance"]["verdict"] == "accepted"
+    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    assert "Predicted savings (estimate, not measured)" in markdown
+
+
+def test_a_verifier_needed_only_on_held_out_tasks_is_detected_but_rejected(tmp_path):
+    # Detection: on every tuning task the verifier returned its draft unchanged.
+    result = run_session(verifying(tmp_path, needed=True), tmp_path / "out")
+    assert any(b["status"] == "proposed" for b in result["bindings"])
+    # Safe removal: held-out quality drops, so equal digests and a large speedup don't count.
+    assert result["verdict"] == "rejected" and result["recommendation"] == []
+    assert "below the required 1" in result["reason"]
+    assert result["acceptance"]["effect"]["interval"]["lower"] > 50  # it really was faster
+
+
+def test_a_stage_the_config_does_not_declare_abstains(tmp_path):
+    other = {**VERIFY_STAGE, "span_name": "polish_answer"}
+    config = verifying(tmp_path, needed=False, passes={"stage.skip_unchanged_check": [other]})
+    result = run_session(config, tmp_path / "out")
+    assert result["verdict"] == "no_candidates"
+    assert result["bindings"][0]["reasons"] == [
+        "the config declares no stage.skip_unchanged_check stage for the finding's calls"
+    ]
+
+
+# Scheduling and retry plans (issue #439) ----------------------------------------------------
+
+
+def test_declared_independent_lookups_run_concurrently_and_match_the_simulation(tmp_path):
+    result = run_session(scheduling(tmp_path, racy=False), tmp_path / "out")
+    assert result["verdict"] == "recommend_for_review" and result["recommendation"] == ["c1"]
+    binding = next(b for b in result["bindings"] if b["status"] == "proposed")
+    assert (binding["rule_id"], binding["pass"]) == (
+        "parallelize_tools",
+        "schedule.concurrent_tools",
+    )
+    assert '"max_concurrency": 5' in result["candidates"]["c1"]["diff"]
+    (check,) = result["prediction_check"]
+    lower, upper = check["measured_interval_pct"]
+    assert check["simulated_gain_pct"] > 50 and lower > 50  # measured, not just predicted
+    assert abs(check["simulated_gain_pct"] - (lower + upper) / 2) < 15
+    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    assert "## Simulation versus measurement" in markdown
+
+
+def test_a_faster_agent_that_answers_wrong_under_concurrency_is_rejected(tmp_path):
+    # Same frozen tasks; the tool hides shared state behind a read-only declaration.
+    result = run_session(scheduling(tmp_path, racy=True), tmp_path / "out")
+    assert any(b["status"] == "proposed" for b in result["bindings"])
+    assert result["verdict"] in {"no_improvement", "rejected"}
+    assert result["recommendation"] == []
+
+
+def test_retry_limits_are_shadow_proposals_replayed_but_never_searched(tmp_path):
+    result = run_session(retrying(tmp_path), tmp_path / "out")
+    assert result["verdict"] == "no_candidates" and result["candidates"] == {}
+    binding = next(b for b in result["bindings"] if b.get("pass") == "retry.shadow_limits")
+    assert binding["status"] == "shadow" and binding["candidate"] == "s1"
+    shadow = result["shadow_proposals"]["s1"]
+    assert shadow["evidence"]["limits"]["max_retries_per_step"] == 2
+    assert '"mode": "shadow"' in shadow["diff"]
+    assert [r["stopped"] for r in shadow["replay"]] == [False, False, False]
+    assert shadow["would_stop_a_completed_run"] is False
+    assert "host's decision" in shadow["enforcement"]
+    assert Session.open(tmp_path / "out").verify()["state"] == "reported"
+    path = tmp_path / "out/shadow/s1.json"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('"shadow"', '"enforce"'), encoding="utf-8"
+    )
+    with pytest.raises(SessionError, match="changed"):
+        Session.open(tmp_path / "out")

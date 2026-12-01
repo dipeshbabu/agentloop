@@ -106,7 +106,16 @@ FAIL = [sys.executable, "-c", "import sys; sys.exit(3)"]
 def test_registry_contracts_and_duplicates():
     registry = default_registry()
     ids = [contract["id"] for contract in registry.contracts()]
-    assert ids == ["ast.memoize_pure_function", "config.json_set"]
+    assert ids == [
+        "ast.memoize_pure_function",
+        "config.json_set",
+        "retry.shadow_limits",
+        "schedule.concurrent_tools",
+        "stage.deduplicate_context",
+        "stage.request_local_reuse",
+        "stage.skip_redundant_retrieval",
+        "stage.skip_unchanged_check",
+    ]
     contract = registry.get("ast.memoize_pure_function").contract()
     assert contract["allowed_effects"] == ["none"]
     assert "rollback" in contract and "validation" in contract

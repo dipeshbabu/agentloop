@@ -26,7 +26,8 @@ if TYPE_CHECKING:
     import agentloop.integrations.harbor.cli
     import agentloop.integrations.hermes_cli
     import agentloop.integrations.omnigent.cli
-    import agentloop.interoperability.cli  # noqa: F401
+    import agentloop.interoperability.cli
+    import agentloop.session_cli  # noqa: F401
     from agentloop.client import AgentLoopClient
 
 
@@ -57,6 +58,7 @@ LAZY_GROUPS: dict[str, tuple[str, str]] = {
     "omnigent": ("agentloop.integrations.omnigent.cli", "omnigent_app"),
     "harness": ("agentloop.harness_bench.cli", "harness_app"),
     "improve": ("agentloop.improvement_cli", "improve_app"),
+    "session": ("agentloop.session_cli", "session_app"),
 }
 
 

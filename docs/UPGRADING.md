@@ -31,6 +31,19 @@ Since `0.3.0` (unreleased):
   `indeterminate`. Without a contract, decisions are unchanged but name their
   `policy`, `legacy_positive_mean_gain`. See
   [acceptance contract](OPTIMIZATION_SEARCH.md#acceptance-contract).
+- **Four new passes** in `default_registry()`: `stage.skip_unchanged_check`,
+  `stage.skip_redundant_retrieval`, `stage.deduplicate_context` and
+  `stage.request_local_reuse`. Code that expects exactly two registered passes
+  needs updating. Existing passes are unchanged. Session reports list the new
+  passes as abstained for matching findings until the config declares their
+  stages. See [stage passes](TRANSFORMATIONS.md#stage-passes).
+- **Two more passes**, `schedule.concurrent_tools` and `retry.shadow_limits`,
+  bring `default_registry()` to eight. Their findings (`parallelize_tools`,
+  `add_schema_validation`, `runaway_loop`, `tool_oscillation`) are no longer
+  reported as unsupported in sessions. Session reports add
+  `shadow_proposals` and `prediction_check`, and bindings can have status
+  `shadow`. See
+  [scheduling and retry passes](TRANSFORMATIONS.md#scheduling-and-retry-passes).
 - **`agentloop mcp`** refuses request ids that aren't strings or integers, and
   ids already in use. It refuses calls beyond `--max-inflight` (default 4) as
   busy. See [time limits and cancellation](MCP.md#time-limits-and-cancellation).
