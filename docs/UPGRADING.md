@@ -25,6 +25,12 @@ Since `0.3.0` (unreleased):
   add `budget` and `planned_attempts`, and each attempt has `cost_usd`. A plain
   `evaluate` callback still works and is reported as cooperative. See
   [optimization search](OPTIMIZATION_SEARCH.md#hard-and-soft-limits).
+- **Acceptance contracts.** `SearchSpec(acceptance=AcceptanceContract(...))`
+  makes held-out decisions require absolute quality, completion, a practical
+  effect with an interval, and secondary limits. They can then also be
+  `indeterminate`. Without a contract, decisions are unchanged but name their
+  `policy`, `legacy_positive_mean_gain`. See
+  [acceptance contract](OPTIMIZATION_SEARCH.md#acceptance-contract).
 - **`agentloop mcp`** refuses request ids that aren't strings or integers, and
   ids already in use. It refuses calls beyond `--max-inflight` (default 4) as
   busy. See [time limits and cancellation](MCP.md#time-limits-and-cancellation).

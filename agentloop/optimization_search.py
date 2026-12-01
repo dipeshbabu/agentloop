@@ -59,6 +59,15 @@ overshoot, how the limit was enforced and whether it was a hard limit:
   cost, and never retried.
 
 An incomplete search (any stop reason) is never recommended.
+
+Without an acceptance contract, the held-out decision is the original one: any
+positive mean gain in the primary objective without a per-case quality drop
+beyond ``quality_floor``. The decision says so (``policy``). With
+``acceptance=AcceptanceContract(...)`` (issue #435), the held-out phase runs
+repeated, counterbalanced pairs and the decision requires absolute quality,
+completion and checks, a practical effect whose interval clears the frozen
+threshold, and secondary and tail limits. It can then also be
+``indeterminate``: not enough evidence either way. See ``agentloop.acceptance``.
 """
 
 from __future__ import annotations
@@ -73,6 +82,8 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+
+from agentloop.acceptance import AcceptanceContract, evaluate_acceptance
 
 SCHEMA = "agentloop.optimization_search/v2"
 # Clock tolerance before an evaluator that enforces deadlines counts as late.
@@ -249,6 +260,7 @@ class SearchSpec:
     seed: int = 0
     max_combination_size: int = 3
     case_digests: Mapping[str, str] = field(default_factory=dict)
+    acceptance: AcceptanceContract | None = None
 
     def __post_init__(self) -> None:
         names = [item.name for item in self.interventions]
@@ -279,6 +291,8 @@ class SearchSpec:
             raise SearchError("seed must be an integer")
         if type(self.max_combination_size) is not int or not 1 <= self.max_combination_size <= 8:
             raise SearchError("max_combination_size must be from 1 to 8")
+        if self.acceptance is not None and not isinstance(self.acceptance, AcceptanceContract):
+            raise SearchError("acceptance must be an AcceptanceContract")
 
     def frozen(self) -> dict[str, Any]:
         return {
@@ -297,6 +311,7 @@ class SearchSpec:
             },
             "seed": self.seed,
             "max_combination_size": self.max_combination_size,
+            "acceptance": None if self.acceptance is None else self.acceptance.frozen(),
         }
 
 
@@ -335,7 +350,9 @@ class _Runner:
                 # Reservation: the next attempt could cost more than is left.
                 raise _StopSearchError("cost_budget_insufficient_for_next_attempt")
 
-    def attempt(self, combo: tuple[str, ...], case: str, phase: str) -> dict[str, Any]:
+    def attempt(
+        self, combo: tuple[str, ...], case: str, phase: str, extra: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         self._check_budget()
         budget = self.spec.budget
         record: dict[str, Any] = {
@@ -343,6 +360,7 @@ class _Runner:
             "phase": phase,
             "interventions": list(combo),
             "case": case,
+            **(extra or {}),
         }
         remaining_cost = (
             None if budget.max_cost_usd is None else budget.max_cost_usd - self.cost_upper_bound
@@ -471,7 +489,18 @@ def _validated(raw: Any, spec: SearchSpec) -> dict[str, Any]:
         metrics[objective.metric] = _number(raw.get(objective.metric))
     if "cost_usd" in raw and "cost_usd" not in metrics:
         metrics["cost_usd"] = _number(raw.get("cost_usd"))
-    return {"status": "ok", "metrics": metrics}
+    if spec.acceptance is not None:
+        for metric in spec.acceptance.secondary_limits:
+            metrics.setdefault(metric, _number(raw.get(metric)))
+    result: dict[str, Any] = {"status": "ok", "metrics": metrics}
+    checks = raw.get("checks")
+    if checks is not None:
+        if not isinstance(checks, Mapping) or not all(
+            isinstance(name, str) and isinstance(passed, bool) for name, passed in checks.items()
+        ):
+            return {"status": "invalid", "reason": "checks must map names to true or false"}
+        result["checks"] = dict(checks)
+    return result
 
 
 def run_search(
@@ -515,15 +544,28 @@ def run_search(
     summaries = {combo: _summarize(row, results.get(()), spec) for combo, row in results.items()}
     pareto = _pareto(summaries, spec)
     held_out = None
+    pairs: list[dict[str, Any]] = []
     if stop_reason is None and selected:
         try:
-            held_out = {
-                "baseline": _measure(runner, (), spec.held_out_cases, "held_out"),
-                "selected": _measure(runner, selected, spec.held_out_cases, "held_out"),
-            }
+            if spec.acceptance is None:
+                held_out = {
+                    "baseline": _measure(runner, (), spec.held_out_cases, "held_out"),
+                    "selected": _measure(runner, selected, spec.held_out_cases, "held_out"),
+                }
+            else:
+                _paired(runner, selected, spec, pairs)
         except _StopSearchError as stop:
             stop_reason = stop.reason
-    decision = _decision(selected, summaries, held_out, spec, stop_reason)
+    acceptance = None
+    if spec.acceptance is not None and stop_reason is None and selected:
+        acceptance = evaluate_acceptance(
+            spec.acceptance,
+            pairs,
+            primary=primary.metric,
+            direction=primary.direction,
+            directions={o.metric: o.direction for o in spec.objectives},
+        )
+    decision = _decision(selected, summaries, held_out, spec, stop_reason, acceptance)
     elapsed = clock() - runner.started
     report = {
         "schema": SCHEMA,
@@ -538,7 +580,9 @@ def run_search(
         ],
         "pareto": [list(combo) for combo in pareto],
         "selected": list(selected),
-        "held_out": _held_out_summary(held_out, spec) if held_out else None,
+        "held_out": _held_out_summary(held_out, spec)
+        if held_out
+        else ({"pairs": len(pairs), "acceptance": acceptance} if spec.acceptance else None),
         "decision": decision,
         "planned_attempts": _planned(spec),
         "budget": runner.budget_report(stop_reason),
@@ -565,11 +609,12 @@ def _planned(spec: SearchSpec) -> dict[str, Any]:
     """
     tuning, held = len(spec.tuning_cases), len(spec.held_out_cases)
     singles = len(spec.interventions)
+    repetitions = 1 if spec.acceptance is None else spec.acceptance.repetitions
     return {
         "baseline": tuning,
         "single": tuning * singles,
         "combination_at_most": tuning * max(0, min(singles, spec.max_combination_size) - 1),
-        "held_out": 2 * held,
+        "held_out": 2 * held * repetitions,
     }
 
 
@@ -590,6 +635,25 @@ def _stable(report: dict[str, Any]) -> dict[str, Any]:
 
 def _measure(runner, combo, cases, phase) -> dict[str, Any]:
     return {case: runner.attempt(combo, case, phase) for case in cases}
+
+
+def _paired(runner, selected, spec, pairs) -> None:
+    """Repeated, counterbalanced held-out pairs: who runs first alternates.
+
+    Pairs are appended as they finish, so a search stopped part-way still
+    reports how far it got.
+    """
+    for repetition in range(spec.acceptance.repetitions):
+        for index, case in enumerate(spec.held_out_cases):
+            order = "baseline_first" if (repetition + index) % 2 == 0 else "candidate_first"
+            sides = [((), "baseline"), (selected, "candidate")]
+            if order == "candidate_first":
+                sides.reverse()
+            records = {}
+            for combo, side in sides:
+                extra = {"repetition": repetition, "order": order, "side": side}
+                records[side] = runner.attempt(combo, case, "held_out", extra)
+            pairs.append({"case": case, "repetition": repetition, **records})
 
 
 def _greedy(runner, spec, results, conflicts, primary) -> tuple[str, ...]:
@@ -703,18 +767,41 @@ def _held_out_summary(held_out, spec) -> dict[str, Any]:
     return {"baseline": base, "selected": selected, "net_gain": gains}
 
 
-def _decision(selected, summaries, held_out, spec, stop_reason) -> dict[str, Any]:
+def _decision(selected, summaries, held_out, spec, stop_reason, acceptance=None) -> dict[str, Any]:
+    policy = "acceptance_contract" if spec.acceptance is not None else "legacy_positive_mean_gain"
     if stop_reason is not None:
         return {
             "status": "incomplete",
             "reason": f"the search stopped early: {stop_reason}",
             "recommendation": None,
+            "policy": policy,
         }
     if not selected:
         return {
             "status": "no_improvement",
             "reason": "no intervention improved the primary objective without a quality regression",
             "recommendation": None,
+            "policy": policy,
+        }
+    interaction = _interaction(selected, summaries, spec)
+    if acceptance is not None:
+        verdict = acceptance["verdict"]
+        if verdict == "accepted":
+            return {
+                "status": "recommend_for_review",
+                "reason": "met the frozen acceptance contract on repeated held-out pairs",
+                "recommendation": list(selected),
+                "interaction": interaction,
+                "policy": policy,
+            }
+        reasons = acceptance[
+            "rejected_because" if verdict == "rejected" else "indeterminate_because"
+        ]
+        return {
+            "status": verdict,
+            "reason": reasons[0] if reasons else verdict,
+            "recommendation": None,
+            "policy": policy,
         }
     held = _held_out_summary(held_out, spec)
     primary = spec.objectives[0].metric
@@ -723,6 +810,7 @@ def _decision(selected, summaries, held_out, spec, stop_reason) -> dict[str, Any
             "status": "rejected",
             "reason": "the selected combination regressed quality on held-out cases",
             "recommendation": None,
+            "policy": policy,
         }
     gain = held["net_gain"].get(primary)
     if gain is None or gain <= 0:
@@ -730,24 +818,33 @@ def _decision(selected, summaries, held_out, spec, stop_reason) -> dict[str, Any
             "status": "rejected",
             "reason": "the selected combination did not improve the primary objective on held-out cases",
             "recommendation": None,
+            "policy": policy,
         }
-    parts = [(name,) for name in selected]
-    interaction = None
-    if len(selected) > 1 and all(p in summaries for p in parts):
-        base = summaries[()]["means"].get(primary)
-        whole = summaries[tuple(selected)]["means"].get(primary)
-        singles = [summaries[p]["means"].get(primary) for p in parts]
-        if base is not None and whole is not None and None not in singles:
-            sign = 1 if spec.objectives[0].direction == "min" else -1
-            combined_gain = sign * (base - whole)
-            sum_parts = sum(sign * (base - s) for s in singles)
-            interaction = round(combined_gain - sum_parts, 6)
     return {
         "status": "recommend_for_review",
-        "reason": "improved the primary objective on held-out cases without a quality regression",
+        "reason": "improved the primary objective on held-out cases without a quality regression; "
+        "no practical threshold or uncertainty was required (no acceptance contract)",
         "recommendation": list(selected),
         "interaction": interaction,
+        "policy": policy,
     }
+
+
+def _interaction(selected, summaries, spec) -> float | None:
+    """The combination's tuning gain minus the sum of its parts' gains."""
+    primary = spec.objectives[0].metric
+    parts = [(name,) for name in selected]
+    if len(selected) < 2 or not all(p in summaries for p in parts):
+        return None
+    base = summaries[()]["means"].get(primary)
+    whole = summaries[tuple(selected)]["means"].get(primary)
+    singles = [summaries[p]["means"].get(primary) for p in parts]
+    if base is None or whole is None or None in singles:
+        return None
+    sign = 1 if spec.objectives[0].direction == "min" else -1
+    combined_gain = sign * (base - whole)
+    sum_parts = sum(sign * (base - single) for single in singles)
+    return round(combined_gain - sum_parts, 6)
 
 
 __all__ = [

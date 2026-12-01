@@ -7,6 +7,20 @@ trace, study, receipt, API and database schema versions.
 
 ## [Unreleased]
 
+### Added
+
+- Acceptance contracts for optimization decisions (#435). A positive mean
+  gain is not an improvement: `AcceptanceContract` is frozen into the search
+  specification and requires every held-out candidate run to complete, reach
+  an absolute quality floor (an equally wrong baseline doesn't excuse it),
+  stay within the allowed drop and pass its declared checks. Its primary gain
+  must clear a minimum practical improvement across repeated, counterbalanced
+  pairs: averaged per case, then bootstrapped over cases, so repetitions
+  aren't counted as tasks. Secondary metrics and tail latency stay within
+  limits. Decisions can now be `indeterminate` when evidence is missing or
+  insufficient. Without a contract, decisions are unchanged and say so
+  (`policy: legacy_positive_mean_gain`).
+
 ### Performance
 
 - `import agentloop` takes 7 ms instead of 380 ms, and `import agentloop.tracer`
