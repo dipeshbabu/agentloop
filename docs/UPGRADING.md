@@ -7,6 +7,17 @@ not package versions, determine compatibility with the Python CLI and server.
 
 Since `0.3.0` (unreleased):
 
+- **Candidate execution.** `execute_candidate` (and MCP `execute_candidate`)
+  now gives the validation command a minimal environment, without your
+  credentials. Pass `env=` for what it needs, or `inherit_env=True` for the old
+  behaviour. A checkout that changes during the run gives `status: "invalid"`.
+  Results add `validation_passed`, `verified_improvement` (always false),
+  `runner` and `cleanup`.
+- **Memoize pass version 2.** `ast.memoize_pure_function` now proposes a
+  bounded `functools.lru_cache`, and only when the request declares the cache
+  size, scope and freshness and hashable arguments and immutable returns. It
+  abstains on requests that worked before. See
+  [the pass](TRANSFORMATIONS.md#astmemoize_pure_function).
 - **Optimization search reports are schema v2.** Failed, errored and
   interrupted attempts now count toward `max_cost_usd`. With a cost budget, a
   failure whose cost is unknown stops the search (`cost_unknown`) unless the
