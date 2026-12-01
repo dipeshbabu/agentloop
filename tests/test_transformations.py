@@ -87,6 +87,15 @@ def traced(repo: Path, function: str, effects: dict | None):
 
 
 PURE = {"effect": "none", "deterministic": True}
+# The cache contract the memoize pass needs declared (issue #436).
+CACHE = {"cache": {"maxsize": 256, "scope": "process", "freshness": "static"},
+         "arguments": "hashable", "returns": "immutable"}  # fmt: skip
+
+
+def memo(span):
+    return {"span_id": span, **CACHE}
+
+
 OK = [sys.executable, "-c", "import sys; sys.exit(0)"]
 FAIL = [sys.executable, "-c", "import sys; sys.exit(3)"]
 
@@ -181,17 +190,15 @@ def test_memoize_requires_declared_pure_effect(repo):
 
 def test_memoize_inserts_decorator_and_import(repo):
     trace, span = traced(repo, "price", PURE)
-    candidate = propose(
-        default_registry(), MEMOIZE.pass_id, {"span_id": span}, repo=repo, trace=trace
-    )
+    candidate = propose(default_registry(), MEMOIZE.pass_id, memo(span), repo=repo, trace=trace)
     assert candidate["status"] == "proposed", candidate["reasons"]
     diff = candidate["diff"]
-    assert "+import functools" in diff and "+@functools.cache" in diff
+    assert "+import functools" in diff and "+@functools.lru_cache(maxsize=256)" in diff
     after = candidate["_after"]["agent/pricing.py"]
     # The import goes after the docstring and __future__ import.
     assert after.index("from __future__") < after.index("import functools")
     # Innermost decorator: the trace decorator still wraps the cached function.
-    assert "@traceable(capture_source=True)\n@functools.cache\ndef price" in after
+    assert "@traceable(capture_source=True)\n@functools.lru_cache(maxsize=256)\ndef price" in after
     compile(after, "pricing.py", "exec")
 
 
@@ -199,9 +206,7 @@ def test_memoize_abstains_on_stale_source(repo):
     trace, span = traced(repo, "price", PURE)
     path = repo / "agent/pricing.py"
     path.write_text(path.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
-    candidate = propose(
-        default_registry(), MEMOIZE.pass_id, {"span_id": span}, repo=repo, trace=trace
-    )
+    candidate = propose(default_registry(), MEMOIZE.pass_id, memo(span), repo=repo, trace=trace)
     assert candidate["status"] == "abstained"
     assert any("stale" in reason for reason in candidate["reasons"])
 
@@ -290,14 +295,12 @@ def test_uncommitted_source_is_rejected_not_executed(repo):
 
 def test_memoize_candidate_runs_in_a_worktree(repo):
     trace, span = traced(repo, "price", PURE)
-    candidate = propose(
-        default_registry(), MEMOIZE.pass_id, {"span_id": span}, repo=repo, trace=trace
-    )
+    candidate = propose(default_registry(), MEMOIZE.pass_id, memo(span), repo=repo, trace=trace)
     check = [sys.executable, "-c", "import ast; ast.parse(open('agent/pricing.py').read())"]
     result = execute_candidate(candidate, repo=repo, validation=check, allow_execution=True,
                                trace=trace)  # fmt: skip
     assert result["status"] == "accepted", result
-    assert "+@functools.cache" in result["diff"]
+    assert "+@functools.lru_cache(maxsize=256)" in result["diff"]
     assert "functools" not in (repo / "agent/pricing.py").read_text(encoding="utf-8")
 
 

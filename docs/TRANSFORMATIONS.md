@@ -64,18 +64,47 @@ The file keeps its indentation and line endings.
 
 ### `ast.memoize_pure_function`
 
-Add `@functools.cache` to one module-level function, and `import functools` if
-the module lacks it. It's deliberately narrow. The request names a traced span,
-and the pass proposes only when all of these hold:
+Add a bounded `@functools.lru_cache(maxsize=N)` to one module-level function,
+and `import functools` if the module lacks it. Version 2 of the pass. It's
+deliberately narrow: "pure and deterministic" isn't enough to make a cache
+safe, so the request also declares the cache it wants:
+
+```python
+{
+    "span_id": "...",
+    "cache": {"maxsize": 256, "scope": "process", "freshness": "static"},
+    "arguments": "hashable",
+    "returns": "immutable",
+}
+```
+
+The pass proposes only when all of these hold:
+
 - The span has a [source receipt](SOURCE_PROVENANCE.md) that resolves exactly
   against the checkout.
 - The span declares `effect: "none"` and `deterministic: true` in
   `agentloop.effects`.
+- **Size:** `maxsize` is from 1 to 1,000,000. An unbounded cache that lives as
+  long as the process can grow without limit, so the pass never proposes one.
+- **Scope:** `process`. A module-level cache shares results between every
+  caller and tenant in the process. For results that must stay per request or
+  per tenant, use [request-local reuse](REQUEST_REUSE.md) instead.
+- **Freshness:** `static`. Results depend only on the arguments, never on time,
+  files, configuration or remote state. Results that can go stale need
+  invalidation that this pass doesn't provide.
+- **Arguments** are declared hashable, and no parameter is annotated with an
+  unhashable type such as `list` or `dict[str, int]`.
+- **Returns** are declared immutable. The pass also refuses a function that is
+  annotated to return a mutable type, or that returns a list, dict or set
+  literal: one cached object would be shared by every caller.
 - The function is a plain, synchronous, module-level function that isn't
-  already cached. Async functions, generators and methods are refused.
+  already cached and doesn't use `global` or `nonlocal` state. Async functions,
+  generators and methods are refused.
 
-The decorator goes directly above `def`, so tracing decorators still record each
-call.
+When anything is missing, the pass abstains and lists every reason. The
+receipt records the declared cache. A call that raises isn't cached, so it
+runs again next time. The decorator goes directly above `def`, so tracing
+decorators still record each call.
 
 ## Candidates and receipts
 
@@ -101,16 +130,51 @@ When you do, it:
 1. Creates a temporary `git worktree` from `HEAD`, outside your checkout.
 2. Proposes the candidate again in that worktree, and rejects it unless the
    receipt is identical. This catches a candidate proposed against uncommitted
-   edits. Commit first, or propose again.
+   edits, or a stale receipt. Commit first, or propose again.
 3. Writes the change and records `git diff`.
-4. Runs your validation command in the worktree with a timeout. It's an argv
-   list with no shell. Exit code 0 accepts the candidate. Anything else, or a
-   timeout, rejects it.
-5. Removes the worktree, then checks that your checkout's `git status` is
-   unchanged. `rolled_back` and `original_checkout_unchanged` report both.
+4. Runs your validation command in the worktree. It's an argv list with no
+   shell. Exit code 0 passes. Anything else, or a timeout, rejects the
+   candidate. At the timeout, or on `cancel`, the command and every process it
+   started are stopped (`termination` says how).
+5. Removes the worktree, then checks that your checkout's `HEAD` and
+   `git status` are unchanged.
 
 Rejected candidates are returned with their exit code and the last part of the
 validation output, so failed attempts can be kept as evidence.
+
+### Where the command runs
+
+| Setting | What happens |
+| --- | --- |
+| default | The command runs on this machine as you (`runner.kind: trusted_host`). The worktree keeps your checkout tidy; it is **not** a security boundary. |
+| `isolation=provider` | An external sandbox you configure runs the command (`runner.kind: external`). AgentLoop provides no sandbox of its own. |
+| `untrusted=True` | Refuses to run unless an `isolation` provider is given. |
+
+An isolation provider is any object with a `name`, a `describe()` method that
+says what it isolates, and `run(argv, *, workspace, env, timeout, cancel)`
+returning the same fields as `agentloop.process_tree.run_process_tree`. A
+provider that raises or returns no valid outcome gives `status: "error"`, never
+a pass.
+
+### Environment
+
+The command gets a minimal environment by default (`BASE_ENVIRONMENT`):
+`PATH`, temporary directories, the home directory, locale and the Windows
+system variables. Your API keys and other credentials aren't passed on. Add
+what the command needs with `env={"NAME": "value"}`, or pass
+`inherit_env=True` for the whole environment, which was the behaviour before
+this change. The receipt lists the variable names (`runner.environment`),
+never their values.
+
+### What the result means
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `accepted`, `rejected`, `cancelled`, `error`, or `invalid` when your checkout changed while the candidate ran. The values from earlier versions are unchanged. |
+| `validation_passed` | Only that your command exited 0 |
+| `verified_improvement` | Always `false`. Execution doesn't measure quality or performance. A recommendation needs measured evidence, such as an [acceptance contract](OPTIMIZATION_SEARCH.md). |
+| `original_checkout_unchanged`, `original_head_unchanged` | Your checkout's status and `HEAD` after the run |
+| `cleanup` | Whether the worktree and temporary directory were removed, and git's exit codes |
 
 ## What it won't do
 
