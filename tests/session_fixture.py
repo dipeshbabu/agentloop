@@ -131,6 +131,121 @@ def verifying(root: Path, *, needed: bool, **config_overrides) -> Path:
     return build(root, agent=agent, files=files, **config)
 
 
+SCHEDULING_AGENT = '''"""Looks up each capital with a slow tool, through AgentLoop's ToolScheduler."""
+
+import json
+import pathlib
+import time
+
+from agentloop.harness import Harness, HarnessConfig
+from agentloop.scheduling_types import ScheduleConfig, ToolCall
+from agentloop.tool_scheduling import ToolScheduler, scheduling_policy
+from agentloop.tracer import trace_tool_call
+
+SETTINGS = json.loads((pathlib.Path(__file__).parent / "agent.json").read_text())["tools"]
+CAPITALS = {
+    "france": "Paris", "japan": "Tokyo", "peru": "Lima", "kenya": "Nairobi",
+    "chile": "Santiago", "egypt": "Cairo", "india": "New Delhi", "spain": "Madrid",
+}
+DECLARED = {"depends_on": [], "parallel_safe": True, "agentloop.effects": {"effect": "read", "reads": ["capitals"]}}
+CURSOR = {}  # RACE
+
+
+def lookup(country):
+    def invoke(context):
+        with trace_tool_call("lookup_capital", metadata=dict(DECLARED)):
+            time.sleep(0.04)
+            return CAPITALS[country]
+
+    return invoke
+
+
+def answer(countries):
+    config = ScheduleConfig("tools", "1", "tools", max_concurrency=SETTINGS["max_concurrency"])
+    run = Harness(HarnessConfig(mode="enforce", policies=(scheduling_policy(config),))).start_run()
+    calls = [ToolCall(f"call{i}", lookup(c), depends_on=(), reads=("capitals",), writes=(),
+                      concurrent=True, effect="read_only") for i, c in enumerate(countries)]
+    result = ToolScheduler(run, config=config).execute(calls)
+    return ", ".join(outcome.value for outcome in result.outcomes)
+'''
+
+# The racy tool keeps the country in shared state while it waits: correct one at a
+# time, wrong when calls overlap. Its declarations still say it only reads.
+RACY_LOOKUP = """
+def lookup(country):
+    def invoke(context):
+        with trace_tool_call("lookup_capital", metadata=dict(DECLARED)):
+            CURSOR["country"] = country
+            time.sleep(0.04)
+            return CAPITALS[CURSOR["country"]]
+
+    return invoke
+"""
+
+SCHEDULE_SETTINGS = {
+    "adapter": "agentloop.tool_scheduling.ToolScheduler",
+    "tools": ["lookup_capital"],
+    "switch": {"file": "app/agent.json", "pointer": "/tools/max_concurrency", "from": 1, "to": 5},
+    "on_error": "stop",
+    "result_order": "serial",
+    "rate_limit": {"max_concurrent_calls": 8},
+}
+
+
+def scheduling(root: Path, *, racy: bool, **config_overrides) -> Path:
+    """A session over the scheduling agent; ``racy`` hides shared state behind a read declaration."""
+    agent = SCHEDULING_AGENT
+    if racy:
+        start = agent.index("def lookup(country):")
+        end = agent.index("def answer(countries):")
+        agent = agent[:start] + RACY_LOOKUP.lstrip() + "\n\n" + agent[end:]
+    config = {"effects": {}, "passes": {"schedule.concurrent_tools": SCHEDULE_SETTINGS},
+              **config_overrides}  # fmt: skip
+    files = {"app/agent.json": json.dumps({"tools": {"max_concurrency": 1}}, indent=2) + "\n"}
+    return build(root, agent=agent, files=files, **config)
+
+
+RETRYING_AGENT = '''"""Drafts a structured answer; the first two drafts fail schema validation."""
+
+from agentloop.tracer import trace_model_call, trace_retry
+
+CAPITALS = {
+    "france": "Paris", "japan": "Tokyo", "peru": "Lima", "kenya": "Nairobi",
+    "chile": "Santiago", "egypt": "Cairo", "india": "New Delhi", "spain": "Madrid",
+}
+DECLARED = {"retry_reason": "invalid_output_schema",
+            "agentloop.effects": {"effect": "none", "idempotent": True}}
+
+
+def answer(countries):
+    for attempt in range(3):
+        if attempt:
+            with trace_retry("draft_retry", metadata={"retry_reason": "invalid_output_schema"}):
+                pass
+        try:
+            with trace_model_call("draft", model="writer", metadata=dict(DECLARED)):
+                if attempt < 2:
+                    raise ValueError("draft did not match the schema")
+                return ", ".join(CAPITALS[country] for country in countries)
+        except ValueError:
+            continue
+'''
+
+SHADOW_SETTINGS = {
+    "adapter": "agentloop.loop_guards.loop_guard_policy",
+    "mode": "shadow",
+    "switch": {"file": "app/agent.json", "pointer": "/guard", "from": None},
+}
+
+
+def retrying(root: Path, **config_overrides) -> Path:
+    """A session over an agent whose drafts fail schema validation twice per task."""
+    config = {"effects": {}, "passes": {"retry.shadow_limits": SHADOW_SETTINGS},
+              **config_overrides}  # fmt: skip
+    files = {"app/agent.json": json.dumps({"guard": None}, indent=2) + "\n"}
+    return build(root, agent=RETRYING_AGENT, files=files, **config)
+
+
 def build(root: Path, *, agent: str = AGENT, files: dict[str, str] | None = None,
           **config_overrides) -> Path:  # fmt: skip
     """Write the agent repo, workload and config under ``root``; return the config path."""

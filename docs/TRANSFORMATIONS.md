@@ -201,6 +201,63 @@ Nothing is measured when a candidate is proposed. An
 [optimization session](OPTIMIZATION_SESSION.md) measures it on held-out tasks
 and rejects it when quality drops, however much faster it is.
 
+### Scheduling and retry passes
+
+Two more config passes turn the [schedule compiler](SCHEDULE_COMPILER.md) and
+the [retry passes](RETRY_PASSES.md) into candidates. Like the stage passes,
+each changes one value that your adapter reads and never edits code.
+
+**`schedule.concurrent_tools`** (`parallelize_tools`, when the finding
+recommends testing parallelism) raises the `max_concurrency` you pass to
+`ToolScheduler`:
+
+```python
+{
+    "adapter": "agentloop.tool_scheduling.ToolScheduler",
+    "tools": ["lookup_capital"],
+    "switch": {"file": "app/agent.json", "pointer": "/tools/max_concurrency", "from": 1, "to": 5},
+    "on_error": "stop",
+    "result_order": "serial",
+    "rate_limit": {"max_concurrent_calls": 8},
+}
+```
+
+It abstains unless every sibling group of the declared tools compiles. That
+means every call declares its dependencies, effect and state keys, and the
+scheduler accepts the plan, with no cycles and no unordered writes to shared
+state. Observed timing never implies independence. It also abstains when:
+
+- a group runs a tool you didn't list;
+- a call failed or timed out;
+- a call writes without being declared idempotent;
+- the new concurrency exceeds the declared rate limit;
+- the switch doesn't raise an integer concurrency.
+
+The scheduler keeps its existing guarantees:
+
+- results come back in serial order;
+- at most `max_concurrency` calls run at once;
+- the declared failure policy applies;
+- cancellation and deadlines work as before;
+- no retries are added.
+
+The candidate's `predicted_savings` is labelled `simulated` and includes
+`gain_pct_of_run`.
+
+**`retry.shadow_limits`** (`add_schema_validation`, `runaway_loop`,
+`tool_oscillation`) writes `propose_limits` limits as a guard object with
+`"mode": "shadow"` where your `loop_guard_policy` reads them. Its rules:
+
+- Transport and semantic retries are legitimate and are kept.
+- Retries of a call not declared idempotent are named for review, never
+  bounded.
+- The limits are never tighter than the run needed, and the request must say
+  whether the run `completed`.
+- The pass refuses `mode: "enforce"`, and it never changes a guard that is
+  already enforcing. Enforcing is your decision.
+
+Both passes are version 1.
+
 ## Candidates and receipts
 
 A candidate records:

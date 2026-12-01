@@ -109,6 +109,8 @@ def test_registry_contracts_and_duplicates():
     assert ids == [
         "ast.memoize_pure_function",
         "config.json_set",
+        "retry.shadow_limits",
+        "schedule.concurrent_tools",
         "stage.deduplicate_context",
         "stage.request_local_reuse",
         "stage.skip_redundant_retrieval",

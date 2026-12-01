@@ -574,9 +574,10 @@ MEMOIZE = PassSpec(
 
 
 def default_registry() -> PassRegistry:
+    from agentloop.plan_passes import plan_passes
     from agentloop.stage_passes import stage_passes
 
-    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes()])
+    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes()])
 
 
 def propose(

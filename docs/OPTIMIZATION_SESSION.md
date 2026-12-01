@@ -131,6 +131,28 @@ drafts on held-out tasks, the acceptance contract rejects the candidate on
 quality, however much faster it is. The report keeps both the proposed
 binding and the rejection.
 
+## Scheduling and shadow limits
+
+`schedule.concurrent_tools` and `retry.shadow_limits` take one settings object
+each under `passes`, not a list. See
+[scheduling and retry passes](TRANSFORMATIONS.md#scheduling-and-retry-passes)
+for the fields.
+
+A schedule candidate is searched like any other. A faster run that answers
+wrongly or doesn't complete fails the acceptance contract. When the judged
+selection is one schedule candidate, `prediction_check` in the report puts
+its simulated gain next to the measured held-out interval. In the test
+workload, the simulation predicted 79% and the measured interval was 77% to
+78%. Simulations assume recorded durations hold under concurrency, and
+scheduling overhead makes them a little optimistic.
+
+A shadow guard changes nothing at run time, so it isn't searched and never
+becomes a recommendation. It goes to `shadow/` and the report's
+`shadow_proposals` instead, replayed on every baseline run, with
+`would_stop_a_completed_run`. To act on one, run the guard in shadow mode,
+review what it would have stopped, then decide whether to enforce it. The
+session never makes that decision.
+
 ## Interrupting and resuming
 
 Every attempt is appended to `journal.jsonl`. Each entry includes the hash of
@@ -161,6 +183,7 @@ refuses when:
   are:
   - the memoize pass, for repeated calls;
   - the [stage passes](#stage-switches);
+  - the [scheduling and shadow-limit passes](#scheduling-and-shadow-limits);
   - explicit `config.json_set` requests you list under `passes`.
 
   The report shows every other finding as unsupported.

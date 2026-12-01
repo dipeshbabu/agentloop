@@ -9,6 +9,22 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Scheduling and retry candidate plans (#439). `schedule.concurrent_tools`
+  raises the `max_concurrency` a host passes to `ToolScheduler`. It applies
+  only when every sibling group of the declared tools compiles from declared
+  dependencies, effects and state keys, and no call failed. Writes must be
+  idempotent, and the declared rate limit must admit the new concurrency.
+  Results stay in serial order, and failure, cancellation and deadline
+  behaviour is unchanged. `retry.shadow_limits` writes `propose_limits`
+  limits as a shadow-mode guard. It never writes or changes an enforcing
+  one, keeps transport and semantic retries, and names non-idempotent
+  retries for review.
+
+  Sessions search schedule candidates. They report the simulated gain next
+  to the measured held-out interval: on the test workload, 79% simulated
+  against 77–78% measured. A variant that ran faster but answered wrongly
+  under concurrency was rejected. Shadow guards are replayed on the baseline
+  runs and reported, never searched or recommended.
 - Stage passes (#438). Four config passes act on `unchanged_output`,
   `repeated_result`, `cache_context` and request-local-reuse findings. Each
   changes one host-declared JSON switch and never deletes code:
