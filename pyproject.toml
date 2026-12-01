@@ -127,6 +127,7 @@ files = [
   "agentloop/optimization_search.py",
   "agentloop/optimization_session.py",
   "agentloop/plan_passes.py",
+  "agentloop/session_workflow.py",
   "agentloop/stage_passes.py",
   "agentloop/pilot_records.py",
   "agentloop/process_tree.py",
