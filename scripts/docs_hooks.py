@@ -118,6 +118,7 @@ PAGE_ICONS = {
     "OPTIMIZATION_SEARCH.md": "octicons/goal-16",
     "OPTIMIZATION_SESSION.md": "octicons/workflow-16",
     "CONDITIONED_CALIBRATION.md": "octicons/sliders-16",
+    "CROSS_RUN_EVIDENCE.md": "octicons/versions-16",
     "MCP.md": "octicons/plug-16",
     "SYSTEM_TELEMETRY.md": "octicons/cpu-16",
     "WORKFLOW_TRACING.md": "octicons/git-branch-16",

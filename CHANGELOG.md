@@ -9,6 +9,24 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Cross-run evidence, `agentloop.cross_run` (#443).
+  - `execution_signature` reduces a trace to declared roles, structure,
+    measurements and per-role fingerprint outcomes, without text, digests or
+    ids.
+  - `analyze_cohorts` counts per workload, model, framework and version how
+    many tasks each role changed anything on, with a Wilson interval and
+    optional task conditions. It abstains on sparse, incompatible, poorly
+    covered, drifting or heterogeneous cohorts and never flags a required
+    step.
+  - Observed equality, judged similarity and contribution, and measured
+    effects stay separate. No finding authorizes a change.
+  - `attach_measurements`, `evaluate_findings` and `calibration_observations`
+    refuse evidence measured on discovery tasks.
+
+  On 96 fresh tasks the per-trace rules flagged 4 steps, 3 of them needed
+  (precision 0.25). Cross-run analysis flagged none: it avoided all three
+  false positives and missed the one removable step. See
+  [cross-run evidence](docs/CROSS_RUN_EVIDENCE.md).
 - The December 2026 optimization benchmark (#442). It compares the v0.4
   workflow with no change, the v0.3 heuristic and a manual change, using:
   - 80 fresh tasks across four new agents (extraction, math, a tool-heavy
