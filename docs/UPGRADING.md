@@ -55,6 +55,11 @@ Since `0.3.0` (unreleased):
   were added after 0.3.0, so no released command changed. `run_session(...,
   approval=...)` is optional in the Python API. Sessions frozen before this
   change have no plan id and resume without one through the Python API only.
+- **Session scorers and plans.** Session configs can declare `scorers`, host
+  modules for tasks scored by `{"type": "custom", "callable": "module:function"}`.
+  Plans list them and cover their hashes. `session plan` adds `least_attempts`
+  and `budget_covers_held_out`, and warns when `max_attempts` can't cover the
+  baseline and held-out runs.
 - **`agentloop mcp`** refuses request ids that aren't strings or integers, and
   ids already in use. It refuses calls beyond `--max-inflight` (default 4) as
   busy. See [time limits and cancellation](MCP.md#time-limits-and-cancellation).

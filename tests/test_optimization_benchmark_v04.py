@@ -84,3 +84,22 @@ def test_tasks_never_reuse_the_november_benchmark(tmp_path):
     ids = [task["id"] for items in tasks.values() for task in items]
     assert not set(ids) & prior
     assert len(ids) == len(set(ids))
+
+
+def test_the_published_results_recompute_from_the_saved_evidence(tmp_path):
+    import json
+    import shutil
+    import zipfile
+    from pathlib import Path
+
+    evidence = Path(__file__).resolve().parents[1] / "research/optimization-benchmark-2026-12"
+    with zipfile.ZipFile(evidence / "traces-evaluation.zip") as archive:
+        archive.extractall(tmp_path)
+    shutil.copytree(evidence / "evaluation", tmp_path / "evaluation", dirs_exist_ok=True)
+    shutil.copy(evidence / "protocol.json", tmp_path / "protocol.json")
+    recomputed = report.report(tmp_path)
+    published = json.loads((evidence / "results.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(recomputed)) == published
+    assert published["verified_new_optimizations"] == []  # reported, not forced
+    for workload in published["workloads"].values():
+        assert not workload["negative_controls"]["identical_configuration"]["accepted_a_no_op"]

@@ -1,0 +1,99 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 0,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5728659f4b864d190016498e"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5acf9f9877cf76001a6855ba"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5726431d271a42140099d7f8"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572fc5a1947a6a140053cc8a"
+    }
+  ],
+  "bindings": [
+    {
+      "finding_ids": [
+        "al_unchanged_output_5d0431cc3bbe",
+        "al_unchanged_output_504634f25f05",
+        "al_unchanged_output_876402fe8f5d",
+        "al_unchanged_output_6adca7f9f407"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "reasons": [
+        "the config has no settings for stage.skip_unchanged_check"
+      ],
+      "rule_id": "unchanged_output",
+      "status": "abstained",
+      "tasks": [
+        "squad-5728659f4b864d190016498e",
+        "squad-5acf9f9877cf76001a6855ba",
+        "squad-5726431d271a42140099d7f8",
+        "squad-572fc5a1947a6a140053cc8a"
+      ],
+      "title": "Gate or remove `check_answer`: it returned its input unchanged"
+    },
+    {
+      "finding_ids": [
+        "al_repeated_result_2125796f3c94",
+        "al_repeated_result_be260030fb3c",
+        "al_repeated_result_dea8913e369a"
+      ],
+      "pass": "stage.skip_redundant_retrieval",
+      "reasons": [
+        "the config has no settings for stage.skip_redundant_retrieval"
+      ],
+      "rule_id": "repeated_result",
+      "status": "abstained",
+      "tasks": [
+        "squad-5728659f4b864d190016498e",
+        "squad-5acf9f9877cf76001a6855ba",
+        "squad-5726431d271a42140099d7f8"
+      ],
+      "title": "Remove the extra `retrieve` call that found nothing new"
+    }
+  ],
+  "budget": null,
+  "candidates": {},
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "e2b526af635ef80da8c3b856b803626f9677504b9281756de61e2d73ce7bbe1e",
+    "manifest_sha256": "138373398de69ec2f078bf221cdea47e0e3906f383590ba137bbd7115d9fef05",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "a0c62b7f2b0b341e3a621e82f05e8d1973057160d1811e69880eccafc1b7d860"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": null,
+  "prediction_check": [],
+  "reason": "no finding produced an eligible candidate",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": null,
+  "shadow_proposals": {},
+  "source_revision": "8e6f3f6cffc361066645c71898589e743a2a4024",
+  "verdict": "no_candidates"
+}

@@ -1,0 +1,959 @@
+{
+  "attempts": [
+    {
+      "case": "HumanEval/65",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 35.452783,
+      "index": 0,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 34417.58930000651
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/142",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 21.758159,
+      "index": 1,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 21075.161899992963
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/131",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 13.437254,
+      "index": 2,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 12760.527200007346
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/44",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 13.91413,
+      "index": 3,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 13267.949600005522
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/65",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 28.116258,
+      "index": 4,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 27152.97379999538
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/142",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.568742,
+      "index": 5,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 9853.64390000177
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/131",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 5.645837,
+      "index": 6,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 4725.6571000034455
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/44",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 6.933073,
+      "index": 7,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 5528.787100003683
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/41",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 12.89043,
+      "index": 8,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 11648.887899995316
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/41",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 6.925507,
+      "index": 9,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 5517.157499998575
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/90",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 7.590793,
+      "index": 10,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6736.308499996085
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/90",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 18.236563,
+      "index": 11,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 15545.409199999995
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/17",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 20.705138,
+      "index": 12,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 17456.07420000306
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/17",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 9.014866,
+      "index": 13,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8132.139900000766
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/127",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.890048,
+      "index": 14,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 7758.7880000064615
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/127",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 16.92464,
+      "index": 15,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 15232.336700006272
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/130",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 40.106953,
+      "index": 16,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 38504.1218999977
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/130",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 17.214418,
+      "index": 17,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 14890.723700009403
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/133",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.271282,
+      "index": 18,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6692.385699992883
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/133",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 21.013165,
+      "index": 19,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 19350.21869999764
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/159",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 27.493929,
+      "index": 20,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 26021.402600003057
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/159",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 13.804164,
+      "index": 21,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 12489.267500001006
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/78",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 15.902708,
+      "index": 22,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 14309.560900001088
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/78",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 30.666846,
+      "index": 23,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 28474.724600004265
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/1",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 20.205436,
+      "index": 24,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 17654.182300000684
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/1",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 9.648207,
+      "index": 25,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8081.941799988272
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/55",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 6.224977,
+      "index": 26,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 4916.082600000664
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/55",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.356082,
+      "index": 27,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 9090.271600012784
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/59",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 14.8035,
+      "index": 28,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 13827.29260000633
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/59",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 7.701253,
+      "index": 29,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6666.018799995072
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/155",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 6.502164,
+      "index": 30,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 5436.229599989019
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/155",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 11.702677,
+      "index": 31,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 10710.178900000756
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/154",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.768991,
+      "index": 32,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 9616.504500008887
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/154",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 5.8132,
+      "index": 33,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 4678.358999997727
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/75",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 13.991169,
+      "index": 34,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 12809.250299993437
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/75",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 28.314246,
+      "index": 35,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 27080.335100006778
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/53",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 6.869193,
+      "index": 36,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 5583.3502000023145
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/53",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 3.935594,
+      "index": 37,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 2696.0184999916237
+      },
+      "order": "baseline_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/64",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 13.113625,
+      "index": 38,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 11200.230000002193
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "candidate",
+      "status": "ok"
+    },
+    {
+      "case": "HumanEval/64",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 22.636893,
+      "index": 39,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 21561.675500008278
+      },
+      "order": "candidate_first",
+      "phase": "held_out",
+      "repetition": 0,
+      "side": "baseline",
+      "status": "ok"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 40
+    },
+    "cost": null,
+    "stop_reason": "attempt_budget_exhausted",
+    "time": {
+      "elapsed_s": 604.067631,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": [
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.75,
+        "runtime_ms": 20380.307
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    },
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [
+        "c1"
+      ],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.75,
+        "runtime_ms": 11815.265475
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    }
+  ],
+  "decision": {
+    "policy": "acceptance_contract",
+    "reason": "the search stopped early: attempt_budget_exhausted",
+    "recommendation": null,
+    "status": "incomplete"
+  },
+  "deployed": false,
+  "held_out": {
+    "acceptance": null,
+    "pairs": 16
+  },
+  "overhead": {
+    "attempts": 40,
+    "elapsed_s": 604.067421,
+    "evaluation_s": 604.064893,
+    "measured_cost_usd": null
+  },
+  "pareto": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "report_sha256": "5c916160d9a180987f13304e2b7274e99c14b272d2a6662db7d8533a38b4e48c",
+  "schema": "agentloop.optimization_search/v2",
+  "selected": [
+    "c1"
+  ],
+  "specification": {
+    "acceptance": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 442,
+      "tail_quantile": 0.9
+    },
+    "budget": {
+      "max_attempts": 40,
+      "max_cost_usd": null,
+      "max_elapsed_s": 7200
+    },
+    "held_out_cases": [
+      "HumanEval/41",
+      "HumanEval/90",
+      "HumanEval/17",
+      "HumanEval/127",
+      "HumanEval/130",
+      "HumanEval/133",
+      "HumanEval/159",
+      "HumanEval/78",
+      "HumanEval/1",
+      "HumanEval/55",
+      "HumanEval/59",
+      "HumanEval/155",
+      "HumanEval/154",
+      "HumanEval/75",
+      "HumanEval/53",
+      "HumanEval/64"
+    ],
+    "interventions": [
+      {
+        "conflicts_with": [],
+        "name": "c1"
+      }
+    ],
+    "max_combination_size": 3,
+    "objectives": [
+      {
+        "direction": "min",
+        "metric": "runtime_ms"
+      },
+      {
+        "direction": "min",
+        "metric": "cost_usd"
+      }
+    ],
+    "quality_floor": 0.0,
+    "seed": 442,
+    "tuning_cases": [
+      "HumanEval/65",
+      "HumanEval/142",
+      "HumanEval/131",
+      "HumanEval/44"
+    ]
+  },
+  "stop_reason": "attempt_budget_exhausted"
+}

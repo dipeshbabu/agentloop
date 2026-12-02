@@ -1,0 +1,9 @@
+{
+  "attempts": [],
+  "decision": {
+    "reason": "no finding produced an eligible candidate",
+    "recommendation": null,
+    "status": "no_candidates"
+  },
+  "stop_reason": null
+}

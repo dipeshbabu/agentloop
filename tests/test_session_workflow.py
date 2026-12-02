@@ -240,3 +240,53 @@ def test_a_baseline_cancelled_midway_is_interrupted_and_resumable(tmp_path):
     status = session_status(tmp_path / "out")
     assert status["state"] == "frozen" and status["interrupted"] == "cancelled"
     assert review_session(tmp_path / "out")["verified_improvement"] is False
+
+
+def test_a_budget_too_small_for_the_held_out_runs_is_warned_about(tmp_path):
+    # The December 2026 benchmark froze max_attempts 40 against 4 + 64 needed runs,
+    # and two sessions ended incomplete before judging held-out evidence.
+    config = build(tmp_path, budget={"max_attempts": 20})
+    plan = plan_session(config, tmp_path / "out")
+    assert plan["least_attempts"] == 3 + 2 * 6 * 2 and plan["budget_covers_held_out"] is False
+    assert "will end incomplete" in " ".join(plan["warnings"])
+    assert plan_session(build(tmp_path / "ok"), tmp_path / "out2")["budget_covers_held_out"]
+
+
+def test_host_scorers_grade_tasks_and_are_part_of_the_plan(tmp_path):
+    config = build(tmp_path)
+    grader = "def half(output, task):{nl}    return {value}{nl}"
+    (tmp_path / "graders.py").write_text(
+        grader.format(nl=chr(10), value="0.5 if output else 0.0"), encoding="utf-8"
+    )
+    workload = json.loads((tmp_path / "tasks.json").read_text(encoding="utf-8"))
+    for task in workload["tasks"]:
+        task["scorer"] = {"type": "custom", "callable": "graders:half"}
+    (tmp_path / "tasks.json").write_text(json.dumps(workload), encoding="utf-8")
+    data = json.loads(config.read_text(encoding="utf-8"))
+    config.write_text(json.dumps({**data, "scorers": {"graders": "graders.py"}}), encoding="utf-8")
+    plan = plan_session(config, tmp_path / "out")
+    assert set(plan["scorers"]) == {"graders"}
+    (tmp_path / "graders.py").write_text(grader.format(nl=chr(10), value="1.0"), encoding="utf-8")
+    assert plan_session(config, tmp_path / "out")["plan_id"] != plan["plan_id"]
+    undeclared = {**data, "scorers": {}}
+    config.write_text(json.dumps(undeclared), encoding="utf-8")
+    with pytest.raises(SessionError, match="custom scorer"):
+        plan_session(config, tmp_path / "out")
+
+
+def test_a_host_scorer_changed_after_freezing_is_refused(tmp_path):
+    import hashlib
+
+    path = tmp_path / "graders.py"
+    path.write_text(
+        "def score(output, task):" + chr(10) + "    return 0.25" + chr(10), encoding="utf-8"
+    )
+    frozen = {"scorers": {"graders": {"path": str(path),
+                                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}}}  # fmt: skip
+    task = {"id": "t", "expected": 1, "scorer": {"type": "custom", "callable": "graders:score"}}
+    assert optimization_session._host_score(frozen, "x", task)["score"] == 0.25
+    path.write_text(
+        "def score(output, task):" + chr(10) + "    return 1.0" + chr(10), encoding="utf-8"
+    )
+    with pytest.raises(SessionError, match="changed after the session was frozen"):
+        optimization_session._host_score(frozen, "x", task)

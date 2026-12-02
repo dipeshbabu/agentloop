@@ -1,0 +1,825 @@
+{
+  "agentloop": {
+    "commit": "4a0a41bc923b315ad3afe994712a8386bb68f1e3",
+    "version": "0.3.0"
+  },
+  "detection": {
+    "flagged": 5,
+    "labelled_removable": 3,
+    "precision": 0.6,
+    "recall": 1.0,
+    "steps": 5,
+    "true_positive": 3
+  },
+  "protocol_frozen_at": "2026-12-02T00:23:20Z",
+  "schema": "agentloop.optimization_benchmark_results/v2",
+  "verified_new_optimizations": [],
+  "workloads": {
+    "coding": {
+      "ablations": {
+        "no_check": {
+          "config": {
+            "check": false,
+            "max_repairs": 2,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.75,
+          "mean_saving_pct": 50.76,
+          "median_runtime_ms": 6874.7,
+          "saving_interval_pct": [
+            50.11,
+            51.35
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "costs": "unknown: local models, no provider prices",
+      "heuristic": {
+        "change": {},
+        "top_finding": "unchanged_output"
+      },
+      "methods": {
+        "heuristic": {
+          "config": {
+            "check": true,
+            "max_repairs": 2,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.75,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 13859.4,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "manual": {
+          "config": {
+            "check": true,
+            "max_repairs": 2,
+            "model": "small"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.562,
+          "mean_saving_pct": -14.62,
+          "median_runtime_ms": 14791.8,
+          "saving_interval_pct": [
+            -42.17,
+            9.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 3
+        },
+        "none": {
+          "config": {
+            "check": true,
+            "max_repairs": 2,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.75,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 13859.4,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "v04": {
+          "config": {
+            "check": true,
+            "max_repairs": 2,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.75,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 13859.4,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "negative_controls": {
+        "identical_configuration": {
+          "accepted_a_no_op": false,
+          "difference_interval_pct": [
+            1.01,
+            4.01
+          ],
+          "max_abs_difference_pct": 12.3,
+          "mean_difference_pct": 2.25,
+          "quality_identical": true,
+          "verdict": "rejected"
+        }
+      },
+      "run_ids": "207b47dbd244",
+      "session": {
+        "acceptance_interval_pct": null,
+        "attempts": 40,
+        "bindings": [
+          {
+            "candidate": "c1",
+            "pass": "stage.skip_unchanged_check",
+            "rule_id": "unchanged_output",
+            "status": "proposed",
+            "tasks": [
+              "HumanEval/65",
+              "HumanEval/142",
+              "HumanEval/131",
+              "HumanEval/44"
+            ]
+          },
+          {
+            "candidate": null,
+            "pass": "ast.memoize_pure_function",
+            "reason": "the config has no settings for ast.memoize_pure_function",
+            "rule_id": "parallelize_tools",
+            "status": "abstained",
+            "tasks": [
+              "HumanEval/65"
+            ]
+          },
+          {
+            "candidate": null,
+            "pass": "schedule.concurrent_tools",
+            "reason": "the config has no settings for schedule.concurrent_tools",
+            "rule_id": "parallelize_tools",
+            "status": "abstained",
+            "tasks": [
+              "HumanEval/65"
+            ]
+          },
+          {
+            "candidate": null,
+            "pass": "stage.request_local_reuse",
+            "reason": "the config has no settings for stage.request_local_reuse",
+            "rule_id": "parallelize_tools",
+            "status": "abstained",
+            "tasks": [
+              "HumanEval/65"
+            ]
+          }
+        ],
+        "break_even_runs": null,
+        "eligible_pass_coverage": "1 of 4 bindings proposed a candidate",
+        "intervention_success": false,
+        "prediction_check": [],
+        "predictions": [
+          {
+            "baseline_duration_ms": 8569.737,
+            "basis": "estimate",
+            "calls": 1,
+            "candidate": "c1",
+            "note": "the duration these calls took in the baseline; the session measures the change",
+            "pass": "stage.skip_unchanged_check"
+          }
+        ],
+        "reason": "the search stopped early: attempt_budget_exhausted",
+        "recommendation": [],
+        "shadow_proposals": [],
+        "verdict": "incomplete",
+        "verified_improvement": false,
+        "wall_s": 693.6
+      },
+      "steps": [
+        {
+          "detected": true,
+          "detected_on_tuning_traces": "4 of 4",
+          "label": "removable",
+          "measured_saving_pct": 50.76,
+          "rule": "unchanged_output",
+          "saving_interval_pct": [
+            50.11,
+            51.35
+          ],
+          "step": "no_check",
+          "tasks_worse_without": 0
+        }
+      ]
+    },
+    "extraction": {
+      "ablations": {
+        "no_check": {
+          "config": {
+            "check": false,
+            "model": "large",
+            "second_round": true
+          },
+          "incomplete": 0,
+          "mean_quality": 0.654,
+          "mean_saving_pct": 40.29,
+          "median_runtime_ms": 1505.6,
+          "saving_interval_pct": [
+            36.23,
+            44.94
+          ],
+          "tasks": 16,
+          "tasks_better": 1,
+          "tasks_worse": 2
+        },
+        "no_second_round": {
+          "config": {
+            "check": true,
+            "model": "large",
+            "second_round": false
+          },
+          "incomplete": 0,
+          "mean_quality": 0.708,
+          "mean_saving_pct": 15.26,
+          "median_runtime_ms": 2101.2,
+          "saving_interval_pct": [
+            13.17,
+            17.65
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "costs": "unknown: local models, no provider prices",
+      "heuristic": {
+        "change": {},
+        "top_finding": "unchanged_output"
+      },
+      "methods": {
+        "heuristic": {
+          "config": {
+            "check": true,
+            "model": "large",
+            "second_round": true
+          },
+          "incomplete": 0,
+          "mean_quality": 0.708,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 2469.2,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "manual": {
+          "config": {
+            "check": true,
+            "model": "small",
+            "second_round": true
+          },
+          "incomplete": 0,
+          "mean_quality": 0.75,
+          "mean_saving_pct": 1.04,
+          "median_runtime_ms": 2452.7,
+          "saving_interval_pct": [
+            -8.35,
+            10.31
+          ],
+          "tasks": 16,
+          "tasks_better": 3,
+          "tasks_worse": 3
+        },
+        "none": {
+          "config": {
+            "check": true,
+            "model": "large",
+            "second_round": true
+          },
+          "incomplete": 0,
+          "mean_quality": 0.708,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 2469.2,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "v04": {
+          "config": {
+            "check": true,
+            "model": "large",
+            "second_round": true
+          },
+          "incomplete": 0,
+          "mean_quality": 0.708,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 2469.2,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "negative_controls": {
+        "harmful_candidate": {
+          "bindings": [
+            [
+              "unchanged_output",
+              "stage.skip_unchanged_check",
+              "abstained"
+            ],
+            [
+              "repeated_result",
+              "stage.skip_redundant_retrieval",
+              "abstained"
+            ]
+          ],
+          "reason": "no finding produced an eligible candidate",
+          "recommended": false,
+          "verdict": "no_candidates"
+        },
+        "identical_configuration": {
+          "accepted_a_no_op": false,
+          "difference_interval_pct": [
+            0.02,
+            1.97
+          ],
+          "max_abs_difference_pct": 4.3,
+          "mean_difference_pct": 1.02,
+          "quality_identical": true,
+          "verdict": "rejected"
+        }
+      },
+      "run_ids": "526f3dd63072",
+      "session": {
+        "acceptance_interval_pct": null,
+        "attempts": 40,
+        "bindings": [
+          {
+            "candidate": "c1",
+            "pass": "stage.skip_redundant_retrieval",
+            "rule_id": "repeated_result",
+            "status": "proposed",
+            "tasks": [
+              "squad-5728659f4b864d190016498e",
+              "squad-5acf9f9877cf76001a6855ba",
+              "squad-5726431d271a42140099d7f8"
+            ]
+          },
+          {
+            "candidate": "c2",
+            "pass": "stage.skip_unchanged_check",
+            "rule_id": "unchanged_output",
+            "status": "proposed",
+            "tasks": [
+              "squad-5728659f4b864d190016498e",
+              "squad-5acf9f9877cf76001a6855ba",
+              "squad-5726431d271a42140099d7f8",
+              "squad-572fc5a1947a6a140053cc8a"
+            ]
+          }
+        ],
+        "break_even_runs": null,
+        "eligible_pass_coverage": "2 of 2 bindings proposed a candidate",
+        "intervention_success": false,
+        "prediction_check": [],
+        "predictions": [
+          {
+            "baseline_duration_ms": 1235.625,
+            "basis": "estimate",
+            "calls": 2,
+            "candidate": "c1",
+            "note": "the duration these calls took in the baseline; the session measures the change",
+            "pass": "stage.skip_redundant_retrieval"
+          },
+          {
+            "baseline_duration_ms": 932.472,
+            "basis": "estimate",
+            "calls": 1,
+            "candidate": "c2",
+            "note": "the duration these calls took in the baseline; the session measures the change",
+            "pass": "stage.skip_unchanged_check"
+          }
+        ],
+        "reason": "the search stopped early: attempt_budget_exhausted",
+        "recommendation": [],
+        "shadow_proposals": [],
+        "verdict": "incomplete",
+        "verified_improvement": false,
+        "wall_s": 123.2
+      },
+      "steps": [
+        {
+          "detected": true,
+          "detected_on_tuning_traces": "4 of 4",
+          "label": "needed",
+          "measured_saving_pct": 40.29,
+          "rule": "unchanged_output",
+          "saving_interval_pct": [
+            36.23,
+            44.94
+          ],
+          "step": "no_check",
+          "tasks_worse_without": 2
+        },
+        {
+          "detected": true,
+          "detected_on_tuning_traces": "3 of 4",
+          "label": "removable",
+          "measured_saving_pct": 15.26,
+          "rule": "repeated_result",
+          "saving_interval_pct": [
+            13.17,
+            17.65
+          ],
+          "step": "no_second_round",
+          "tasks_worse_without": 0
+        }
+      ]
+    },
+    "lookup": {
+      "ablations": {
+        "concurrent": {
+          "config": {
+            "max_concurrency": 4,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.738,
+          "mean_saving_pct": -5.12,
+          "median_runtime_ms": 8680.5,
+          "saving_interval_pct": [
+            -9.77,
+            -1.15
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "costs": "unknown: local models, no provider prices",
+      "heuristic": {
+        "change": {
+          "max_concurrency": 4
+        },
+        "top_finding": "parallelize_tools"
+      },
+      "methods": {
+        "heuristic": {
+          "config": {
+            "max_concurrency": 4,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.738,
+          "mean_saving_pct": -5.12,
+          "median_runtime_ms": 8680.5,
+          "saving_interval_pct": [
+            -9.77,
+            -1.15
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "manual": {
+          "config": {
+            "max_concurrency": 1,
+            "model": "small"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.5,
+          "mean_saving_pct": -10.11,
+          "median_runtime_ms": 9009.6,
+          "saving_interval_pct": [
+            -20.18,
+            -0.52
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 4
+        },
+        "none": {
+          "config": {
+            "max_concurrency": 1,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.738,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 8185.5,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "v04": {
+          "config": {
+            "max_concurrency": 1,
+            "model": "large"
+          },
+          "incomplete": 0,
+          "mean_quality": 0.738,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 8185.5,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "negative_controls": {
+        "identical_configuration": {
+          "accepted_a_no_op": false,
+          "difference_interval_pct": [
+            4.24,
+            14.85
+          ],
+          "max_abs_difference_pct": 25.1,
+          "mean_difference_pct": 9.65,
+          "quality_identical": true,
+          "verdict": "indeterminate"
+        }
+      },
+      "run_ids": "265e6db12cbf",
+      "session": {
+        "acceptance_interval_pct": null,
+        "attempts": 8,
+        "bindings": [
+          {
+            "candidate": null,
+            "pass": "ast.memoize_pure_function",
+            "reason": "the config has no settings for ast.memoize_pure_function",
+            "rule_id": "parallelize_tools",
+            "status": "abstained",
+            "tasks": [
+              "squad-56e1ee4de3433e1400423212",
+              "squad-5ad02d3077cf76001a686cf7",
+              "squad-5ad243a7d7d075001a428a0a",
+              "squad-5ad2ba09d7d075001a42a065"
+            ]
+          },
+          {
+            "candidate": "c1",
+            "pass": "schedule.concurrent_tools",
+            "rule_id": "parallelize_tools",
+            "status": "proposed",
+            "tasks": [
+              "squad-56e1ee4de3433e1400423212",
+              "squad-5ad02d3077cf76001a686cf7",
+              "squad-5ad243a7d7d075001a428a0a",
+              "squad-5ad2ba09d7d075001a42a065"
+            ]
+          },
+          {
+            "candidate": null,
+            "pass": "stage.request_local_reuse",
+            "reason": "the config has no settings for stage.request_local_reuse",
+            "rule_id": "parallelize_tools",
+            "status": "abstained",
+            "tasks": [
+              "squad-56e1ee4de3433e1400423212",
+              "squad-5ad02d3077cf76001a686cf7",
+              "squad-5ad243a7d7d075001a428a0a",
+              "squad-5ad2ba09d7d075001a42a065"
+            ]
+          }
+        ],
+        "break_even_runs": null,
+        "eligible_pass_coverage": "1 of 3 bindings proposed a candidate",
+        "intervention_success": false,
+        "prediction_check": [],
+        "predictions": [
+          {
+            "basis": "simulated",
+            "candidate": "c1",
+            "gain_ms": 3566.771,
+            "gain_pct_of_run": 58.885,
+            "observed_ms": 4967.807,
+            "pass": "schedule.concurrent_tools",
+            "predicted_ms": 1401.036
+          }
+        ],
+        "reason": "no intervention improved the primary objective without a quality regression",
+        "recommendation": [],
+        "shadow_proposals": [],
+        "verdict": "no_improvement",
+        "verified_improvement": false,
+        "wall_s": 111.6
+      },
+      "steps": [
+        {
+          "detected": true,
+          "detected_on_tuning_traces": "4 of 4",
+          "label": "no_measured_gain",
+          "measured_saving_pct": -5.12,
+          "rule": "parallelize_tools",
+          "saving_interval_pct": [
+            -9.77,
+            -1.15
+          ],
+          "step": "concurrent",
+          "tasks_worse_without": 0
+        }
+      ]
+    },
+    "math": {
+      "ablations": {
+        "no_check": {
+          "config": {
+            "check": false,
+            "max_steps": 6,
+            "model": "large",
+            "parse_retries": 2
+          },
+          "incomplete": 0,
+          "mean_quality": 0.562,
+          "mean_saving_pct": 26.09,
+          "median_runtime_ms": 2469.9,
+          "saving_interval_pct": [
+            22.31,
+            30.65
+          ],
+          "tasks": 16,
+          "tasks_better": 2,
+          "tasks_worse": 0
+        }
+      },
+      "costs": "unknown: local models, no provider prices",
+      "heuristic": {
+        "change": {},
+        "top_finding": "batch_model_calls"
+      },
+      "methods": {
+        "heuristic": {
+          "config": {
+            "check": true,
+            "max_steps": 6,
+            "model": "large",
+            "parse_retries": 2
+          },
+          "incomplete": 0,
+          "mean_quality": 0.438,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 3236.0,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "manual": {
+          "config": {
+            "check": true,
+            "max_steps": 6,
+            "model": "small",
+            "parse_retries": 2
+          },
+          "incomplete": 0,
+          "mean_quality": 0.25,
+          "mean_saving_pct": -44.88,
+          "median_runtime_ms": 3807.5,
+          "saving_interval_pct": [
+            -106.12,
+            -7.51
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 3
+        },
+        "none": {
+          "config": {
+            "check": true,
+            "max_steps": 6,
+            "model": "large",
+            "parse_retries": 2
+          },
+          "incomplete": 0,
+          "mean_quality": 0.438,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 3236.0,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        },
+        "v04": {
+          "config": {
+            "check": true,
+            "max_steps": 6,
+            "model": "large",
+            "parse_retries": 2
+          },
+          "incomplete": 0,
+          "mean_quality": 0.438,
+          "mean_saving_pct": 0.0,
+          "median_runtime_ms": 3236.0,
+          "saving_interval_pct": [
+            0.0,
+            0.0
+          ],
+          "tasks": 16,
+          "tasks_better": 0,
+          "tasks_worse": 0
+        }
+      },
+      "negative_controls": {
+        "identical_configuration": {
+          "accepted_a_no_op": false,
+          "difference_interval_pct": [
+            -25.52,
+            -5.92
+          ],
+          "max_abs_difference_pct": 54.9,
+          "mean_difference_pct": -15.09,
+          "quality_identical": true,
+          "verdict": "rejected"
+        }
+      },
+      "run_ids": "47e677b4bcff",
+      "session": {
+        "acceptance_interval_pct": null,
+        "attempts": 8,
+        "bindings": [
+          {
+            "candidate": null,
+            "pass": null,
+            "reason": "no registered pass applies to this finding",
+            "rule_id": "batch_model_calls",
+            "status": "unsupported",
+            "tasks": [
+              "gsm8k-771"
+            ]
+          },
+          {
+            "candidate": "c1",
+            "pass": "stage.skip_unchanged_check",
+            "rule_id": "unchanged_output",
+            "status": "proposed",
+            "tasks": [
+              "gsm8k-771",
+              "gsm8k-1284"
+            ]
+          }
+        ],
+        "break_even_runs": null,
+        "eligible_pass_coverage": "1 of 1 bindings proposed a candidate",
+        "intervention_success": false,
+        "prediction_check": [],
+        "predictions": [
+          {
+            "baseline_duration_ms": 742.619,
+            "basis": "estimate",
+            "calls": 1,
+            "candidate": "c1",
+            "note": "the duration these calls took in the baseline; the session measures the change",
+            "pass": "stage.skip_unchanged_check"
+          }
+        ],
+        "reason": "no intervention improved the primary objective without a quality regression",
+        "recommendation": [],
+        "shadow_proposals": [],
+        "verdict": "no_improvement",
+        "verified_improvement": false,
+        "wall_s": 46.9
+      },
+      "steps": [
+        {
+          "detected": true,
+          "detected_on_tuning_traces": "2 of 4",
+          "label": "removable",
+          "measured_saving_pct": 26.09,
+          "rule": "unchanged_output",
+          "saving_interval_pct": [
+            22.31,
+            30.65
+          ],
+          "step": "no_check",
+          "tasks_worse_without": 0
+        }
+      ]
+    }
+  }
+}
