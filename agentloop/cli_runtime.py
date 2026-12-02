@@ -66,7 +66,9 @@ def server(host: str = "127.0.0.1", port: int = 8000, reload: bool = False) -> N
 def mcp_command(
     root: Path = typer.Option(Path("."), help="Workspace root; every path stays inside it."),
     allow_execution: bool = typer.Option(
-        False, help="Expose execute_candidate, which validates changes in a temporary worktree."
+        False,
+        help="Expose execute_candidate, session_run and session_resume, which run commands in "
+        "temporary worktrees; session tools also need the plan's approval id.",
     ),
     include_text: bool = typer.Option(
         False, help="Include recorded model input and output text in tool results."

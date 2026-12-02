@@ -1,0 +1,242 @@
+"""Init, plan, approval, status and review for optimization sessions (issue #441)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import threading
+import time
+
+import pytest
+
+from agentloop import optimization_session
+from agentloop.mcp_server import Server
+from agentloop.optimization_session import Session, SessionError, run_session
+from agentloop.session_workflow import init_config, plan_session, review_session, session_status
+from scripts.smoke_session_workflow import run_flow
+from tests.session_fixture import build, git, verifying
+
+pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
+
+
+# The same flow through the CLI and stdio MCP --------------------------------------------------
+
+
+def test_cli_and_mcp_reach_the_same_verdict_and_fail_closed(tmp_path):
+    command = [sys.executable, "-c", "from agentloop.entrypoint import app; app()"]
+    result = run_flow(command, tmp_path)
+    assert result["cli"] == result["mcp"]
+    assert result["cli"]["verdict"] == "recommend_for_review"
+    assert result["cli"]["verified_improvement"] is True
+    assert result["interrupted"] == "the time limit was reached"
+
+
+# Init -----------------------------------------------------------------------------------
+
+
+def test_init_writes_a_loadable_config_without_passes(tmp_path):
+    config = build(tmp_path)
+    workload = tmp_path / "tasks.json"
+    result = init_config(tmp_path / "new.json", workload=workload,
+                         runner="{python} runner.py", repo=tmp_path / "repo")  # fmt: skip
+    written = json.loads((tmp_path / "new.json").read_text(encoding="utf-8"))
+    assert written["passes"] == {} and written["runner"] == ["{python}", "runner.py"]
+    assert not set(written["tuning"]) & set(written["held_out"])
+    assert len(written["tuning"]) + len(written["held_out"]) == 9
+    assert result["tuning"] == 3 and result["held_out"] == 6
+    optimization_session.load_config(tmp_path / "new.json")
+    with pytest.raises(SessionError, match="already exists"):
+        init_config(config, workload=workload, runner="python runner.py")
+    plan = plan_session(tmp_path / "new.json", tmp_path / "out")
+    assert "no passes are configured" in " ".join(plan["warnings"])
+
+
+# Plans and approvals ----------------------------------------------------------------------
+
+
+def test_a_plan_is_a_dry_run_naming_what_would_run(tmp_path):
+    config = build(tmp_path)
+    plan = plan_session(config, tmp_path / "out")
+    assert plan["dry_run"] and not (tmp_path / "out").exists()
+    assert plan["source_revision"] == git(tmp_path / "repo", "rev-parse", "HEAD").strip()
+    assert plan["runs"]["command"] == ["{python}", "runner.py"]
+    assert plan["runs"]["env_names"] == ["PYTHONPATH"]  # names only, never values
+    assert plan["max_held_out_runs"] == 2 * 6 * 2
+    assert plan["applies_changes"] is False and len(plan["plan_id"]) == 64
+    assert plan == plan_session(config, tmp_path / "out")  # deterministic
+
+
+def test_the_plan_id_changes_with_anything_an_approval_covers(tmp_path):
+    config = build(tmp_path)
+    original = plan_session(config, tmp_path / "out")["plan_id"]
+    assert plan_session(config, tmp_path / "elsewhere")["plan_id"] != original
+    data = json.loads(config.read_text(encoding="utf-8"))
+    config.write_text(json.dumps({**data, "budget": {"max_attempts": 999}}), encoding="utf-8")
+    assert plan_session(config, tmp_path / "out")["plan_id"] != original
+    config.write_text(json.dumps(data), encoding="utf-8")
+    assert plan_session(config, tmp_path / "out")["plan_id"] == original
+    repo = tmp_path / "repo"
+    (repo / "notes.txt").write_text("x", encoding="utf-8")
+    git(repo, "add", "notes.txt")
+    git(repo, "commit", "-qm", "move the revision")
+    assert plan_session(config, tmp_path / "out")["plan_id"] != original
+
+
+def test_uncommitted_changes_are_warned_about(tmp_path):
+    config = build(tmp_path)
+    (tmp_path / "repo/app/agent.py").write_text("# edited\n", encoding="utf-8")
+    plan = plan_session(config, tmp_path / "out")
+    assert plan["uncommitted_changes"] is True
+    assert "committed revision only" in " ".join(plan["warnings"])
+
+
+def test_a_mismatched_approval_runs_nothing(tmp_path):
+    config = build(tmp_path)
+    with pytest.raises(SessionError, match="doesn't match the current plan"):
+        run_session(config, tmp_path / "out", approval="0" * 64)
+    assert not (tmp_path / "out").exists()
+
+
+def test_resume_needs_the_sessions_own_plan_id(tmp_path):
+    config = build(tmp_path)
+    plan = plan_session(config, tmp_path / "out")
+    Session.create(config, tmp_path / "out", approval=plan["plan_id"])
+    with pytest.raises(SessionError, match="doesn't match this session's plan"):
+        run_session(None, tmp_path / "out", resume=True, approval="1" * 64)
+
+
+def test_resume_refuses_when_the_installed_passes_changed(tmp_path, monkeypatch):
+    config = build(tmp_path)
+    plan = plan_session(config, tmp_path / "out")
+    Session.create(config, tmp_path / "out", approval=plan["plan_id"])
+    from agentloop import transformations
+
+    real = transformations.default_registry
+
+    def changed():
+        registry = real()
+        registry._passes["config.json_set"] = transformations.JSON_SET.__class__(
+            **{**transformations.JSON_SET.__dict__, "version": "99"}
+        )
+        return registry
+
+    monkeypatch.setattr(transformations, "default_registry", changed)
+    with pytest.raises(SessionError, match="passes differ"):
+        run_session(None, tmp_path / "out", resume=True, approval=plan["plan_id"])
+
+
+def test_an_edited_frozen_plan_is_detected(tmp_path):
+    config = build(tmp_path)
+    Session.create(config, tmp_path / "out")
+    path = tmp_path / "out/session.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["frozen"]["out"] = str(tmp_path / "other")
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SessionError, match="frozen plan was changed"):
+        Session.open(tmp_path / "out")
+
+
+# Status and review ------------------------------------------------------------------------
+
+
+def test_an_unfinished_session_is_never_verified(tmp_path):
+    config = build(tmp_path)
+    Session.create(config, tmp_path / "out")
+    status = session_status(tmp_path / "out")
+    assert status["state"] == "frozen" and not status["finished"]
+    assert "--approve" in status["next"]
+    review = review_session(tmp_path / "out")
+    assert review["verified_improvement"] is False
+    assert "hasn't finished" in " ".join(review["not_verified_because"])
+
+
+def test_a_rejected_session_is_reported_but_not_verified(tmp_path):
+    config = verifying(tmp_path, needed=True)
+    run_session(config, tmp_path / "out")
+    review = review_session(tmp_path / "out")
+    assert review["verdict"] == "rejected" and review["verified_improvement"] is False
+    assert review["candidates"]  # the rejected candidate and its estimate stay visible
+    assert any("verdict is rejected" in r for r in review["not_verified_because"])
+
+
+def test_tampered_records_are_never_verified(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    run_session(config, tmp_path / "out")
+    assert review_session(tmp_path / "out")["verified_improvement"] is True
+    journal = tmp_path / "out/journal.jsonl"
+    lines = journal.read_text(encoding="utf-8").splitlines()
+    journal.write_text("\n".join(lines[:-1] + [lines[-1].replace('"index"', '"Index"')]) + "\n",
+                       encoding="utf-8")  # fmt: skip
+    review = review_session(tmp_path / "out")
+    assert review["verified_improvement"] is False and not review["integrity"]["intact"]
+    assert session_status(tmp_path / "out")["integrity"]["intact"] is False
+
+
+# MCP boundaries ---------------------------------------------------------------------------
+
+
+def call(server, name, arguments, identity=1):
+    server.initialized = True
+    message = {"jsonrpc": "2.0", "id": identity, "method": "tools/call",
+               "params": {"name": name, "arguments": arguments}}  # fmt: skip
+    return server.handle(message)
+
+
+def text(response):
+    return response["result"]["content"][0]["text"]
+
+
+def test_mcp_session_tools_stay_inside_the_root(tmp_path):
+    config = build(tmp_path)
+    inner = tmp_path / "workspace"
+    inner.mkdir()
+    data = json.loads(config.read_text(encoding="utf-8"))
+    (inner / "session.config.json").write_text(
+        json.dumps({**data, "repo": "../repo", "workload": "../tasks.json"}), encoding="utf-8"
+    )
+    server = Server(inner)
+    escaped = call(server, "session_plan", {"config": "session.config.json", "out": "out"})
+    assert "outside the workspace root" in text(escaped)
+    absolute = call(server, "session_status", {"directory": str(tmp_path)})
+    assert "relative" in text(absolute)
+
+
+def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    server = Server(tmp_path, allow_execution=True, timeout_s=600)
+    plan = call(server, "session_plan", {"config": config.name, "out": "out"})
+    approval = plan["result"]["structuredContent"]["result"]["plan_id"]
+    outcome = {}
+
+    def run():
+        outcome["response"] = call(server, "session_run",
+                                   {"config": config.name, "out": "out", "approve": approval}, 7)  # fmt: skip
+
+    worker = threading.Thread(target=run)
+    worker.start()
+    deadline = time.monotonic() + 60
+    while not (tmp_path / "out/journal.jsonl").exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    server.handle({"jsonrpc": "2.0", "method": "notifications/cancelled",
+                   "params": {"requestId": 7}})  # fmt: skip
+    worker.join(120)
+    assert not worker.is_alive() and outcome["response"] is None
+    deadline = time.monotonic() + 60
+    while session_status(tmp_path / "out")["state"] == "frozen" and time.monotonic() < deadline:
+        if session_status(tmp_path / "out")["interrupted"]:
+            break
+        time.sleep(0.1)
+    assert session_status(tmp_path / "out")["finished"] is False
+
+
+def test_a_baseline_cancelled_midway_is_interrupted_and_resumable(tmp_path):
+    config = build(tmp_path, runner=["{python}", "-c", "import time; time.sleep(60)"])
+    cancel = threading.Event()
+    threading.Timer(1.0, cancel.set).start()
+    started = time.monotonic()
+    result = run_session(config, tmp_path / "out", cancel=cancel)
+    assert result["status"] == "interrupted" and time.monotonic() - started < 30
+    status = session_status(tmp_path / "out")
+    assert status["state"] == "frozen" and status["interrupted"] == "cancelled"
+    assert review_session(tmp_path / "out")["verified_improvement"] is False

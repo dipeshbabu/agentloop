@@ -393,6 +393,9 @@ jobs:
           .package-smoke/bin/python -I scripts/smoke_installed_wheel.py \
             --expected-version "$(uv version --short)"
 
+      - name: Run a session through the installed CLI and stdio MCP
+        run: .package-smoke/bin/python -I scripts/smoke_session_workflow.py --agentloop .package-smoke/bin/agentloop
+
       # The lowest Typer and Rich our requirements allow, with the newest of
       # everything else (such as click), on the oldest supported Python. Old
       # Typer with new click once crashed at startup while every pin passed.

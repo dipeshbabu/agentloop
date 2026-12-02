@@ -38,7 +38,9 @@ def finished(tmp_path_factory):
     """A complete session run through the installed command."""
     root = tmp_path_factory.mktemp("session")
     config = build(root)
-    result = cli("session", "run", str(config), "--out", str(root / "out"))
+    plan = cli("session", "plan", str(config), "--out", str(root / "out"), "--json")
+    approval = json.loads(plan.stdout)["plan_id"]
+    result = cli("session", "run", str(config), "--out", str(root / "out"), "--approve", approval)
     assert result.returncode == 0, result.stderr
     return root, result
 

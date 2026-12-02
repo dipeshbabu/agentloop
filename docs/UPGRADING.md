@@ -50,6 +50,11 @@ Since `0.3.0` (unreleased):
   `check`, `rewrite` or `rephrase` role, a node is recorded as a model span
   instead of a tool span. See
   [capture from declarations](CONTENT_FINGERPRINTS.md#capture-from-declarations).
+- **Session approval.** `agentloop session run` and `session resume` now
+  need `--approve PLAN_ID`, from `session plan` or `session status`. Sessions
+  were added after 0.3.0, so no released command changed. `run_session(...,
+  approval=...)` is optional in the Python API. Sessions frozen before this
+  change have no plan id and resume without one through the Python API only.
 - **`agentloop mcp`** refuses request ids that aren't strings or integers, and
   ids already in use. It refuses calls beyond `--max-inflight` (default 4) as
   busy. See [time limits and cancellation](MCP.md#time-limits-and-cancellation).
