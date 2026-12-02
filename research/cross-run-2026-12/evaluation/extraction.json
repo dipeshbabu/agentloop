@@ -1,0 +1,1051 @@
+{
+  "configs": {
+    "ablation:no_check": {
+      "check": false,
+      "model": "large",
+      "second_round": true
+    },
+    "ablation:no_second_round": {
+      "check": true,
+      "model": "large",
+      "second_round": false
+    },
+    "none": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    }
+  },
+  "runs": {
+    "ablation:no_check": {
+      "squad-5711619950c2381900b54aaf": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3691.96519999241,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 4307.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3761.585800006287,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 4503.6
+        }
+      ],
+      "squad-571cb010dd7acb1400e4c12c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2552.169300004607,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 3081.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2964.9153999926057,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 3657.0
+        }
+      ],
+      "squad-5726ba2c708984140094cf5b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3860.0409000064246,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 4642.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4490.035900002113,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 5464.3
+        }
+      ],
+      "squad-5727cb4b2ca10214002d9676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2178.496400010772,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 2871.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2607.475099997828,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 3428.0
+        }
+      ],
+      "squad-5729f24baf94a219006aa6df": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2316.0763000050792,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 2873.2
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2960.817200000747,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 3766.8
+        }
+      ],
+      "squad-572a1dbb3f37b319004786f6": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3161.979299999075,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 3901.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3071.3429000024917,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 3793.2
+        }
+      ],
+      "squad-572ff932a23a5019007fcbd8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2469.699099994614,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 3114.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3522.742899993318,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 4243.5
+        }
+      ],
+      "squad-57339eb9d058e614000b5efa": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2211.9151000079,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 2847.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1987.6399999920977,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 2575.5
+        }
+      ],
+      "squad-5737aafd1c456719005744fc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2227.1981999947457,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 2780.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2603.358099993784,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 3440.1
+        }
+      ],
+      "squad-5a2eb95ca83784001a7d2429": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4800.3805999906035,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 5610.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4497.788099994068,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 5223.6
+        }
+      ],
+      "squad-5a38b5bca4b263001a8c18bc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2408.6895999935223,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 2974.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2901.24220000871,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 3613.3
+        }
+      ],
+      "squad-5a550f98134fea001a0e18a0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3833.762800000841,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 4455.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4259.2184000095585,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 5069.1
+        }
+      ],
+      "squad-5a6cdddf4eec6b001a80a65e": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2171.56819999218,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 2739.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2486.0446999955457,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 3183.4
+        }
+      ],
+      "squad-5ad0470477cf76001a686f82": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2905.94979999878,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 3424.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3922.092499997234,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 4676.9
+        }
+      ],
+      "squad-5ad2678ad7d075001a42922e": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5867.456400010269,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 7337.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5417.7324999909615,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 6124.0
+        }
+      ],
+      "squad-5ad278add7d075001a429574": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2281.607699987944,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r0--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 2871.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2557.3398000124143,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_check-r1--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 3256.0
+        }
+      ]
+    },
+    "ablation:no_second_round": {
+      "squad-5711619950c2381900b54aaf": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4930.669699999271,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 5496.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5118.796099995961,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 5808.4
+        }
+      ],
+      "squad-571cb010dd7acb1400e4c12c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2545.8119999966584,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 3072.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2716.6951000108384,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 3446.0
+        }
+      ],
+      "squad-5726ba2c708984140094cf5b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5067.329199999222,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 5608.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5473.105699988082,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 6224.2
+        }
+      ],
+      "squad-5727cb4b2ca10214002d9676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2747.586500001489,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 3263.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2908.9589999930467,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 3686.6
+        }
+      ],
+      "squad-5729f24baf94a219006aa6df": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1955.7216999965021,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 2472.8
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2060.3167000081157,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 2721.1
+        }
+      ],
+      "squad-572a1dbb3f37b319004786f6": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2331.332800007658,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 3115.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2302.6424999989104,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 3147.8
+        }
+      ],
+      "squad-572ff932a23a5019007fcbd8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2801.873300006264,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 3308.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3002.9663000022992,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 3744.7
+        }
+      ],
+      "squad-57339eb9d058e614000b5efa": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2347.4509000079706,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 3049.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2432.9487000068184,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 3116.8
+        }
+      ],
+      "squad-5737aafd1c456719005744fc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3012.1794999868143,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 3651.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2943.7639999960084,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 3729.1
+        }
+      ],
+      "squad-5a2eb95ca83784001a7d2429": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4302.0558999996865,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 4818.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5435.40529999882,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 6877.7
+        }
+      ],
+      "squad-5a38b5bca4b263001a8c18bc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2871.62299999909,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 3369.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2843.3619999996154,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 3465.0
+        }
+      ],
+      "squad-5a550f98134fea001a0e18a0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5047.7305999957025,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 5786.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5659.295399993425,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 6449.4
+        }
+      ],
+      "squad-5a6cdddf4eec6b001a80a65e": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2448.0161999963457,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 2965.9
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2548.899599991273,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 3240.1
+        }
+      ],
+      "squad-5ad0470477cf76001a686f82": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3895.2553999988595,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 4440.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4587.498200009577,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 5343.5
+        }
+      ],
+      "squad-5ad2678ad7d075001a42922e": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6648.794299995643,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 7391.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5629.736300004879,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 6397.7
+        }
+      ],
+      "squad-5ad278add7d075001a429574": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2214.383500002441,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r0--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 2708.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4434.598799998639,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/ablation-no_second_round-r1--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 5232.1
+        }
+      ]
+    },
+    "none": {
+      "squad-5705edcd52bb8914006896cd": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4012.9998000047635,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5705edcd52bb8914006896cd.json",
+          "wall_ms": 4551.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3834.498000011081,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5705edcd52bb8914006896cd.json",
+          "wall_ms": 4525.2
+        }
+      ],
+      "squad-5711619950c2381900b54aaf": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 6069.544799989671,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 6728.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6296.95730000094,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5711619950c2381900b54aaf.json",
+          "wall_ms": 7027.4
+        }
+      ],
+      "squad-571cb010dd7acb1400e4c12c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3725.4715000017313,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 4248.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3919.6100999979535,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-571cb010dd7acb1400e4c12c.json",
+          "wall_ms": 4507.6
+        }
+      ],
+      "squad-5726ba2c708984140094cf5b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6485.0078000017675,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 7085.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7095.965499989688,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5726ba2c708984140094cf5b.json",
+          "wall_ms": 7876.1
+        }
+      ],
+      "squad-572745c6708984140094db9b": [
+        {
+          "quality": 0.3636363636363636,
+          "runtime_ms": 6789.97349999554,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-572745c6708984140094db9b.json",
+          "wall_ms": 7298.0
+        },
+        {
+          "quality": 0.3636363636363636,
+          "runtime_ms": 8271.420299992315,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-572745c6708984140094db9b.json",
+          "wall_ms": 8991.7
+        }
+      ],
+      "squad-5727cb4b2ca10214002d9676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4265.293799995561,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 5027.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3663.7916999898152,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5727cb4b2ca10214002d9676.json",
+          "wall_ms": 4290.2
+        }
+      ],
+      "squad-5729f24baf94a219006aa6df": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 4177.779999998165,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 4988.9
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 3789.687500000582,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5729f24baf94a219006aa6df.json",
+          "wall_ms": 4491.0
+        }
+      ],
+      "squad-572a1dbb3f37b319004786f6": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4721.35910000361,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 5605.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4208.24380000704,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-572a1dbb3f37b319004786f6.json",
+          "wall_ms": 4917.2
+        }
+      ],
+      "squad-572ff932a23a5019007fcbd8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3991.887600001064,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 4703.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3972.824299999047,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-572ff932a23a5019007fcbd8.json",
+          "wall_ms": 4658.0
+        }
+      ],
+      "squad-57300580b2c2fd1400568750": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3579.8577000095975,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-57300580b2c2fd1400568750.json",
+          "wall_ms": 4118.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4782.93789998861,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-57300580b2c2fd1400568750.json",
+          "wall_ms": 5905.4
+        }
+      ],
+      "squad-57339eb9d058e614000b5efa": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3141.02960001037,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 3830.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3156.739500002004,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-57339eb9d058e614000b5efa.json",
+          "wall_ms": 3754.5
+        }
+      ],
+      "squad-5737aafd1c456719005744fc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3779.66899999592,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 4617.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3686.4663000014843,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5737aafd1c456719005744fc.json",
+          "wall_ms": 4429.5
+        }
+      ],
+      "squad-5a1c8753b4fb5d0018714668": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3572.892600001069,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a1c8753b4fb5d0018714668.json",
+          "wall_ms": 4103.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4395.722100001876,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a1c8753b4fb5d0018714668.json",
+          "wall_ms": 5300.3
+        }
+      ],
+      "squad-5a25bb0bef59cd001a623cb3": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3969.8782000050414,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a25bb0bef59cd001a623cb3.json",
+          "wall_ms": 4495.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5709.140399994794,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a25bb0bef59cd001a623cb3.json",
+          "wall_ms": 6435.9
+        }
+      ],
+      "squad-5a2eb95ca83784001a7d2429": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7167.85979999986,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 7966.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6296.603100010543,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a2eb95ca83784001a7d2429.json",
+          "wall_ms": 7050.5
+        }
+      ],
+      "squad-5a38b5bca4b263001a8c18bc": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3992.3467000044184,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 4580.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4163.5930000047665,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a38b5bca4b263001a8c18bc.json",
+          "wall_ms": 4877.1
+        }
+      ],
+      "squad-5a550f98134fea001a0e18a0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 6098.50630001165,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 6699.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 8382.073899992974,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a550f98134fea001a0e18a0.json",
+          "wall_ms": 9297.1
+        }
+      ],
+      "squad-5a592c9d3e1742001a15cfd7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3811.5049000043655,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a592c9d3e1742001a15cfd7.json",
+          "wall_ms": 4375.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4934.978700010106,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a592c9d3e1742001a15cfd7.json",
+          "wall_ms": 6236.4
+        }
+      ],
+      "squad-5a668c1af038b7001ab0bfa7": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4456.245999987004,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a668c1af038b7001ab0bfa7.json",
+          "wall_ms": 5019.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4851.948900002753,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a668c1af038b7001ab0bfa7.json",
+          "wall_ms": 5565.8
+        }
+      ],
+      "squad-5a6cdddf4eec6b001a80a65e": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3434.1318999940995,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 4017.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3685.5217999982415,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a6cdddf4eec6b001a80a65e.json",
+          "wall_ms": 4470.1
+        }
+      ],
+      "squad-5a823e6f31013a001a335330": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7815.232300010393,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5a823e6f31013a001a335330.json",
+          "wall_ms": 8364.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8890.027999994345,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5a823e6f31013a001a335330.json",
+          "wall_ms": 9661.6
+        }
+      ],
+      "squad-5ad03aa977cf76001a686e8a": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4394.871099997545,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad03aa977cf76001a686e8a.json",
+          "wall_ms": 5288.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3947.509600009653,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad03aa977cf76001a686e8a.json",
+          "wall_ms": 4672.6
+        }
+      ],
+      "squad-5ad0470477cf76001a686f82": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4961.179500009166,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 5500.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5197.703200014075,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad0470477cf76001a686f82.json",
+          "wall_ms": 5857.2
+        }
+      ],
+      "squad-5ad243a7d7d075001a428a07": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4571.354500003508,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad243a7d7d075001a428a07.json",
+          "wall_ms": 5130.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5142.54039998923,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad243a7d7d075001a428a07.json",
+          "wall_ms": 5848.3
+        }
+      ],
+      "squad-5ad2467ad7d075001a428af6": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3953.79069999035,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad2467ad7d075001a428af6.json",
+          "wall_ms": 4484.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4284.238499996718,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad2467ad7d075001a428af6.json",
+          "wall_ms": 5158.4
+        }
+      ],
+      "squad-5ad25d39d7d075001a428ed9": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3427.030399994692,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad25d39d7d075001a428ed9.json",
+          "wall_ms": 3975.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3755.3328000067268,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad25d39d7d075001a428ed9.json",
+          "wall_ms": 4514.5
+        }
+      ],
+      "squad-5ad2678ad7d075001a42922e": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5624.834399990505,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 6143.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7201.3306000008015,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad2678ad7d075001a42922e.json",
+          "wall_ms": 8002.5
+        }
+      ],
+      "squad-5ad27473d7d075001a4294ea": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3773.1746999925235,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad27473d7d075001a4294ea.json",
+          "wall_ms": 4331.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3818.8117999961833,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad27473d7d075001a4294ea.json",
+          "wall_ms": 4488.5
+        }
+      ],
+      "squad-5ad278add7d075001a429574": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3548.222600002191,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 4128.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3858.3637999981875,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad278add7d075001a429574.json",
+          "wall_ms": 4605.8
+        }
+      ],
+      "squad-5ad4abe25b96ef001a109d65": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4505.976499989629,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad4abe25b96ef001a109d65.json",
+          "wall_ms": 5142.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 4887.38969998667,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad4abe25b96ef001a109d65.json",
+          "wall_ms": 5618.1
+        }
+      ],
+      "squad-5ad4e90e5b96ef001a10a60a": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3603.486599997268,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad4e90e5b96ef001a10a60a.json",
+          "wall_ms": 4170.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4108.990799999447,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad4e90e5b96ef001a10a60a.json",
+          "wall_ms": 4896.3
+        }
+      ],
+      "squad-5ad50f1c5b96ef001a10ab30": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6772.082199997385,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r0--squad-5ad50f1c5b96ef001a10ab30.json",
+          "wall_ms": 7315.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7486.244900006568,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/none-r1--squad-5ad50f1c5b96ef001a10ab30.json",
+          "wall_ms": 8194.8
+        }
+      ]
+    }
+  }
+}

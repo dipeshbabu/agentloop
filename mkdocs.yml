@@ -143,6 +143,7 @@ nav:
       - Optimization search: OPTIMIZATION_SEARCH.md
       - Optimization sessions: OPTIMIZATION_SESSION.md
       - Conditioned calibration: CONDITIONED_CALIBRATION.md
+      - Cross-run evidence: CROSS_RUN_EVIDENCE.md
       - Coding agents (MCP): MCP.md
       - System telemetry: SYSTEM_TELEMETRY.md
       - Workflow tracing: WORKFLOW_TRACING.md
