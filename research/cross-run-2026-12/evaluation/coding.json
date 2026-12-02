@@ -1,0 +1,788 @@
+{
+  "configs": {
+    "ablation:no_check": {
+      "check": false,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "none": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    }
+  },
+  "runs": {
+    "ablation:no_check": {
+      "HumanEval/112": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7441.132100007962,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_112.json",
+          "wall_ms": 7955.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7527.446300009615,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_112.json",
+          "wall_ms": 8051.2
+        }
+      ],
+      "HumanEval/116": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 98179.25860000832,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_116.json",
+          "wall_ms": 98837.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 92502.60530000378,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_116.json",
+          "wall_ms": 93059.5
+        }
+      ],
+      "HumanEval/12": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12408.889399986947,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_12.json",
+          "wall_ms": 12987.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 12856.323500003782,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_12.json",
+          "wall_ms": 13494.6
+        }
+      ],
+      "HumanEval/126": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 33834.40999999584,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_126.json",
+          "wall_ms": 34469.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 32604.234899990843,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_126.json",
+          "wall_ms": 33304.4
+        }
+      ],
+      "HumanEval/139": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12236.697599990293,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_139.json",
+          "wall_ms": 12783.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 15756.993899994995,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_139.json",
+          "wall_ms": 16383.2
+        }
+      ],
+      "HumanEval/151": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 17656.7769000103,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_151.json",
+          "wall_ms": 18295.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 17135.977300000377,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_151.json",
+          "wall_ms": 17822.5
+        }
+      ],
+      "HumanEval/160": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 24288.39460000745,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_160.json",
+          "wall_ms": 24841.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 25359.20900000201,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_160.json",
+          "wall_ms": 26463.0
+        }
+      ],
+      "HumanEval/163": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 25282.34099999827,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_163.json",
+          "wall_ms": 26049.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 22184.99109998811,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_163.json",
+          "wall_ms": 22763.6
+        }
+      ],
+      "HumanEval/38": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 16470.679699996253,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_38.json",
+          "wall_ms": 17071.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 15786.475400003837,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_38.json",
+          "wall_ms": 16364.9
+        }
+      ],
+      "HumanEval/4": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14341.233400002238,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_4.json",
+          "wall_ms": 14879.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 15546.62749999261,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_4.json",
+          "wall_ms": 16160.3
+        }
+      ],
+      "HumanEval/45": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4807.501500006765,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_45.json",
+          "wall_ms": 5408.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4868.790399996215,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_45.json",
+          "wall_ms": 5452.4
+        }
+      ],
+      "HumanEval/6": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 20557.115399991744,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_6.json",
+          "wall_ms": 21351.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14767.813300000853,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_6.json",
+          "wall_ms": 15307.3
+        }
+      ],
+      "HumanEval/73": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 17095.829400001094,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_73.json",
+          "wall_ms": 17678.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 18269.95450000686,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_73.json",
+          "wall_ms": 18859.5
+        }
+      ],
+      "HumanEval/80": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 16495.452799994382,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_80.json",
+          "wall_ms": 17052.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 16980.16850001295,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_80.json",
+          "wall_ms": 17535.5
+        }
+      ],
+      "HumanEval/87": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 29043.759199994383,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_87.json",
+          "wall_ms": 29643.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 29278.252000003704,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_87.json",
+          "wall_ms": 29845.3
+        }
+      ],
+      "HumanEval/96": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 23587.8698000015,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r0--HumanEval_96.json",
+          "wall_ms": 24152.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 24833.613300012075,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/ablation-no_check-r1--HumanEval_96.json",
+          "wall_ms": 25380.2
+        }
+      ]
+    },
+    "none": {
+      "HumanEval/107": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 22388.09950000723,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_107.json",
+          "wall_ms": 23151.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 20155.02779999224,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_107.json",
+          "wall_ms": 20678.2
+        }
+      ],
+      "HumanEval/108": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 84377.2270000045,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_108.json",
+          "wall_ms": 84969.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 85610.93650000112,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_108.json",
+          "wall_ms": 86152.7
+        }
+      ],
+      "HumanEval/109": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 72570.71400000132,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_109.json",
+          "wall_ms": 73109.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 85254.48580000375,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_109.json",
+          "wall_ms": 86322.0
+        }
+      ],
+      "HumanEval/112": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 18685.53480000992,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_112.json",
+          "wall_ms": 19249.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 20297.33880001004,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_112.json",
+          "wall_ms": 21036.2
+        }
+      ],
+      "HumanEval/114": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 28972.615100006806,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_114.json",
+          "wall_ms": 29552.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 28892.07410000381,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_114.json",
+          "wall_ms": 29455.6
+        }
+      ],
+      "HumanEval/116": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 143879.24730000668,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_116.json",
+          "wall_ms": 144791.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 134631.26470000134,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_116.json",
+          "wall_ms": 135373.4
+        }
+      ],
+      "HumanEval/117": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 45532.90289999859,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_117.json",
+          "wall_ms": 46124.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 45026.550100010354,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_117.json",
+          "wall_ms": 45582.7
+        }
+      ],
+      "HumanEval/12": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 26495.870900005684,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_12.json",
+          "wall_ms": 27163.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 25462.19900000142,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_12.json",
+          "wall_ms": 26058.7
+        }
+      ],
+      "HumanEval/125": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 53729.5327999891,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_125.json",
+          "wall_ms": 54283.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 47921.698899997864,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_125.json",
+          "wall_ms": 48511.0
+        }
+      ],
+      "HumanEval/126": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 113706.65710000321,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_126.json",
+          "wall_ms": 114608.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 63645.53130000422,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_126.json",
+          "wall_ms": 64285.4
+        }
+      ],
+      "HumanEval/139": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 27388.32729999558,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_139.json",
+          "wall_ms": 27981.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 23888.301700004376,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_139.json",
+          "wall_ms": 24409.2
+        }
+      ],
+      "HumanEval/144": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 42789.90950000298,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_144.json",
+          "wall_ms": 43433.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 53571.41740000225,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_144.json",
+          "wall_ms": 54280.2
+        }
+      ],
+      "HumanEval/146": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 23069.295300010708,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_146.json",
+          "wall_ms": 23646.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 21654.597300002933,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_146.json",
+          "wall_ms": 22206.9
+        }
+      ],
+      "HumanEval/151": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 38110.56549999921,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_151.json",
+          "wall_ms": 38686.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 33593.728000007104,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_151.json",
+          "wall_ms": 34116.1
+        }
+      ],
+      "HumanEval/160": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 55523.58940000704,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_160.json",
+          "wall_ms": 56283.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 58563.1485000049,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_160.json",
+          "wall_ms": 59199.0
+        }
+      ],
+      "HumanEval/163": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 53191.40239999979,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_163.json",
+          "wall_ms": 53972.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 44660.7609000057,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_163.json",
+          "wall_ms": 45190.3
+        }
+      ],
+      "HumanEval/2": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14780.310600006487,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_2.json",
+          "wall_ms": 15400.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13763.515600003302,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_2.json",
+          "wall_ms": 14325.8
+        }
+      ],
+      "HumanEval/27": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13697.083800012479,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_27.json",
+          "wall_ms": 14229.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13660.509900000761,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_27.json",
+          "wall_ms": 14199.7
+        }
+      ],
+      "HumanEval/38": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 50033.77520000504,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_38.json",
+          "wall_ms": 50916.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 46845.10099999898,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_38.json",
+          "wall_ms": 47449.9
+        }
+      ],
+      "HumanEval/4": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 31231.164600001648,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_4.json",
+          "wall_ms": 31797.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 31119.95300000126,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_4.json",
+          "wall_ms": 31696.9
+        }
+      ],
+      "HumanEval/42": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 25114.187300001504,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_42.json",
+          "wall_ms": 25865.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 19346.784300010768,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_42.json",
+          "wall_ms": 19891.2
+        }
+      ],
+      "HumanEval/45": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 9662.182999993092,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_45.json",
+          "wall_ms": 10429.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11029.452799994033,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_45.json",
+          "wall_ms": 11590.2
+        }
+      ],
+      "HumanEval/5": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 22044.13989999739,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_5.json",
+          "wall_ms": 22678.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 20941.73310000042,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_5.json",
+          "wall_ms": 21560.0
+        }
+      ],
+      "HumanEval/50": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 15101.451700000325,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_50.json",
+          "wall_ms": 15736.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 16122.070299999905,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_50.json",
+          "wall_ms": 16687.8
+        }
+      ],
+      "HumanEval/6": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 31252.235600011772,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_6.json",
+          "wall_ms": 32034.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 35773.21869999287,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_6.json",
+          "wall_ms": 36511.1
+        }
+      ],
+      "HumanEval/7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 19995.295100001385,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_7.json",
+          "wall_ms": 20693.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 19633.520099989255,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_7.json",
+          "wall_ms": 20274.8
+        }
+      ],
+      "HumanEval/73": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 38698.12119999551,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_73.json",
+          "wall_ms": 39342.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 53307.92579999252,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_73.json",
+          "wall_ms": 53940.7
+        }
+      ],
+      "HumanEval/80": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 35119.27989999822,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_80.json",
+          "wall_ms": 35706.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 35967.537699994864,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_80.json",
+          "wall_ms": 36585.1
+        }
+      ],
+      "HumanEval/85": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 15222.601500005112,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_85.json",
+          "wall_ms": 15932.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13658.51819999807,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_85.json",
+          "wall_ms": 14206.2
+        }
+      ],
+      "HumanEval/87": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 66600.35690000223,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_87.json",
+          "wall_ms": 67284.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 77772.57860000827,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_87.json",
+          "wall_ms": 78355.5
+        }
+      ],
+      "HumanEval/91": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 37246.61780000315,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_91.json",
+          "wall_ms": 38097.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 34147.19090001017,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_91.json",
+          "wall_ms": 34790.9
+        }
+      ],
+      "HumanEval/96": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 52358.43930000556,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r0--HumanEval_96.json",
+          "wall_ms": 52904.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 52882.52490000741,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/none-r1--HumanEval_96.json",
+          "wall_ms": 53424.3
+        }
+      ]
+    }
+  }
+}

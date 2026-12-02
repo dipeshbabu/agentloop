@@ -1,0 +1,289 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 40,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5728659f4b864d190016498e"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5acf9f9877cf76001a6855ba"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5726431d271a42140099d7f8"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572fc5a1947a6a140053cc8a"
+    }
+  ],
+  "bindings": [
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_repeated_result_6b1dfe7afed4",
+        "al_repeated_result_6857e0604e31",
+        "al_repeated_result_ed11ec81b3aa"
+      ],
+      "pass": "stage.skip_redundant_retrieval",
+      "receipt_sha256": "42ca3c6b2dab04a676ab15929b7728c87520e716bb5f67469517b378b193f0cd",
+      "request": {
+        "allow_skip": true,
+        "also_skips": [
+          "rephrase"
+        ],
+        "compliance": false,
+        "effect": "read",
+        "finding": {
+          "affected_spans": [
+            "evt_b0d220b118a44a70",
+            "evt_2cabb95d10c54f06"
+          ],
+          "finding_id": "al_repeated_result_6b1dfe7afed4",
+          "observations": {
+            "basis": "content_fingerprint",
+            "later_calls_with_new_input": 1,
+            "producer_spans": [
+              "evt_b0d220b118a44a70"
+            ],
+            "redundant_spans": [
+              "evt_2cabb95d10c54f06"
+            ],
+            "span_name": "retrieve",
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "repeated_result"
+        },
+        "freshness": "static",
+        "required": false,
+        "role": "retriever",
+        "rounds": "later",
+        "span_name": "retrieve",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/second_round",
+          "to": false
+        }
+      },
+      "rule_id": "repeated_result",
+      "status": "proposed",
+      "tasks": [
+        "squad-5728659f4b864d190016498e",
+        "squad-5acf9f9877cf76001a6855ba",
+        "squad-5726431d271a42140099d7f8"
+      ],
+      "title": "Remove the extra `retrieve` call that found nothing new"
+    },
+    {
+      "candidate": "c2",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_unchanged_output_62f3cc940860",
+        "al_unchanged_output_90df16dd8cad",
+        "al_unchanged_output_274f880e3075",
+        "al_unchanged_output_23d1e6858131"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "receipt_sha256": "4152673aa422dbf34af3dee206d202b726dea455af514a296a30f3c8d90dfa0d",
+      "request": {
+        "allow_skip": true,
+        "compliance": false,
+        "effect": "none",
+        "finding": {
+          "affected_spans": [
+            "evt_ae34f773df104dde"
+          ],
+          "finding_id": "al_unchanged_output_62f3cc940860",
+          "observations": {
+            "basis": "content_fingerprint",
+            "changed_spans": [],
+            "fingerprinted_calls": 1,
+            "span_name": "check_answer",
+            "unchanged_calls": 1,
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "unchanged_output"
+        },
+        "required": false,
+        "role": "verifier",
+        "span_name": "check_answer",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/check",
+          "to": false
+        },
+        "when_skipped": "pass_input_through"
+      },
+      "rule_id": "unchanged_output",
+      "status": "proposed",
+      "tasks": [
+        "squad-5728659f4b864d190016498e",
+        "squad-5acf9f9877cf76001a6855ba",
+        "squad-5726431d271a42140099d7f8",
+        "squad-572fc5a1947a6a140053cc8a"
+      ],
+      "title": "Gate or remove `check_answer`: it returned its input unchanged"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 40
+    },
+    "cost": null,
+    "stop_reason": "attempt_budget_exhausted",
+    "time": {
+      "elapsed_s": 106.652828,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_2cabb95d10c54f06",
+          "evt_b0d220b118a44a70"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 2,
+        "declared_by_host": {
+          "allow_skip": true,
+          "also_skips": [
+            "rephrase"
+          ],
+          "compliance": false,
+          "effect": "read",
+          "freshness": "static",
+          "required": false,
+          "role": "retriever",
+          "rounds": "later",
+          "span_name": "retrieve"
+        },
+        "later_calls": 1,
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 1235.625,
+          "basis": "estimate",
+          "calls": 2,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "producers": [
+          "evt_b0d220b118a44a70"
+        ],
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/second_round",
+          "to": false
+        },
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_redundant_retrieval",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "42ca3c6b2dab04a676ab15929b7728c87520e716bb5f67469517b378b193f0cd",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    },
+    "c2": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_ae34f773df104dde"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 1,
+        "declared_by_host": {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_answer",
+          "when_skipped": "pass_input_through"
+        },
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 932.472,
+          "basis": "estimate",
+          "calls": 1,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/check",
+          "to": false
+        },
+        "unchanged_calls": 1,
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_unchanged_check",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "4152673aa422dbf34af3dee206d202b726dea455af514a296a30f3c8d90dfa0d",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "f3b3f4780c804b806790ff99c15eab504172db73bc4c4333f192f8824a8653bd",
+    "manifest_sha256": "138373398de69ec2f078bf221cdea47e0e3906f383590ba137bbd7115d9fef05",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "a0c62b7f2b0b341e3a621e82f05e8d1973057160d1811e69880eccafc1b7d860"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 4,
+    "held_out": 64,
+    "single": 8
+  },
+  "prediction_check": [],
+  "reason": "the search stopped early: attempt_budget_exhausted",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "acf779c894b71c9b6b8bac489b6e035ccdeb8a1c815205e5aa24f006228debaf",
+  "shadow_proposals": {},
+  "source_revision": "8e6f3f6cffc361066645c71898589e743a2a4024",
+  "verdict": "incomplete"
+}

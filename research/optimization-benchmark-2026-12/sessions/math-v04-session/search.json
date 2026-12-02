@@ -1,0 +1,290 @@
+{
+  "attempts": [
+    {
+      "case": "gsm8k-771",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 4.429702,
+      "index": 0,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 3941.9749999942724
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-938",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 3.756096,
+      "index": 1,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 3248.23219999962
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-1284",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 4.181617,
+      "index": 2,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 3679.8467000044184
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-949",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 2.967647,
+      "index": 3,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 2494.0389999974286
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-771",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 3.823572,
+      "index": 4,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 3180.6743999914033
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-938",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 3.022774,
+      "index": 5,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 2501.6346000047633
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-1284",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 3.13435,
+      "index": 6,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 2649.6757000131765
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-949",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 2.222688,
+      "index": 7,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 1741.5485999954399
+      },
+      "phase": "single",
+      "status": "ok"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 27.538828,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": [
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.5,
+        "runtime_ms": 3341.023225
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    },
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [
+        "c1"
+      ],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.5,
+        "runtime_ms": 2518.383325
+      },
+      "quality_ok": false,
+      "quality_regressions": [
+        {
+          "case": "gsm8k-938",
+          "quality_drop": 1.0
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "policy": "acceptance_contract",
+    "reason": "no intervention improved the primary objective without a quality regression",
+    "recommendation": null,
+    "status": "no_improvement"
+  },
+  "deployed": false,
+  "held_out": {
+    "acceptance": null,
+    "pairs": 0
+  },
+  "overhead": {
+    "attempts": 8,
+    "elapsed_s": 27.538795,
+    "evaluation_s": 27.538446,
+    "measured_cost_usd": null
+  },
+  "pareto": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "report_sha256": "99fcbc1036a69fd9906a55409c7da665d62c59eb7f98a5ce975c78e39b25fb19",
+  "schema": "agentloop.optimization_search/v2",
+  "selected": [],
+  "specification": {
+    "acceptance": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 442,
+      "tail_quantile": 0.9
+    },
+    "budget": {
+      "max_attempts": 40,
+      "max_cost_usd": null,
+      "max_elapsed_s": 7200
+    },
+    "held_out_cases": [
+      "gsm8k-890",
+      "gsm8k-868",
+      "gsm8k-1002",
+      "gsm8k-808",
+      "gsm8k-303",
+      "gsm8k-1202",
+      "gsm8k-513",
+      "gsm8k-689",
+      "gsm8k-855",
+      "gsm8k-177",
+      "gsm8k-498",
+      "gsm8k-695",
+      "gsm8k-495",
+      "gsm8k-377",
+      "gsm8k-926",
+      "gsm8k-802"
+    ],
+    "interventions": [
+      {
+        "conflicts_with": [],
+        "name": "c1"
+      }
+    ],
+    "max_combination_size": 3,
+    "objectives": [
+      {
+        "direction": "min",
+        "metric": "runtime_ms"
+      },
+      {
+        "direction": "min",
+        "metric": "cost_usd"
+      }
+    ],
+    "quality_floor": 0.0,
+    "seed": 442,
+    "tuning_cases": [
+      "gsm8k-771",
+      "gsm8k-938",
+      "gsm8k-1284",
+      "gsm8k-949"
+    ]
+  },
+  "stop_reason": null
+}

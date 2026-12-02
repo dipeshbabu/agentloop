@@ -1,5 +1,8 @@
 # Optimization benchmark (November 2026)
 
+The [December 2026 benchmark](OPTIMIZATION_BENCHMARK_2026_12.md) repeats this
+on fresh tasks with the v0.4 workflow.
+
 Does AgentLoop help a developer make an agent faster without making it worse?
 This benchmark tests that on three kinds of agent:
 - whose answers are checked by public datasets, not by AgentLoop;

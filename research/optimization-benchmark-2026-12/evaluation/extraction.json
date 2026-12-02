@@ -1,0 +1,1532 @@
+{
+  "configs": {
+    "ablation:no_check": {
+      "check": false,
+      "model": "large",
+      "second_round": true
+    },
+    "ablation:no_second_round": {
+      "check": true,
+      "model": "large",
+      "second_round": false
+    },
+    "heuristic": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    },
+    "manual": {
+      "check": true,
+      "model": "small",
+      "second_round": true
+    },
+    "none": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    },
+    "v04": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    }
+  },
+  "harmful_control": {
+    "exit_code": 0,
+    "plan_id": "3575ee70d716f8ab215bf741d2801c32aef7d36b16fb213888a34ab891ab59fe",
+    "report": {
+      "acceptance": null,
+      "attempts": 0,
+      "bindings": [
+        {
+          "finding_ids": [
+            "al_unchanged_output_5d0431cc3bbe",
+            "al_unchanged_output_504634f25f05",
+            "al_unchanged_output_876402fe8f5d",
+            "al_unchanged_output_6adca7f9f407"
+          ],
+          "pass": "stage.skip_unchanged_check",
+          "reasons": [
+            "the config has no settings for stage.skip_unchanged_check"
+          ],
+          "rule_id": "unchanged_output",
+          "status": "abstained",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8",
+            "squad-572fc5a1947a6a140053cc8a"
+          ],
+          "title": "Gate or remove `check_answer`: it returned its input unchanged"
+        },
+        {
+          "finding_ids": [
+            "al_repeated_result_2125796f3c94",
+            "al_repeated_result_be260030fb3c",
+            "al_repeated_result_dea8913e369a"
+          ],
+          "pass": "stage.skip_redundant_retrieval",
+          "reasons": [
+            "the config has no settings for stage.skip_redundant_retrieval"
+          ],
+          "rule_id": "repeated_result",
+          "status": "abstained",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8"
+          ],
+          "title": "Remove the extra `retrieve` call that found nothing new"
+        }
+      ],
+      "budget": null,
+      "candidates": {},
+      "prediction_check": [],
+      "reason": "no finding produced an eligible candidate",
+      "recommendation": [],
+      "shadow_proposals": {},
+      "verdict": "no_candidates"
+    },
+    "review": {
+      "applied": false,
+      "bindings": [
+        {
+          "candidate": null,
+          "pass": "stage.skip_unchanged_check",
+          "reasons": [
+            "the config has no settings for stage.skip_unchanged_check"
+          ],
+          "rule_id": "unchanged_output",
+          "status": "abstained",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8",
+            "squad-572fc5a1947a6a140053cc8a"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "stage.skip_redundant_retrieval",
+          "reasons": [
+            "the config has no settings for stage.skip_redundant_retrieval"
+          ],
+          "rule_id": "repeated_result",
+          "status": "abstained",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8"
+          ]
+        }
+      ],
+      "candidates": {},
+      "directory": "D:\\agentloop\\runs\\benchmark-442\\sessions\\extraction-harmful-session",
+      "how_to_apply": [],
+      "integrity": {
+        "intact": true
+      },
+      "measured": {
+        "acceptance": null,
+        "held_out_pairs": null,
+        "improvement_interval_pct": null
+      },
+      "not_verified_because": [
+        "the verdict is no_candidates: no finding produced an eligible candidate",
+        "no held-out evidence met the frozen acceptance contract"
+      ],
+      "prediction_check": [],
+      "reason": "no finding produced an eligible candidate",
+      "recommendation": [],
+      "schema": "agentloop.session_review/v1",
+      "shadow_proposals": [],
+      "verdict": "no_candidates",
+      "verified_improvement": false
+    },
+    "stderr": "",
+    "wall_s": 16.4
+  },
+  "held_out_runs": {
+    "{\"check\": false, \"model\": \"large\", \"second_round\": true}": {
+      "squad-570d4030fed7b91900d45da0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 1460.747100005392,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 1970.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 1492.6942000020063,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 1958.3
+        }
+      ],
+      "squad-5710e9f8a58dae1900cd6b31": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1186.6539999900851,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 1651.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1100.7659999886528,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 1568.1
+        }
+      ],
+      "squad-571c3e8cdd7acb1400e4c0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1530.197700005374,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2080.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1475.6763000041246,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2084.3
+        }
+      ],
+      "squad-571ccfbadd7acb1400e4c166": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1650.486300000921,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 2498.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1393.0710999993607,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 1846.2
+        }
+      ],
+      "squad-57264d58f1498d1400e8db7b": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1700.308400002541,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 2283.0
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1663.0807000037748,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 2189.9
+        }
+      ],
+      "squad-5726bc1add62a815002e8ea7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1653.0459000059636,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 2286.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1696.3324999960605,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 2158.5
+        }
+      ],
+      "squad-57284618ff5b5019007da0a8": [
+        {
+          "quality": 0.13793103448275862,
+          "runtime_ms": 2711.912599988864,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3187.8
+        },
+        {
+          "quality": 0.13793103448275862,
+          "runtime_ms": 2718.3007999992697,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3161.4
+        }
+      ],
+      "squad-57335ddbd058e614000b5933": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1590.9448999882443,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2149.8
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1390.3451000078348,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 1843.2
+        }
+      ],
+      "squad-5a2ebb5fa83784001a7d2449": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1153.7200000020675,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 1775.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1154.5825999928638,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 1594.3
+        }
+      ],
+      "squad-5acfa71b77cf76001a68572c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1463.509699999122,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 1925.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1470.8054000075208,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2038.4
+        }
+      ],
+      "squad-5acfa93777cf76001a685782": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2439.163600007305,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 3330.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2405.297299992526,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 2867.1
+        }
+      ],
+      "squad-5ad03a6b77cf76001a686e7d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1399.3759000004502,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 1874.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1444.9795000109589,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 1892.1
+        }
+      ],
+      "squad-5ad26964d7d075001a4292cd": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 1764.9543000006815,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 2381.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 1731.1728000058793,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 2191.6
+        }
+      ],
+      "squad-5ad3b2e8604f3c001a3fed27": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2129.422300000442,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 2720.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2077.6270999922417,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 2583.8
+        }
+      ],
+      "squad-5ad40796604f3c001a3ffeab": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1524.8002000007546,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2009.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1491.7153999995207,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 1946.9
+        }
+      ],
+      "squad-5ad40af0604f3c001a3fffe1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1118.752599999425,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r0--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 1732.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1173.0540999997174,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-534b4d88-r1--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 1814.5
+        }
+      ]
+    },
+    "{\"check\": true, \"model\": \"large\", \"second_round\": false}": {
+      "squad-570d4030fed7b91900d45da0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 1962.6158000028227,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 2572.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2040.182900003856,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 2606.1
+        }
+      ],
+      "squad-5710e9f8a58dae1900cd6b31": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1702.8193000005558,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 2198.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1669.2399000021396,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 2125.7
+        }
+      ],
+      "squad-571c3e8cdd7acb1400e4c0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1924.6578000020236,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2395.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1936.803400007193,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2383.7
+        }
+      ],
+      "squad-571ccfbadd7acb1400e4c166": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2127.3983999999473,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 2795.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2077.4132999940775,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 2538.8
+        }
+      ],
+      "squad-57264d58f1498d1400e8db7b": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2656.619799992768,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 3206.2
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2621.473600011086,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 3077.7
+        }
+      ],
+      "squad-5726bc1add62a815002e8ea7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3965.9026000008453,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 4624.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3863.875899987761,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 4459.9
+        }
+      ],
+      "squad-57284618ff5b5019007da0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3399.9008999962825,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3859.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3370.496000003186,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3826.2
+        }
+      ],
+      "squad-57335ddbd058e614000b5933": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1622.4173000082374,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2065.3
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 1654.5018999895547,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2261.9
+        }
+      ],
+      "squad-5a2ebb5fa83784001a7d2449": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 1781.9514000002528,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 2317.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 1815.1379999908386,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 2377.7
+        }
+      ],
+      "squad-5acfa71b77cf76001a68572c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2204.6126000059303,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2671.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1995.4949999955716,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2467.2
+        }
+      ],
+      "squad-5acfa93777cf76001a685782": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3201.38759999827,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 4436.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2923.30629999924,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 3361.6
+        }
+      ],
+      "squad-5ad03a6b77cf76001a686e7d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2208.3426999888616,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 2696.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2148.908000002848,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 2597.4
+        }
+      ],
+      "squad-5ad26964d7d075001a4292cd": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3112.95669998799,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 4404.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2634.60849999683,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 3242.3
+        }
+      ],
+      "squad-5ad3b2e8604f3c001a3fed27": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2569.7571000055177,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 3027.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2557.554800005164,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 3119.8
+        }
+      ],
+      "squad-5ad40796604f3c001a3ffeab": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2048.4837999974843,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2637.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2068.730200000573,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2516.2
+        }
+      ],
+      "squad-5ad40af0604f3c001a3fffe1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 1751.3216999941505,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r0--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 2412.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 1682.512899991707,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-3f1669a8-r1--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 2142.1
+        }
+      ]
+    },
+    "{\"check\": true, \"model\": \"large\", \"second_round\": true}": {
+      "squad-570d4030fed7b91900d45da0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2411.6775000002235,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 3026.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2340.983400004916,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 2935.5
+        }
+      ],
+      "squad-5710e9f8a58dae1900cd6b31": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2030.3549999953248,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 2501.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2097.1475999976974,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 2550.5
+        }
+      ],
+      "squad-571c3e8cdd7acb1400e4c0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2326.9329000031576,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2796.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2359.940900001675,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 2811.7
+        }
+      ],
+      "squad-571ccfbadd7acb1400e4c166": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2573.6649000027683,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 3236.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2464.1318999929354,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 3012.6
+        }
+      ],
+      "squad-57264d58f1498d1400e8db7b": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 3108.560900000157,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 3711.3
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 3086.935100000119,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 3546.8
+        }
+      ],
+      "squad-5726bc1add62a815002e8ea7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4496.169599995483,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 5091.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4435.22070000472,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 4888.4
+        }
+      ],
+      "squad-57284618ff5b5019007da0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3755.3973000030965,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 4237.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3747.3372999957064,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 4197.9
+        }
+      ],
+      "squad-57335ddbd058e614000b5933": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2341.0777000099188,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2781.1
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 2276.9648999965284,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2717.5
+        }
+      ],
+      "squad-5a2ebb5fa83784001a7d2449": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2236.6739999997662,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 2860.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2191.5921999898273,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 2661.9
+        }
+      ],
+      "squad-5acfa71b77cf76001a68572c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2391.4832000009483,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2937.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2412.1007999929134,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2857.7
+        }
+      ],
+      "squad-5acfa93777cf76001a685782": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3386.802199995145,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 4086.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3306.2151999911293,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 3821.3
+        }
+      ],
+      "squad-5ad03a6b77cf76001a686e7d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2602.11540000455,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 3244.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2566.930200002389,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 3027.6
+        }
+      ],
+      "squad-5ad26964d7d075001a4292cd": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3209.7839000052772,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 3945.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 3080.8999999862863,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 3519.8
+        }
+      ],
+      "squad-5ad3b2e8604f3c001a3fed27": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2998.648200009484,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 3483.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2982.3733999946853,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 3423.2
+        }
+      ],
+      "squad-5ad40796604f3c001a3ffeab": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2395.5176000017673,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2955.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2443.6033999954816,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 3015.3
+        }
+      ],
+      "squad-5ad40af0604f3c001a3fffe1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2072.7934000024106,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r0--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 2733.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2043.665700010024,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-df52d687-r1--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 2486.5
+        }
+      ]
+    },
+    "{\"check\": true, \"model\": \"small\", \"second_round\": true}": {
+      "squad-570d4030fed7b91900d45da0": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2494.415499997558,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 3014.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2283.4387000038987,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-570d4030fed7b91900d45da0.json",
+          "wall_ms": 2744.2
+        }
+      ],
+      "squad-5710e9f8a58dae1900cd6b31": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2529.9060999968788,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 3044.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2461.843700002646,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5710e9f8a58dae1900cd6b31.json",
+          "wall_ms": 2936.6
+        }
+      ],
+      "squad-571c3e8cdd7acb1400e4c0a8": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 3986.7776000028243,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 4455.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2803.697800001828,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-571c3e8cdd7acb1400e4c0a8.json",
+          "wall_ms": 3281.7
+        }
+      ],
+      "squad-571ccfbadd7acb1400e4c166": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3073.827900007018,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 3718.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2504.3066999933217,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-571ccfbadd7acb1400e4c166.json",
+          "wall_ms": 2949.3
+        }
+      ],
+      "squad-57264d58f1498d1400e8db7b": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2574.9161999992793,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 3084.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2312.0323000039207,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-57264d58f1498d1400e8db7b.json",
+          "wall_ms": 2760.6
+        }
+      ],
+      "squad-5726bc1add62a815002e8ea7": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5581.097899994347,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 6471.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4017.0885999978054,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5726bc1add62a815002e8ea7.json",
+          "wall_ms": 4480.6
+        }
+      ],
+      "squad-57284618ff5b5019007da0a8": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2735.9168999973917,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3228.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2583.5445999982767,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-57284618ff5b5019007da0a8.json",
+          "wall_ms": 3045.7
+        }
+      ],
+      "squad-57335ddbd058e614000b5933": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 2277.0146999973804,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2841.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 2186.026399998809,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-57335ddbd058e614000b5933.json",
+          "wall_ms": 2670.8
+        }
+      ],
+      "squad-5a2ebb5fa83784001a7d2449": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2709.821099997498,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 3274.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2452.2300000098767,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5a2ebb5fa83784001a7d2449.json",
+          "wall_ms": 2908.2
+        }
+      ],
+      "squad-5acfa71b77cf76001a68572c": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2360.6907000066712,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 2810.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2490.022300000419,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5acfa71b77cf76001a68572c.json",
+          "wall_ms": 3073.0
+        }
+      ],
+      "squad-5acfa93777cf76001a685782": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2516.4316999871517,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 3053.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2178.3968999952776,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5acfa93777cf76001a685782.json",
+          "wall_ms": 2620.7
+        }
+      ],
+      "squad-5ad03a6b77cf76001a686e7d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2720.0883999903454,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 3237.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2430.405699997209,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5ad03a6b77cf76001a686e7d.json",
+          "wall_ms": 2879.6
+        }
+      ],
+      "squad-5ad26964d7d075001a4292cd": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2681.9824000122026,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 3453.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2242.0013999944786,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5ad26964d7d075001a4292cd.json",
+          "wall_ms": 2694.5
+        }
+      ],
+      "squad-5ad3b2e8604f3c001a3fed27": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2456.8264999979874,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 2947.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2212.167799996678,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5ad3b2e8604f3c001a3fed27.json",
+          "wall_ms": 2674.4
+        }
+      ],
+      "squad-5ad40796604f3c001a3ffeab": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2445.8988000114914,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2947.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2233.5591000010027,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5ad40796604f3c001a3ffeab.json",
+          "wall_ms": 2690.0
+        }
+      ],
+      "squad-5ad40af0604f3c001a3fffe1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2462.24500000244,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r0--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 3111.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2147.2745000064606,
+          "status": "ok",
+          "trace": "evaluation/traces/extraction/held-7deff059-r1--squad-5ad40af0604f3c001a3fffe1.json",
+          "wall_ms": 2606.0
+        }
+      ]
+    }
+  },
+  "heuristic": {
+    "change": {},
+    "top_finding": "unchanged_output"
+  },
+  "session": {
+    "exit_code": 0,
+    "plan_id": "39273e15e5dbda03ffd683ed1158aaf3274398fb1dda0da07e5d9397e9a2a00e",
+    "report": {
+      "acceptance": null,
+      "attempts": 40,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "effects_declared_by_host": [],
+          "finding_ids": [
+            "al_repeated_result_6b1dfe7afed4",
+            "al_repeated_result_6857e0604e31",
+            "al_repeated_result_ed11ec81b3aa"
+          ],
+          "pass": "stage.skip_redundant_retrieval",
+          "receipt_sha256": "42ca3c6b2dab04a676ab15929b7728c87520e716bb5f67469517b378b193f0cd",
+          "request": {
+            "allow_skip": true,
+            "also_skips": [
+              "rephrase"
+            ],
+            "compliance": false,
+            "effect": "read",
+            "finding": {
+              "affected_spans": [
+                "evt_b0d220b118a44a70",
+                "evt_2cabb95d10c54f06"
+              ],
+              "finding_id": "al_repeated_result_6b1dfe7afed4",
+              "observations": {
+                "basis": "content_fingerprint",
+                "later_calls_with_new_input": 1,
+                "producer_spans": [
+                  "evt_b0d220b118a44a70"
+                ],
+                "redundant_spans": [
+                  "evt_2cabb95d10c54f06"
+                ],
+                "span_name": "retrieve",
+                "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+              },
+              "rule_id": "repeated_result"
+            },
+            "freshness": "static",
+            "required": false,
+            "role": "retriever",
+            "rounds": "later",
+            "span_name": "retrieve",
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/extraction/second_round",
+              "to": false
+            }
+          },
+          "rule_id": "repeated_result",
+          "status": "proposed",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8"
+          ],
+          "title": "Remove the extra `retrieve` call that found nothing new"
+        },
+        {
+          "candidate": "c2",
+          "effects_declared_by_host": [],
+          "finding_ids": [
+            "al_unchanged_output_62f3cc940860",
+            "al_unchanged_output_90df16dd8cad",
+            "al_unchanged_output_274f880e3075",
+            "al_unchanged_output_23d1e6858131"
+          ],
+          "pass": "stage.skip_unchanged_check",
+          "receipt_sha256": "4152673aa422dbf34af3dee206d202b726dea455af514a296a30f3c8d90dfa0d",
+          "request": {
+            "allow_skip": true,
+            "compliance": false,
+            "effect": "none",
+            "finding": {
+              "affected_spans": [
+                "evt_ae34f773df104dde"
+              ],
+              "finding_id": "al_unchanged_output_62f3cc940860",
+              "observations": {
+                "basis": "content_fingerprint",
+                "changed_spans": [],
+                "fingerprinted_calls": 1,
+                "span_name": "check_answer",
+                "unchanged_calls": 1,
+                "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+              },
+              "rule_id": "unchanged_output"
+            },
+            "required": false,
+            "role": "verifier",
+            "span_name": "check_answer",
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/extraction/check",
+              "to": false
+            },
+            "when_skipped": "pass_input_through"
+          },
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8",
+            "squad-572fc5a1947a6a140053cc8a"
+          ],
+          "title": "Gate or remove `check_answer`: it returned its input unchanged"
+        }
+      ],
+      "budget": {
+        "attempts": {
+          "limit": 40,
+          "used": 40
+        },
+        "cost": null,
+        "stop_reason": "attempt_budget_exhausted",
+        "time": {
+          "elapsed_s": 106.652828,
+          "enforcement": "evaluator_deadline",
+          "hard_limit": true,
+          "late_attempts": 0,
+          "limit_s": 7200,
+          "overshoot_s": 0.0
+        }
+      },
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+          "evidence": {
+            "affected_spans": [
+              "evt_2cabb95d10c54f06",
+              "evt_b0d220b118a44a70"
+            ],
+            "basis": "content_fingerprint",
+            "calls": 2,
+            "declared_by_host": {
+              "allow_skip": true,
+              "also_skips": [
+                "rephrase"
+              ],
+              "compliance": false,
+              "effect": "read",
+              "freshness": "static",
+              "required": false,
+              "role": "retriever",
+              "rounds": "later",
+              "span_name": "retrieve"
+            },
+            "later_calls": 1,
+            "measured": null,
+            "predicted_savings": {
+              "baseline_duration_ms": 1235.625,
+              "basis": "estimate",
+              "calls": 2,
+              "note": "the duration these calls took in the baseline; the session measures the change"
+            },
+            "producers": [
+              "evt_b0d220b118a44a70"
+            ],
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/extraction/second_round",
+              "to": false
+            },
+            "validation_obligations": [
+              "independent task quality on held-out tasks does not drop with the switch changed",
+              "no call that failed or changed its input in the baseline is skipped",
+              "declared effects and required stages are unchanged",
+              "latency and cost are measured on paired runs, not taken from the estimate"
+            ]
+          },
+          "pass": {
+            "id": "stage.skip_redundant_retrieval",
+            "kind": "config",
+            "version": "1"
+          },
+          "receipt_sha256": "42ca3c6b2dab04a676ab15929b7728c87520e716bb5f67469517b378b193f0cd",
+          "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+        },
+        "c2": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "evidence": {
+            "affected_spans": [
+              "evt_ae34f773df104dde"
+            ],
+            "basis": "content_fingerprint",
+            "calls": 1,
+            "declared_by_host": {
+              "allow_skip": true,
+              "compliance": false,
+              "effect": "none",
+              "required": false,
+              "role": "verifier",
+              "span_name": "check_answer",
+              "when_skipped": "pass_input_through"
+            },
+            "measured": null,
+            "predicted_savings": {
+              "baseline_duration_ms": 932.472,
+              "basis": "estimate",
+              "calls": 1,
+              "note": "the duration these calls took in the baseline; the session measures the change"
+            },
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/extraction/check",
+              "to": false
+            },
+            "unchanged_calls": 1,
+            "validation_obligations": [
+              "independent task quality on held-out tasks does not drop with the switch changed",
+              "no call that failed or changed its input in the baseline is skipped",
+              "declared effects and required stages are unchanged",
+              "latency and cost are measured on paired runs, not taken from the estimate"
+            ]
+          },
+          "pass": {
+            "id": "stage.skip_unchanged_check",
+            "kind": "config",
+            "version": "1"
+          },
+          "receipt_sha256": "4152673aa422dbf34af3dee206d202b726dea455af514a296a30f3c8d90dfa0d",
+          "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+        }
+      },
+      "prediction_check": [],
+      "reason": "the search stopped early: attempt_budget_exhausted",
+      "recommendation": [],
+      "shadow_proposals": {},
+      "verdict": "incomplete"
+    },
+    "review": {
+      "applied": false,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "pass": "stage.skip_redundant_retrieval",
+          "rule_id": "repeated_result",
+          "status": "proposed",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8"
+          ]
+        },
+        {
+          "candidate": "c2",
+          "pass": "stage.skip_unchanged_check",
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "squad-5728659f4b864d190016498e",
+            "squad-5acf9f9877cf76001a6855ba",
+            "squad-5726431d271a42140099d7f8",
+            "squad-572fc5a1947a6a140053cc8a"
+          ]
+        }
+      ],
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+          "estimate": {
+            "baseline_duration_ms": 1235.625,
+            "basis": "estimate",
+            "calls": 2,
+            "note": "the duration these calls took in the baseline; the session measures the change"
+          },
+          "pass": "stage.skip_redundant_retrieval"
+        },
+        "c2": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "estimate": {
+            "baseline_duration_ms": 932.472,
+            "basis": "estimate",
+            "calls": 1,
+            "note": "the duration these calls took in the baseline; the session measures the change"
+          },
+          "pass": "stage.skip_unchanged_check"
+        }
+      },
+      "directory": "D:\\agentloop\\runs\\benchmark-442\\sessions\\extraction-v04-session",
+      "how_to_apply": [],
+      "integrity": {
+        "intact": true
+      },
+      "measured": {
+        "acceptance": null,
+        "held_out_pairs": null,
+        "improvement_interval_pct": null
+      },
+      "not_verified_because": [
+        "the verdict is incomplete: the search stopped early: attempt_budget_exhausted",
+        "no held-out evidence met the frozen acceptance contract"
+      ],
+      "prediction_check": [],
+      "reason": "the search stopped early: attempt_budget_exhausted",
+      "recommendation": [],
+      "schema": "agentloop.session_review/v1",
+      "shadow_proposals": [],
+      "verdict": "incomplete",
+      "verified_improvement": false
+    },
+    "stderr": "",
+    "wall_s": 123.2
+  },
+  "tuning_baseline": [
+    {
+      "quality": 1.0,
+      "runtime_ms": 2566.2780000129715,
+      "status": "ok",
+      "trace": "evaluation/traces/extraction/tuning-none-squad-5728659f4b864d190016498e--squad-5728659f4b864d190016498e.json",
+      "wall_ms": 3452.6
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 2079.087599995546,
+      "status": "ok",
+      "trace": "evaluation/traces/extraction/tuning-none-squad-5acf9f9877cf76001a6855ba--squad-5acf9f9877cf76001a6855ba.json",
+      "wall_ms": 2561.6
+    },
+    {
+      "quality": 0.6666666666666665,
+      "runtime_ms": 2343.422800011467,
+      "status": "ok",
+      "trace": "evaluation/traces/extraction/tuning-none-squad-5726431d271a42140099d7f8--squad-5726431d271a42140099d7f8.json",
+      "wall_ms": 2827.8
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 2270.1686000073096,
+      "status": "ok",
+      "trace": "evaluation/traces/extraction/tuning-none-squad-572fc5a1947a6a140053cc8a--squad-572fc5a1947a6a140053cc8a.json",
+      "wall_ms": 2893.4
+    }
+  ]
+}

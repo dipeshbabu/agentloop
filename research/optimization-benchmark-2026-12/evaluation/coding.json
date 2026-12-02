@@ -1,0 +1,1102 @@
+{
+  "configs": {
+    "ablation:no_check": {
+      "check": false,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "heuristic": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "manual": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "small"
+    },
+    "none": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "v04": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    }
+  },
+  "held_out_runs": {
+    "{\"check\": false, \"max_repairs\": 2, \"model\": \"large\"}": {
+      "HumanEval/1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7318.467699995381,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_1.json",
+          "wall_ms": 7881.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7282.244600006379,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_1.json",
+          "wall_ms": 7881.7
+        }
+      ],
+      "HumanEval/127": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 7268.305000005057,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_127.json",
+          "wall_ms": 8027.5
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6992.580099991756,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_127.json",
+          "wall_ms": 7505.6
+        }
+      ],
+      "HumanEval/130": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 13149.303400001372,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_130.json",
+          "wall_ms": 13860.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 12353.038000001106,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_130.json",
+          "wall_ms": 12977.0
+        }
+      ],
+      "HumanEval/133": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6255.849399996805,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_133.json",
+          "wall_ms": 6919.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6230.247899991809,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_133.json",
+          "wall_ms": 6863.8
+        }
+      ],
+      "HumanEval/154": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4539.901900003315,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_154.json",
+          "wall_ms": 5750.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4511.011399998097,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_154.json",
+          "wall_ms": 5145.4
+        }
+      ],
+      "HumanEval/155": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5042.384700005641,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_155.json",
+          "wall_ms": 5677.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4799.292700001388,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_155.json",
+          "wall_ms": 5260.3
+        }
+      ],
+      "HumanEval/159": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12526.83000000252,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_159.json",
+          "wall_ms": 14018.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11869.085900005302,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_159.json",
+          "wall_ms": 12691.5
+        }
+      ],
+      "HumanEval/17": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8180.9032000019215,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_17.json",
+          "wall_ms": 8947.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7959.166600005119,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_17.json",
+          "wall_ms": 8680.4
+        }
+      ],
+      "HumanEval/41": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5777.841300005093,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_41.json",
+          "wall_ms": 6670.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5495.077699990361,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_41.json",
+          "wall_ms": 6116.5
+        }
+      ],
+      "HumanEval/53": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 2664.2519000015454,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_53.json",
+          "wall_ms": 3353.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 2309.229599995888,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_53.json",
+          "wall_ms": 2966.1
+        }
+      ],
+      "HumanEval/55": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4131.376100005582,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_55.json",
+          "wall_ms": 4732.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3904.489399996237,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_55.json",
+          "wall_ms": 4382.4
+        }
+      ],
+      "HumanEval/59": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6336.85659999901,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_59.json",
+          "wall_ms": 6802.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6440.229100000579,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_59.json",
+          "wall_ms": 7074.4
+        }
+      ],
+      "HumanEval/64": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 9705.747700005304,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_64.json",
+          "wall_ms": 10399.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9872.434700009762,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_64.json",
+          "wall_ms": 10334.1
+        }
+      ],
+      "HumanEval/75": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 11923.978299993905,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_75.json",
+          "wall_ms": 12579.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 12036.46529999969,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_75.json",
+          "wall_ms": 27202.6
+        }
+      ],
+      "HumanEval/78": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 13550.797099989722,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_78.json",
+          "wall_ms": 14312.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 13787.59400000854,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_78.json",
+          "wall_ms": 15030.9
+        }
+      ],
+      "HumanEval/90": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6801.993399989442,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r0--HumanEval_90.json",
+          "wall_ms": 7853.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6435.91529999685,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-981871e1-r1--HumanEval_90.json",
+          "wall_ms": 6952.6
+        }
+      ]
+    },
+    "{\"check\": true, \"max_repairs\": 2, \"model\": \"large\"}": {
+      "HumanEval/1": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14775.044100009836,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_1.json",
+          "wall_ms": 15357.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14547.937399998773,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_1.json",
+          "wall_ms": 15138.7
+        }
+      ],
+      "HumanEval/127": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 14714.817999993102,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_127.json",
+          "wall_ms": 15442.2
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 14233.259199987515,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_127.json",
+          "wall_ms": 14903.7
+        }
+      ],
+      "HumanEval/130": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 27798.640399996657,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_130.json",
+          "wall_ms": 28833.9
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 26330.719699995825,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_130.json",
+          "wall_ms": 26787.3
+        }
+      ],
+      "HumanEval/133": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12885.579800000414,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_133.json",
+          "wall_ms": 13561.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 12529.559499991592,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_133.json",
+          "wall_ms": 13058.6
+        }
+      ],
+      "HumanEval/154": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8782.633599999826,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_154.json",
+          "wall_ms": 9416.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8887.072500001523,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_154.json",
+          "wall_ms": 9523.9
+        }
+      ],
+      "HumanEval/155": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10026.210099997115,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_155.json",
+          "wall_ms": 10650.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9925.497000003816,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_155.json",
+          "wall_ms": 10389.2
+        }
+      ],
+      "HumanEval/159": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 25581.4939999982,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_159.json",
+          "wall_ms": 26269.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 25346.858200005954,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_159.json",
+          "wall_ms": 26205.7
+        }
+      ],
+      "HumanEval/17": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 16974.008699995466,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_17.json",
+          "wall_ms": 18060.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 16364.702600010787,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_17.json",
+          "wall_ms": 17048.7
+        }
+      ],
+      "HumanEval/41": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 11253.65930001135,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_41.json",
+          "wall_ms": 12044.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11010.1391000062,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_41.json",
+          "wall_ms": 11658.2
+        }
+      ],
+      "HumanEval/53": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5114.901799999643,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_53.json",
+          "wall_ms": 6127.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4485.449100000551,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_53.json",
+          "wall_ms": 4977.9
+        }
+      ],
+      "HumanEval/55": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8289.585999998963,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_55.json",
+          "wall_ms": 9030.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8248.067900000024,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_55.json",
+          "wall_ms": 8883.6
+        }
+      ],
+      "HumanEval/59": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13006.733000001987,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_59.json",
+          "wall_ms": 13958.5
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 12793.793299992103,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_59.json",
+          "wall_ms": 13482.8
+        }
+      ],
+      "HumanEval/64": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 19619.829999996,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_64.json",
+          "wall_ms": 20081.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 20052.431499992963,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_64.json",
+          "wall_ms": 20637.3
+        }
+      ],
+      "HumanEval/75": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 25396.57910000824,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_75.json",
+          "wall_ms": 26050.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 25095.88390000863,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_75.json",
+          "wall_ms": 25558.8
+        }
+      ],
+      "HumanEval/78": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 28433.899499999825,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_78.json",
+          "wall_ms": 29188.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 28127.524100011215,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_78.json",
+          "wall_ms": 29323.8
+        }
+      ],
+      "HumanEval/90": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13390.32479999878,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r0--HumanEval_90.json",
+          "wall_ms": 14085.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13099.170499990578,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-68f53c4b-r1--HumanEval_90.json",
+          "wall_ms": 13555.8
+        }
+      ]
+    },
+    "{\"check\": true, \"max_repairs\": 2, \"model\": \"small\"}": {
+      "HumanEval/1": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 36216.67090000119,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_1.json",
+          "wall_ms": 36872.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 32015.122600001632,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_1.json",
+          "wall_ms": 32499.5
+        }
+      ],
+      "HumanEval/127": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 17005.52289999905,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_127.json",
+          "wall_ms": 17811.9
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 14607.708499999717,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_127.json",
+          "wall_ms": 15455.2
+        }
+      ],
+      "HumanEval/130": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 21418.764599991846,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_130.json",
+          "wall_ms": 22157.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 16644.306400005007,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_130.json",
+          "wall_ms": 17286.2
+        }
+      ],
+      "HumanEval/133": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10132.549199988716,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_133.json",
+          "wall_ms": 10662.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11181.625600002008,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_133.json",
+          "wall_ms": 11861.3
+        }
+      ],
+      "HumanEval/154": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10722.145199993975,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_154.json",
+          "wall_ms": 11334.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10795.278599995072,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_154.json",
+          "wall_ms": 11276.1
+        }
+      ],
+      "HumanEval/155": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 16856.296900004963,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_155.json",
+          "wall_ms": 17521.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10697.793399987859,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_155.json",
+          "wall_ms": 11183.1
+        }
+      ],
+      "HumanEval/159": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 9760.110100003658,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_159.json",
+          "wall_ms": 10574.9
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 10066.175400002976,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_159.json",
+          "wall_ms": 11553.3
+        }
+      ],
+      "HumanEval/17": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 18033.743299994967,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_17.json",
+          "wall_ms": 18828.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13705.635300007998,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_17.json",
+          "wall_ms": 14352.6
+        }
+      ],
+      "HumanEval/41": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12137.018499997794,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_41.json",
+          "wall_ms": 12894.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5547.260699997423,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_41.json",
+          "wall_ms": 6028.4
+        }
+      ],
+      "HumanEval/53": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4341.649200010579,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_53.json",
+          "wall_ms": 5049.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3602.8181000001496,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_53.json",
+          "wall_ms": 4232.0
+        }
+      ],
+      "HumanEval/55": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12116.475499991793,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_55.json",
+          "wall_ms": 12734.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9367.828599992208,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_55.json",
+          "wall_ms": 9859.6
+        }
+      ],
+      "HumanEval/59": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 33771.54080000764,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_59.json",
+          "wall_ms": 34829.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 23443.553000004613,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_59.json",
+          "wall_ms": 23918.0
+        }
+      ],
+      "HumanEval/64": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 34218.03970000474,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_64.json",
+          "wall_ms": 35108.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 32266.331599996192,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_64.json",
+          "wall_ms": 32748.1
+        }
+      ],
+      "HumanEval/75": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 22177.345899996,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_75.json",
+          "wall_ms": 22704.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 21807.462200013106,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_75.json",
+          "wall_ms": 22288.0
+        }
+      ],
+      "HumanEval/78": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 35973.7993000017,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_78.json",
+          "wall_ms": 37155.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 30114.895199993043,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_78.json",
+          "wall_ms": 30827.0
+        }
+      ],
+      "HumanEval/90": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8418.902500008699,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r0--HumanEval_90.json",
+          "wall_ms": 9174.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7057.3179999919375,
+          "status": "ok",
+          "trace": "evaluation/traces/coding/held-07d56674-r1--HumanEval_90.json",
+          "wall_ms": 7719.2
+        }
+      ]
+    }
+  },
+  "heuristic": {
+    "change": {},
+    "top_finding": "unchanged_output"
+  },
+  "session": {
+    "exit_code": 0,
+    "plan_id": "123e3c6412fdbe49cf00204a42f69c164a836f27c7547b2a7f0e81b8d4cf22a1",
+    "report": {
+      "acceptance": null,
+      "attempts": 40,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "effects_declared_by_host": [],
+          "finding_ids": [
+            "al_unchanged_output_2dffe4db1409",
+            "al_unchanged_output_13c7b8e96ace",
+            "al_unchanged_output_3c4d61b78e9f",
+            "al_unchanged_output_03fda1f3e826"
+          ],
+          "pass": "stage.skip_unchanged_check",
+          "receipt_sha256": "340b57ccbf28b779e65237cd5b1b050be27caea7f0391eccc38019b1acb3570d",
+          "request": {
+            "allow_skip": true,
+            "compliance": false,
+            "effect": "none",
+            "finding": {
+              "affected_spans": [
+                "evt_0b543e8308574267"
+              ],
+              "finding_id": "al_unchanged_output_2dffe4db1409",
+              "observations": {
+                "basis": "content_fingerprint",
+                "changed_spans": [],
+                "fingerprinted_calls": 1,
+                "span_name": "review_code",
+                "unchanged_calls": 1,
+                "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+              },
+              "rule_id": "unchanged_output"
+            },
+            "required": false,
+            "role": "verifier",
+            "span_name": "review_code",
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/coding/check",
+              "to": false
+            },
+            "when_skipped": "pass_input_through"
+          },
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "HumanEval/65",
+            "HumanEval/142",
+            "HumanEval/131",
+            "HumanEval/44"
+          ],
+          "title": "Gate or remove `review_code`: it returned its input unchanged"
+        },
+        {
+          "finding_ids": [
+            "al_parallelize_tools_47cfb202dc55"
+          ],
+          "pass": "ast.memoize_pure_function",
+          "reasons": [
+            "the config has no settings for ast.memoize_pure_function"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ],
+          "title": "Investigate repeated `self_test` tool calls"
+        },
+        {
+          "finding_ids": [
+            "al_parallelize_tools_47cfb202dc55"
+          ],
+          "pass": "schedule.concurrent_tools",
+          "reasons": [
+            "the config has no settings for schedule.concurrent_tools"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ],
+          "title": "Investigate repeated `self_test` tool calls"
+        },
+        {
+          "finding_ids": [
+            "al_parallelize_tools_47cfb202dc55"
+          ],
+          "pass": "stage.request_local_reuse",
+          "reasons": [
+            "the config has no settings for stage.request_local_reuse"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ],
+          "title": "Investigate repeated `self_test` tool calls"
+        }
+      ],
+      "budget": {
+        "attempts": {
+          "limit": 40,
+          "used": 40
+        },
+        "cost": null,
+        "stop_reason": "attempt_budget_exhausted",
+        "time": {
+          "elapsed_s": 604.067631,
+          "enforcement": "evaluator_deadline",
+          "hard_limit": true,
+          "late_attempts": 0,
+          "limit_s": 7200,
+          "overshoot_s": 0.0
+        }
+      },
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"coding\": {\r\n     \"model\": \"large\",\r\n     \"max_repairs\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "evidence": {
+            "affected_spans": [
+              "evt_0b543e8308574267"
+            ],
+            "basis": "content_fingerprint",
+            "calls": 1,
+            "declared_by_host": {
+              "allow_skip": true,
+              "compliance": false,
+              "effect": "none",
+              "required": false,
+              "role": "verifier",
+              "span_name": "review_code",
+              "when_skipped": "pass_input_through"
+            },
+            "measured": null,
+            "predicted_savings": {
+              "baseline_duration_ms": 8569.737,
+              "basis": "estimate",
+              "calls": 1,
+              "note": "the duration these calls took in the baseline; the session measures the change"
+            },
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/coding/check",
+              "to": false
+            },
+            "unchanged_calls": 1,
+            "validation_obligations": [
+              "independent task quality on held-out tasks does not drop with the switch changed",
+              "no call that failed or changed its input in the baseline is skipped",
+              "declared effects and required stages are unchanged",
+              "latency and cost are measured on paired runs, not taken from the estimate"
+            ]
+          },
+          "pass": {
+            "id": "stage.skip_unchanged_check",
+            "kind": "config",
+            "version": "1"
+          },
+          "receipt_sha256": "340b57ccbf28b779e65237cd5b1b050be27caea7f0391eccc38019b1acb3570d",
+          "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+        }
+      },
+      "prediction_check": [],
+      "reason": "the search stopped early: attempt_budget_exhausted",
+      "recommendation": [],
+      "shadow_proposals": {},
+      "verdict": "incomplete"
+    },
+    "review": {
+      "applied": false,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "pass": "stage.skip_unchanged_check",
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "HumanEval/65",
+            "HumanEval/142",
+            "HumanEval/131",
+            "HumanEval/44"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "ast.memoize_pure_function",
+          "reasons": [
+            "the config has no settings for ast.memoize_pure_function"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "schedule.concurrent_tools",
+          "reasons": [
+            "the config has no settings for schedule.concurrent_tools"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "stage.request_local_reuse",
+          "reasons": [
+            "the config has no settings for stage.request_local_reuse"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "HumanEval/65"
+          ]
+        }
+      ],
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"coding\": {\r\n     \"model\": \"large\",\r\n     \"max_repairs\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "estimate": {
+            "baseline_duration_ms": 8569.737,
+            "basis": "estimate",
+            "calls": 1,
+            "note": "the duration these calls took in the baseline; the session measures the change"
+          },
+          "pass": "stage.skip_unchanged_check"
+        }
+      },
+      "directory": "D:\\agentloop\\runs\\benchmark-442\\sessions\\coding-v04-session",
+      "how_to_apply": [],
+      "integrity": {
+        "intact": true
+      },
+      "measured": {
+        "acceptance": null,
+        "held_out_pairs": null,
+        "improvement_interval_pct": null
+      },
+      "not_verified_because": [
+        "the verdict is incomplete: the search stopped early: attempt_budget_exhausted",
+        "no held-out evidence met the frozen acceptance contract"
+      ],
+      "prediction_check": [],
+      "reason": "the search stopped early: attempt_budget_exhausted",
+      "recommendation": [],
+      "schema": "agentloop.session_review/v1",
+      "shadow_proposals": [],
+      "verdict": "incomplete",
+      "verified_improvement": false
+    },
+    "stderr": "",
+    "wall_s": 693.6
+  },
+  "tuning_baseline": [
+    {
+      "quality": 1.0,
+      "runtime_ms": 36457.911499994225,
+      "status": "ok",
+      "trace": "evaluation/traces/coding/tuning-none-HumanEval/65--HumanEval_65.json",
+      "wall_ms": 36931.4
+    },
+    {
+      "quality": 0.0,
+      "runtime_ms": 21163.78099999565,
+      "status": "ok",
+      "trace": "evaluation/traces/coding/tuning-none-HumanEval/142--HumanEval_142.json",
+      "wall_ms": 21720.2
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 12804.11159999494,
+      "status": "ok",
+      "trace": "evaluation/traces/coding/tuning-none-HumanEval/131--HumanEval_131.json",
+      "wall_ms": 13259.7
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 13153.301399986958,
+      "status": "ok",
+      "trace": "evaluation/traces/coding/tuning-none-HumanEval/44--HumanEval_44.json",
+      "wall_ms": 13618.5
+    }
+  ]
+}

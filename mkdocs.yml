@@ -143,6 +143,7 @@ nav:
       - Optimization search: OPTIMIZATION_SEARCH.md
       - Optimization sessions: OPTIMIZATION_SESSION.md
       - Conditioned calibration: CONDITIONED_CALIBRATION.md
+      - Cross-run evidence: CROSS_RUN_EVIDENCE.md
       - Coding agents (MCP): MCP.md
       - System telemetry: SYSTEM_TELEMETRY.md
       - Workflow tracing: WORKFLOW_TRACING.md
@@ -167,7 +168,8 @@ nav:
       - Hermes runtime conformance: HERMES_RUNTIME_PILOT.md
       - Estimator provenance: ESTIMATORS.md
       - Calibration: CALIBRATION.md
-      - Optimization benchmark: OPTIMIZATION_BENCHMARK.md
+      - Optimization benchmark (Dec 2026): OPTIMIZATION_BENCHMARK_2026_12.md
+      - Optimization benchmark (Nov 2026): OPTIMIZATION_BENCHMARK.md
       - Real-agent study: REAL_AGENT_STUDY.md
       - Research guide: RESEARCH.md
       - Adoption and measurement gaps: ADOPTION_GAPS.md

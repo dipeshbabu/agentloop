@@ -1,0 +1,11 @@
+--- a/agent.json
++++ b/agent.json
+@@ -3,7 +3,7 @@
+   "coding": {
+     "model": "large",
+     "max_repairs": 2,
+-    "check": true
++    "check": false
+   },
+   "guard": null
+ }

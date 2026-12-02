@@ -1,0 +1,11 @@
+--- a/agent.json
++++ b/agent.json
+@@ -2,7 +2,7 @@
+   "workload": "extraction",
+   "extraction": {
+     "model": "large",
+-    "second_round": true,
++    "second_round": false,
+     "check": true
+   },
+   "guard": null
