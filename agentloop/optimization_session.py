@@ -37,8 +37,10 @@ plus the config's ``env``.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -66,8 +68,9 @@ STATES = ("frozen", "baseline_captured", "candidates_bound", "searched", "report
 OBJECTIVES = {"runtime_ms", "cost_usd"}
 _CONFIG_KEYS = {
     "schema", "repo", "workload", "tuning", "held_out", "runner", "objective", "effects",
-    "passes", "acceptance", "budget", "timeout_s", "env", "inherit_env", "seed",
+    "passes", "acceptance", "budget", "timeout_s", "env", "inherit_env", "seed", "scorers",
 }  # fmt: skip
+_SCORER_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
 
 class SessionError(ValueError):
@@ -123,7 +126,6 @@ def _git(args: list[str], cwd: Path) -> str:
 
 def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
     """Read and validate a session config; paths in it are relative to its folder."""
-    from agentloop.improvement_capture import read_workload
 
     config_path = Path(path).resolve()
     config = _read(config_path)
@@ -143,8 +145,9 @@ def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
         or not all(isinstance(part, str) and part for part in runner)
     ):
         raise SessionError("runner must be a non-empty argv list of strings")
+    scorers = _scorer_files(config.get("scorers", {}), base)
     try:
-        workload = read_workload(base / config["workload"])
+        workload = _read_workload(base / config["workload"], scorers)
     except ValueError as error:
         raise SessionError(f"workload: {error}") from None
     ids = [task["id"] for task in workload["tasks"]]
@@ -181,6 +184,74 @@ def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
     return {**config, "_workload": workload}, repo
 
 
+def _scorer_files(declared: Any, base: Path) -> dict[str, Path]:
+    """Host scorer modules: ``{"name": "path/to/scorers.py"}``, relative to the config."""
+    if not isinstance(declared, dict):
+        raise SessionError("scorers maps module names to Python files")
+    files = {}
+    for name, relative in declared.items():
+        if not isinstance(name, str) or not _SCORER_NAME.match(name):
+            raise SessionError(f"scorer module name {name!r} must be a Python identifier")
+        path = (base / str(relative)).resolve() if isinstance(relative, str) else None
+        if path is None or path.suffix != ".py" or not path.is_file():
+            raise SessionError(f"scorer module {name!r} must name an existing .py file")
+        files[name] = path
+    return files
+
+
+def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
+    """The workload; tasks may use ``{"type": "custom", "callable": "module:function"}``
+    only for a module declared under ``scorers``."""
+    import copy
+
+    from agentloop.improvement_capture import load_json, validate_workload
+
+    raw = load_json(path)
+    custom: dict[int, dict[str, Any]] = {}
+    checked = copy.deepcopy(raw)
+    for index, task in enumerate(checked.get("tasks") or [] if isinstance(checked, dict) else []):
+        scorer = task.get("scorer") if isinstance(task, dict) else None
+        if isinstance(scorer, dict) and scorer.get("type") == "custom":
+            target = scorer.get("callable")
+            module, _, function = target.partition(":") if isinstance(target, str) else ("", "", "")
+            if (
+                module not in scorers
+                or not function.isidentifier()
+                or set(scorer) - {"type", "callable"}
+            ):
+                raise ValueError(
+                    f"task {task.get('id')!r} uses a custom scorer that isn't a declared "
+                    "'module:function'"
+                )
+            custom[index] = dict(scorer)
+            task["scorer"] = {"type": "exact_match"}  # validated as built-in, restored below
+    workload = validate_workload(checked)
+    for index, scorer in custom.items():
+        workload["tasks"][index]["scorer"] = scorer
+    return workload
+
+
+def _host_score(frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any]) -> dict:
+    """Run a declared host scorer, after checking its file is the frozen one."""
+    module_name, _, function = task["scorer"]["callable"].partition(":")
+    declared = frozen["scorers"][module_name]
+    path = Path(declared["path"])
+    data = path.read_bytes() if path.is_file() else b""
+    if hashlib.sha256(data).hexdigest() != declared["sha256"]:
+        raise SessionError(f"scorer module {module_name} changed after the session was frozen")
+    spec = importlib.util.spec_from_file_location(f"agentloop_session_scorer_{module_name}", path)
+    if spec is None or spec.loader is None:
+        raise SessionError(f"cannot load scorer module {module_name}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    raw = getattr(module, function)(output, dict(task))
+    score = raw.get("score") if isinstance(raw, dict) else raw
+    if isinstance(score, bool) or not isinstance(score, int | float) or not 0 <= score <= 1:
+        raise SessionError(f"scorer {module_name}:{function} must return a score from 0 to 1")
+    return {"score": float(score), "passed": score >= 1.0,
+            "detail": str(raw.get("detail", "")) if isinstance(raw, dict) else ""}  # fmt: skip
+
+
 def _runner_argv(runner: list[str]) -> list[str]:
     # "{python}" stands for the interpreter running AgentLoop, so a config can
     # name a Python runner portably.
@@ -192,7 +263,7 @@ def _runner_argv(runner: list[str]) -> list[str]:
 #: The fields an approval covers: what will run, on what, with what limits, and where.
 PLAN_FIELDS = (
     "config_sha256", "repo", "source_revision", "workload_sha256", "runner_sha256",
-    "pass_versions", "manifest_sha256", "out",
+    "pass_versions", "manifest_sha256", "scorers", "out",
 )  # fmt: skip
 
 
@@ -224,7 +295,13 @@ def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
         "manifest_sha256": _sha(manifest),
         "out": str(root),
     }
-    frozen["plan_id"] = _sha({key: frozen[key] for key in PLAN_FIELDS})
+    declared = _scorer_files(config.get("scorers", {}), Path(config_path).resolve().parent)
+    if declared:  # only sessions with host scorers carry them, so older plan ids still hold
+        frozen["scorers"] = {
+            name: {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for name, path in declared.items()
+        }
+    frozen["plan_id"] = _sha({key: frozen[key] for key in PLAN_FIELDS if key in frozen})
     return frozen
 
 
@@ -293,7 +370,7 @@ class Session:
             if _sha(frozen.get(key)) != frozen.get(field):
                 raise SessionError(f"the frozen {key} was changed after the session started")
         if "plan_id" in frozen and frozen["plan_id"] != _sha(
-            {key: frozen.get(key) for key in PLAN_FIELDS}
+            {key: frozen[key] for key in PLAN_FIELDS if key in frozen}
         ):
             raise SessionError("the frozen plan was changed after the session started")
         repo = Path(frozen["repo"])
@@ -910,9 +987,11 @@ class _Workspaces:
             return {"status": "failed", "reason": failure["reason"], "result": failure}
         trace = AgentTrace.from_json(trace_file)
         report = trace.report()
-        quality = score_output(
-            _trace_output(trace), task, task.get("scorer", {"type": "exact_match"})
-        )
+        scorer = task.get("scorer", {"type": "exact_match"})
+        if scorer.get("type") == "custom":
+            quality = _host_score(self.frozen, _trace_output(trace), task)
+        else:
+            quality = score_output(_trace_output(trace), task, scorer)
         cost = report.get("estimated_cost_usd") if report.get("cost_status") == "complete" else None
         result = {
             "quality": float(quality["score"]),

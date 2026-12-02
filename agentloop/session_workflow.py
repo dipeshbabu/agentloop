@@ -122,6 +122,15 @@ def plan_session(config_path: str | os.PathLike[str], out: str | os.PathLike[str
         warnings.append(f"{root} is not empty; a new session needs an empty directory")
     if not config.get("passes"):
         warnings.append("no passes are configured, so every finding will abstain")
+    max_attempts = (config.get("budget") or {}).get("max_attempts")
+    least = len(config["tuning"]) + 2 * len(config["held_out"]) * repetitions
+    covers = max_attempts is None or max_attempts >= least
+    if not covers:
+        warnings.append(
+            f"max_attempts is {max_attempts}, but the baseline and held-out runs alone need "
+            f"{least}, before any candidate is tried; the session will end incomplete. "
+            "Raise max_attempts or use fewer held-out tasks or repetitions"
+        )
     return {
         "schema": "agentloop.session_plan/v1",
         "plan_id": frozen["plan_id"],
@@ -140,6 +149,9 @@ def plan_session(config_path: str | os.PathLike[str], out: str | os.PathLike[str
         "tasks": {"tuning": len(config["tuning"]), "held_out": len(config["held_out"])},
         "budget": config.get("budget", {}),
         "max_held_out_runs": 2 * len(config["held_out"]) * repetitions,
+        "least_attempts": least,
+        "budget_covers_held_out": covers,
+        "scorers": {name: item["sha256"] for name, item in frozen.get("scorers", {}).items()},
         "acceptance": acceptance,
         "passes": sorted(config.get("passes", {})),
         "pass_versions": frozen["pass_versions"],

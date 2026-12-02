@@ -1,0 +1,187 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 8,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-771"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-938"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-1284"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-949"
+    }
+  ],
+  "bindings": [
+    {
+      "finding_ids": [
+        "al_batch_model_calls_01cfcbfac195"
+      ],
+      "reasons": [
+        "no registered pass applies to this finding"
+      ],
+      "rule_id": "batch_model_calls",
+      "status": "unsupported",
+      "tasks": [
+        "gsm8k-771"
+      ],
+      "title": "Batch repeated `decide` model calls"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_unchanged_output_0ffa5d82c594",
+        "al_unchanged_output_d5e3aa6c7528"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "receipt_sha256": "664e3d3dfb037758b134822c49456d142eda4325536220c571c89ffa5cfe4b6a",
+      "request": {
+        "allow_skip": true,
+        "compliance": false,
+        "effect": "none",
+        "finding": {
+          "affected_spans": [
+            "evt_2c611d530a2843b2"
+          ],
+          "finding_id": "al_unchanged_output_0ffa5d82c594",
+          "observations": {
+            "basis": "content_fingerprint",
+            "changed_spans": [],
+            "fingerprinted_calls": 1,
+            "span_name": "check_math",
+            "unchanged_calls": 1,
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "unchanged_output"
+        },
+        "required": false,
+        "role": "verifier",
+        "span_name": "check_math",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/math/check",
+          "to": false
+        },
+        "when_skipped": "pass_input_through"
+      },
+      "rule_id": "unchanged_output",
+      "status": "proposed",
+      "tasks": [
+        "gsm8k-771",
+        "gsm8k-1284"
+      ],
+      "title": "Gate or remove `check_math`: it returned its input unchanged"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 27.538828,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -4,7 +4,7 @@\n     \"model\": \"large\",\r\n     \"max_steps\": 6,\r\n     \"parse_retries\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_2c611d530a2843b2"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 1,
+        "declared_by_host": {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_math",
+          "when_skipped": "pass_input_through"
+        },
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 742.619,
+          "basis": "estimate",
+          "calls": 1,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/math/check",
+          "to": false
+        },
+        "unchanged_calls": 1,
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_unchanged_check",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "664e3d3dfb037758b134822c49456d142eda4325536220c571c89ffa5cfe4b6a",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "cab8f45554e687b16fc7e667290ab66178c3de8c47c94b84dc1aa2912e89ab5a",
+    "manifest_sha256": "571e70e1d1b709e8ac7d6c7620e2e7927ece531808cb028f9c559a9d9f17cb76",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "ed8c4c24ee9306365642be94ea1ecda65000b9f57f128e1e4ab251a13432cffd"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [],
+  "reason": "no intervention improved the primary objective without a quality regression",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "99fcbc1036a69fd9906a55409c7da665d62c59eb7f98a5ce975c78e39b25fb19",
+  "shadow_proposals": {},
+  "source_revision": "a5b50fe70769fa954e4b441c2c214402fb2cf843",
+  "verdict": "no_improvement"
+}

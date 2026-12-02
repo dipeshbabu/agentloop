@@ -1,0 +1,285 @@
+{
+  "attempts": [
+    {
+      "case": "squad-56e1ee4de3433e1400423212",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 7.403584,
+      "index": 0,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6234.846100007417
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad02d3077cf76001a686cf7",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 9.246756,
+      "index": 1,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8105.267599996296
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad243a7d7d075001a428a0a",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.156912,
+      "index": 2,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 8983.196399989538
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad2ba09d7d075001a42a065",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.091376,
+      "index": 3,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 7158.136199999717
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "squad-56e1ee4de3433e1400423212",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.091901,
+      "index": 4,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6768.065600001137
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad02d3077cf76001a686cf7",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 9.913915,
+      "index": 5,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8859.422899986384
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad243a7d7d075001a428a0a",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.046654,
+      "index": 6,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 9041.864099999657
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "squad-5ad2ba09d7d075001a42a065",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.801364,
+      "index": 7,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 7818.338099998073
+      },
+      "phase": "single",
+      "status": "ok"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 71.753345,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": [
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.5,
+        "runtime_ms": 7620.361575
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    },
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [
+        "c1"
+      ],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.5,
+        "runtime_ms": 8121.922675
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    }
+  ],
+  "decision": {
+    "policy": "acceptance_contract",
+    "reason": "no intervention improved the primary objective without a quality regression",
+    "recommendation": null,
+    "status": "no_improvement"
+  },
+  "deployed": false,
+  "held_out": {
+    "acceptance": null,
+    "pairs": 0
+  },
+  "overhead": {
+    "attempts": 8,
+    "elapsed_s": 71.753266,
+    "evaluation_s": 71.752462,
+    "measured_cost_usd": null
+  },
+  "pareto": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "report_sha256": "434b2da167be48d000c13a1d18b79ab499bae49a4c50f2dfb1d8ffb29b455482",
+  "schema": "agentloop.optimization_search/v2",
+  "selected": [],
+  "specification": {
+    "acceptance": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 442,
+      "tail_quantile": 0.9
+    },
+    "budget": {
+      "max_attempts": 40,
+      "max_cost_usd": null,
+      "max_elapsed_s": 7200
+    },
+    "held_out_cases": [
+      "squad-5ad254a5d7d075001a428d25",
+      "squad-57337ea24776f41900660bd3",
+      "squad-5ad40d89604f3c001a4000d4",
+      "squad-57280e1aff5b5019007d9bec",
+      "squad-5ad3fb01604f3c001a3ffb35",
+      "squad-5a552578134fea001a0e1993",
+      "squad-573098f38ab72b1400f9c5d2",
+      "squad-5a839ccfe60761001a2eb820",
+      "squad-5ad03a1a77cf76001a686e6e",
+      "squad-5726431aec44d21400f3dd17",
+      "squad-5726487b5951b619008f6edf",
+      "squad-572fbb04a23a5019007fc8f9",
+      "squad-5ad2990cd7d075001a429b62",
+      "squad-573092088ab72b1400f9c596",
+      "squad-5ad3c1ad604f3c001a3fef91",
+      "squad-5ad283bcd7d075001a42985d"
+    ],
+    "interventions": [
+      {
+        "conflicts_with": [],
+        "name": "c1"
+      }
+    ],
+    "max_combination_size": 3,
+    "objectives": [
+      {
+        "direction": "min",
+        "metric": "runtime_ms"
+      },
+      {
+        "direction": "min",
+        "metric": "cost_usd"
+      }
+    ],
+    "quality_floor": 0.0,
+    "seed": 442,
+    "tuning_cases": [
+      "squad-56e1ee4de3433e1400423212",
+      "squad-5ad02d3077cf76001a686cf7",
+      "squad-5ad243a7d7d075001a428a0a",
+      "squad-5ad2ba09d7d075001a42a065"
+    ]
+  },
+  "stop_reason": null
+}

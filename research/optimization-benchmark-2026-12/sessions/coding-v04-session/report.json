@@ -1,0 +1,222 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 40,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "HumanEval/65"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "HumanEval/142"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "HumanEval/131"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "HumanEval/44"
+    }
+  ],
+  "bindings": [
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_unchanged_output_2dffe4db1409",
+        "al_unchanged_output_13c7b8e96ace",
+        "al_unchanged_output_3c4d61b78e9f",
+        "al_unchanged_output_03fda1f3e826"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "receipt_sha256": "340b57ccbf28b779e65237cd5b1b050be27caea7f0391eccc38019b1acb3570d",
+      "request": {
+        "allow_skip": true,
+        "compliance": false,
+        "effect": "none",
+        "finding": {
+          "affected_spans": [
+            "evt_0b543e8308574267"
+          ],
+          "finding_id": "al_unchanged_output_2dffe4db1409",
+          "observations": {
+            "basis": "content_fingerprint",
+            "changed_spans": [],
+            "fingerprinted_calls": 1,
+            "span_name": "review_code",
+            "unchanged_calls": 1,
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "unchanged_output"
+        },
+        "required": false,
+        "role": "verifier",
+        "span_name": "review_code",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/coding/check",
+          "to": false
+        },
+        "when_skipped": "pass_input_through"
+      },
+      "rule_id": "unchanged_output",
+      "status": "proposed",
+      "tasks": [
+        "HumanEval/65",
+        "HumanEval/142",
+        "HumanEval/131",
+        "HumanEval/44"
+      ],
+      "title": "Gate or remove `review_code`: it returned its input unchanged"
+    },
+    {
+      "finding_ids": [
+        "al_parallelize_tools_47cfb202dc55"
+      ],
+      "pass": "ast.memoize_pure_function",
+      "reasons": [
+        "the config has no settings for ast.memoize_pure_function"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "HumanEval/65"
+      ],
+      "title": "Investigate repeated `self_test` tool calls"
+    },
+    {
+      "finding_ids": [
+        "al_parallelize_tools_47cfb202dc55"
+      ],
+      "pass": "schedule.concurrent_tools",
+      "reasons": [
+        "the config has no settings for schedule.concurrent_tools"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "HumanEval/65"
+      ],
+      "title": "Investigate repeated `self_test` tool calls"
+    },
+    {
+      "finding_ids": [
+        "al_parallelize_tools_47cfb202dc55"
+      ],
+      "pass": "stage.request_local_reuse",
+      "reasons": [
+        "the config has no settings for stage.request_local_reuse"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "HumanEval/65"
+      ],
+      "title": "Investigate repeated `self_test` tool calls"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 40
+    },
+    "cost": null,
+    "stop_reason": "attempt_budget_exhausted",
+    "time": {
+      "elapsed_s": 604.067631,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"coding\": {\r\n     \"model\": \"large\",\r\n     \"max_repairs\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_0b543e8308574267"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 1,
+        "declared_by_host": {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "review_code",
+          "when_skipped": "pass_input_through"
+        },
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 8569.737,
+          "basis": "estimate",
+          "calls": 1,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/coding/check",
+          "to": false
+        },
+        "unchanged_calls": 1,
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_unchanged_check",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "340b57ccbf28b779e65237cd5b1b050be27caea7f0391eccc38019b1acb3570d",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "7eef7b737a87f9d9617d6d62590ac72f77ac3b7b9d92985cc8caa6711d9be877",
+    "manifest_sha256": "b8ba58709f2ea142d26423de0fefe693e73fa663c40b5a44fbebb08f8d33b736",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "eb610d0cf022b5e312147e111d5e97554a4d132a564e6af8296401c4badb9cba"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [],
+  "reason": "the search stopped early: attempt_budget_exhausted",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "5c916160d9a180987f13304e2b7274e99c14b272d2a6662db7d8533a38b4e48c",
+  "shadow_proposals": {},
+  "source_revision": "1936c2e5a7f1c33f75d7b4419a10bcbb5598c1f2",
+  "verdict": "incomplete"
+}

@@ -118,6 +118,12 @@ reasons.
 | `timeout_s` | Per-run limit for the runner |
 | `env`, `inherit_env` | The runner's environment, as for [candidate execution](TRANSFORMATIONS.md#environment) |
 | `seed` | The search's seed |
+| `scorers` | Your scorer modules, `{"name": "path/to/scorers.py"}`. A task scored with `{"type": "custom", "callable": "name:function"}` calls `function(output, task)`, which returns a score from 0 to 1. The plan covers each file's hash, and a changed file is refused. |
+
+Built-in scorers check an exact answer. For a graded score, such as a SQuAD
+F1 or a coding task's hidden tests, declare a scorer module. It runs in the
+session's process, as your code, like the runner. The
+[December 2026 benchmark](OPTIMIZATION_BENCHMARK_2026_12.md) uses it this way.
 
 ## What it does
 
