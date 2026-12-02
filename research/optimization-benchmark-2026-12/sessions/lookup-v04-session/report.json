@@ -1,0 +1,252 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 8,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-56e1ee4de3433e1400423212"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad02d3077cf76001a686cf7"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad243a7d7d075001a428a0a"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad2ba09d7d075001a42a065"
+    }
+  ],
+  "bindings": [
+    {
+      "finding_ids": [
+        "al_parallelize_tools_984978e1e227",
+        "al_parallelize_tools_a036344d2014",
+        "al_parallelize_tools_634b7bb596d4",
+        "al_parallelize_tools_b31ebd7eaa31"
+      ],
+      "pass": "ast.memoize_pure_function",
+      "reasons": [
+        "the config has no settings for ast.memoize_pure_function"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "squad-56e1ee4de3433e1400423212",
+        "squad-5ad02d3077cf76001a686cf7",
+        "squad-5ad243a7d7d075001a428a0a",
+        "squad-5ad2ba09d7d075001a42a065"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_parallelize_tools_984978e1e227",
+        "al_parallelize_tools_a036344d2014",
+        "al_parallelize_tools_634b7bb596d4",
+        "al_parallelize_tools_b31ebd7eaa31"
+      ],
+      "pass": "schedule.concurrent_tools",
+      "receipt_sha256": "3b445fed6d729ac9905a476795f6fdeb2b820515571c113b32fc60fbcd867d65",
+      "request": {
+        "adapter": "agentloop.tool_scheduling.ToolScheduler",
+        "finding": {
+          "affected_spans": [
+            "evt_1e288bf36fdb4fc1",
+            "evt_742e9b395922447f",
+            "evt_85b5c2537d3644a9",
+            "evt_da14f22c96df41a5",
+            "evt_e4bd30a247cd4c02",
+            "evt_e8f5d97f9a554ce4"
+          ],
+          "finding_id": "al_parallelize_tools_984978e1e227",
+          "observations": {
+            "cumulative_span_time_ms": 4952.068,
+            "evidence_level": "observed",
+            "recommended_action": "test_parallelization",
+            "timing": "non_overlapping",
+            "tool_call_count": 6,
+            "tool_name": "judge_paragraph"
+          },
+          "rule_id": "parallelize_tools"
+        },
+        "on_error": "stop",
+        "rate_limit": {
+          "max_concurrent_calls": 4
+        },
+        "result_order": "serial",
+        "switch": {
+          "file": "agent.json",
+          "from": 1,
+          "pointer": "/lookup/max_concurrency",
+          "to": 4
+        },
+        "tools": [
+          "judge_paragraph"
+        ]
+      },
+      "rule_id": "parallelize_tools",
+      "status": "proposed",
+      "tasks": [
+        "squad-56e1ee4de3433e1400423212",
+        "squad-5ad02d3077cf76001a686cf7",
+        "squad-5ad243a7d7d075001a428a0a",
+        "squad-5ad2ba09d7d075001a42a065"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    },
+    {
+      "finding_ids": [
+        "al_parallelize_tools_984978e1e227",
+        "al_parallelize_tools_a036344d2014",
+        "al_parallelize_tools_634b7bb596d4",
+        "al_parallelize_tools_b31ebd7eaa31"
+      ],
+      "pass": "stage.request_local_reuse",
+      "reasons": [
+        "the config has no settings for stage.request_local_reuse"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "squad-56e1ee4de3433e1400423212",
+        "squad-5ad02d3077cf76001a686cf7",
+        "squad-5ad243a7d7d075001a428a0a",
+        "squad-5ad2ba09d7d075001a42a065"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 40,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 71.753345,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 7200,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_1e288bf36fdb4fc1",
+          "evt_742e9b395922447f",
+          "evt_85b5c2537d3644a9",
+          "evt_da14f22c96df41a5",
+          "evt_e4bd30a247cd4c02",
+          "evt_e8f5d97f9a554ce4"
+        ],
+        "basis": "declared dependencies, effects and state keys",
+        "groups": [
+          {
+            "critical_path_ms": 1401.036,
+            "effective_dependencies": {
+              "evt_1e288bf36fdb4fc1": [],
+              "evt_742e9b395922447f": [],
+              "evt_85b5c2537d3644a9": [],
+              "evt_da14f22c96df41a5": [],
+              "evt_e4bd30a247cd4c02": [],
+              "evt_e8f5d97f9a554ce4": []
+            },
+            "observed_ms": 4967.807,
+            "parent": null,
+            "plan_hash": "c8b69fb02d89000bc185b3e4e1b56fa507aa3fde417bd8a49ae556e11dec0432",
+            "predicted_ms": 1401.036,
+            "resource_conflicts": [],
+            "serial_order": [
+              "evt_1e288bf36fdb4fc1",
+              "evt_e4bd30a247cd4c02",
+              "evt_e8f5d97f9a554ce4",
+              "evt_da14f22c96df41a5",
+              "evt_85b5c2537d3644a9",
+              "evt_742e9b395922447f"
+            ]
+          }
+        ],
+        "measured": null,
+        "predicted_savings": {
+          "basis": "simulated",
+          "gain_ms": 3566.771,
+          "gain_pct_of_run": 58.885,
+          "observed_ms": 4967.807,
+          "predicted_ms": 1401.036
+        },
+        "preserved": [
+          "results are returned in serial order",
+          "at most 4 calls run at once",
+          "on_error: stop",
+          "cancellation and deadlines from ToolScheduler.execute",
+          "no retries are added"
+        ],
+        "switch": {
+          "file": "agent.json",
+          "from": 1,
+          "pointer": "/lookup/max_concurrency",
+          "to": 4
+        },
+        "validation_obligations": [
+          "every held-out run completes with independent quality; a faster but incomplete run fails",
+          "measure serial and concurrent runtime on the same frozen tasks and compare the measured gain with the simulation"
+        ]
+      },
+      "pass": {
+        "id": "schedule.concurrent_tools",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "3b445fed6d729ac9905a476795f6fdeb2b820515571c113b32fc60fbcd867d65",
+      "rollback": "discard the candidate worktree, or set the concurrency back"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "93eb016d926fc0b7837d18fdcc9ca0e284c8df01c715339ec91b2769734bdeb9",
+    "manifest_sha256": "e308d7d8dfc7cb2f407e59efd78a1452606889fd5a898492c7792c459aa63854",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "a54f5982dc5d89f34fe3ad813272af66bf7fafe5c62f9de56bae89c392676246"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [],
+  "reason": "no intervention improved the primary objective without a quality regression",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "434b2da167be48d000c13a1d18b79ab499bae49a4c50f2dfb1d8ffb29b455482",
+  "shadow_proposals": {},
+  "source_revision": "2750ab96878aa9e62c1ac1c4bbb035e3a1e80767",
+  "verdict": "no_improvement"
+}

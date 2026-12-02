@@ -1,0 +1,11 @@
+--- a/agent.json
++++ b/agent.json
+@@ -4,7 +4,7 @@
+     "model": "large",
+     "max_steps": 6,
+     "parse_retries": 2,
+-    "check": true
++    "check": false
+   },
+   "guard": null
+ }

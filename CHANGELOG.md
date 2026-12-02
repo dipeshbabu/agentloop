@@ -9,6 +9,27 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- The December 2026 optimization benchmark (#442). It compares the v0.4
+  workflow with no change, the v0.3 heuristic and a manual change, using:
+  - 80 fresh tasks across four new agents (extraction, math, a tool-heavy
+    paragraph lookup and coding), with independent SQuAD, GSM8K and
+    HumanEval scorers;
+  - single-step ablations as labels;
+  - repeated, shuffled runs;
+  - negative controls.
+
+  **No useful optimization was verified.** AgentLoop flagged all three
+  removable steps (precision 0.6, recall 1.0) and proposed the right change
+  for each. Two sessions ended incomplete, because the frozen budget was
+  smaller than their own held-out plan. The third was rejected on a tuning
+  task. A simulated 59% concurrency gain measured 5% slower. Identical
+  configurations were never accepted. A harmful-candidate control wasn't
+  exercised.
+
+  Supporting changes: session configs can declare host `scorers` for graded,
+  independent scoring, and `session plan` now warns when the attempt budget
+  can't cover the held-out runs. Evidence is in
+  `research/optimization-benchmark-2026-12`.
 - A complete CLI and MCP session workflow (#441). New commands:
   - `agentloop session init` writes a starting config.
   - `session plan` is a dry run that shows the commit, runner, environment

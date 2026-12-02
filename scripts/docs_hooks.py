@@ -142,6 +142,7 @@ PAGE_ICONS = {
     "CALIBRATION.md": "octicons/sliders-16",
     "REAL_AGENT_STUDY.md": "octicons/telescope-16",
     "OPTIMIZATION_BENCHMARK.md": "octicons/beaker-16",
+    "OPTIMIZATION_BENCHMARK_2026_12.md": "octicons/beaker-16",
     "RESEARCH.md": "octicons/book-16",
     "ADOPTION_GAPS.md": "octicons/circle-16",
     "development/contributing.md": "octicons/git-merge-16",
