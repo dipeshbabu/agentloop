@@ -7,7 +7,9 @@ bounded search, and judges the result against an acceptance contract you froze
 in advance. It never applies a change.
 
 ```bash
-agentloop session run session.config.json --out runs/session-1
+agentloop session plan session.config.json --out runs/session-1
+agentloop session run session.config.json --out runs/session-1 --approve PLAN_ID
+agentloop session review runs/session-1
 ```
 
 The parts it uses are documented separately:
@@ -33,6 +35,48 @@ callback yourself.
   deterministic scorer, as in guided optimization.
 - **Source receipts** on the functions a pass may change:
   `@traceable(capture_source=True)`.
+
+## The workflow
+
+| Command | What it does | Runs anything |
+| --- | --- | --- |
+| `session init CONFIG --workload tasks.json --runner "{python} runner.py"` | Writes a starting config with a task split, the default acceptance contract and budget, and no passes | No |
+| `session plan CONFIG --out DIR` | A dry run that validates the config and prints the plan and its id | No |
+| `session run CONFIG --out DIR --approve PLAN_ID` | Runs the approved plan to a verdict | Yes |
+| `session status DIR` | The state, attempts so far, and whether the records are intact | No |
+| `session review DIR` | The verdict, the measured evidence, the bindings, and how to apply | No |
+| `session resume DIR --approve PLAN_ID` | Continues an interrupted session | Yes |
+| `session verify DIR` | Checks the records only | No |
+
+`plan`, `status`, `review` and `init` take `--json`. The
+[MCP server](MCP.md#sessions) returns the same structures.
+
+**Approval.** `plan` prints what would run:
+
+- the commit;
+- the runner command, and the names of the environment variables it gets;
+- the timeout, budget, task counts and the most held-out runs;
+- the passes;
+- the output directory;
+- warnings, such as uncommitted changes, which sessions don't include.
+
+The `plan_id` covers all of these. `run` refuses an approval that isn't the
+current plan's id. A config, commit, runner, budget, workload, pass version or
+output directory that changed after you approved gives a new plan id. `resume`
+needs the session's own plan id, shown by `status`. It also refuses when
+AgentLoop's installed passes differ from the frozen ones.
+
+**Review.** `verified_improvement` is true only when all of these hold:
+
+- the records are intact;
+- the session finished;
+- the verdict is `recommend_for_review`;
+- the held-out evidence met the frozen acceptance contract.
+
+A validation command that exits zero, a proposed candidate or an estimate
+doesn't count. `review` exits 1 when the improvement isn't verified, so it can
+gate a script. Rejected and abstained results stay in the review with their
+reasons.
 
 ## The config
 
@@ -160,7 +204,8 @@ the one before, so an edited or reordered journal is detected. Press Ctrl+C,
 or let the process stop, then:
 
 ```bash
-agentloop session resume runs/session-1
+agentloop session status runs/session-1          # shows the plan id
+agentloop session resume runs/session-1 --approve PLAN_ID
 ```
 
 The search replays the recorded attempts in order, without running them again,

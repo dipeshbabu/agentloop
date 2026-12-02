@@ -119,6 +119,7 @@ python_version = "3.11"
 files = [
   "agentloop/acceptance.py",
   "agentloop/conditioned_calibration.py",
+  "agentloop/content_capture.py",
   "agentloop/content_fingerprints.py",
   "agentloop/content_rules.py",
   "agentloop/execution_ir.py",
@@ -126,6 +127,7 @@ files = [
   "agentloop/optimization_search.py",
   "agentloop/optimization_session.py",
   "agentloop/plan_passes.py",
+  "agentloop/session_workflow.py",
   "agentloop/stage_passes.py",
   "agentloop/pilot_records.py",
   "agentloop/process_tree.py",

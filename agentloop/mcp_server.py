@@ -13,11 +13,18 @@ Read-only tools (always available):
 ``execution_ir``         The versioned execution IR (``agentloop.ir/v1``).
 ``timing_sensitivity``   Simulated critical-path gains (labelled as simulated).
 ``propose_transformation``  A dry-run candidate from the transformation registry.
+``session_plan``         A dry-run optimization session plan and its ``plan_id``.
+``session_status``       A session's state, progress and record integrity.
+``session_report``       A session's verdict and evidence, with
+                         ``verified_improvement`` decided fail-closed.
 
-Execution tool (only with ``--allow-execution``):
+Execution tools (only with ``--allow-execution``):
 
 ``execute_candidate``    Re-proposes a transformation and validates it in a
                          temporary git worktree; needs ``confirm: true``.
+``session_run``          Runs a planned session; needs ``approve`` set to the
+                         current plan's ``plan_id``.
+``session_resume``       Continues an interrupted session; needs its plan id.
 
 Safety:
 
@@ -204,7 +211,34 @@ class Server:
                    {"pass_id": {"type": "string"}, "request": {"type": "object"},
                     "repo": {"type": "string"}, "trace": path},
                    ["pass_id", "request"], self._propose)  # fmt: skip
+        directory = {"type": "string", "description": "Session directory relative to the root"}
+        config = {"type": "string", "description": "Session config relative to the root"}
+        self._tool("session_plan", "Dry-run an optimization session: what would run, where, within "
+                   "what limits, and the plan_id an approval must name. Runs nothing.",
+                   {"config": config, "out": directory}, ["config", "out"], self._session_plan)  # fmt: skip
+        self._tool("session_status", "An optimization session's state, progress and whether its "
+                   "records are intact. Runs nothing.",
+                   {"directory": directory}, ["directory"], self._session_status)  # fmt: skip
+        self._tool("session_report", "An optimization session's verdict and evidence. "
+                   "verified_improvement is true only for intact records and held-out evidence "
+                   "that met the frozen acceptance contract.",
+                   {"directory": directory}, ["directory"], self._session_report)  # fmt: skip
         if self.allow_execution:
+            approve = {
+                "type": "string",
+                "description": "The plan_id from session_plan or session_status",
+            }
+            self._tool("session_run", "Run an approved optimization session plan in temporary "
+                       "worktrees. approve must equal the current plan_id. Cancellation and the "
+                       "time limit stop it; resume with session_resume. Nothing is applied.",
+                       {"config": config, "out": directory, "approve": approve},
+                       ["config", "out", "approve"], self._session_run,
+                       read_only=False, stoppable=True)  # fmt: skip
+            self._tool("session_resume", "Continue an interrupted optimization session. approve "
+                       "must equal its plan_id. Recorded attempts are replayed, not rerun.",
+                       {"directory": directory, "approve": approve},
+                       ["directory", "approve"], self._session_resume,
+                       read_only=False, stoppable=True)  # fmt: skip
             self._tool(
                 "execute_candidate",
                 "Validate a transformation in a temporary git worktree. Requires confirm: true. "
@@ -375,6 +409,123 @@ class Server:
         except TransformationError as error:
             raise ToolError(str(error)) from None
         return result
+
+    # Sessions ------------------------------------------------------------------------
+
+    def _session_path(self, value: Any, *, must_exist: bool) -> Path:
+        if not isinstance(value, str) or not value:
+            raise ToolError("paths must be non-empty text relative to the root")
+        return _confine(self.root, value, must_exist=must_exist)
+
+    def _session_call(self, action: Callable[[], Any]) -> Any:
+        from agentloop.optimization_session import SessionError
+
+        try:
+            return action()
+        except SessionError as error:
+            raise ToolError(str(error)) from None
+
+    def _session_config(self, value: Any) -> Path:
+        from agentloop.optimization_session import load_config
+
+        config = self._session_path(value, must_exist=True)
+        if not config.is_file() or config.stat().st_size > MAX_TRACE_BYTES:
+            raise ToolError("config must be a session config file")
+        try:
+            raw = json.loads(config.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise ToolError("config is not readable JSON") from None
+        # Confine the paths the config names before anything reads them.
+        for label in ("repo", "workload"):
+            named = raw.get(label) if isinstance(raw, dict) else None
+            if not isinstance(named, str) or os.path.isabs(named):
+                raise ToolError(f"the config's {label} must be a relative path")
+            try:
+                Path(os.path.realpath(config.parent / named)).relative_to(self.root)
+            except ValueError:
+                raise ToolError(f"the config's {label} is outside the workspace root") from None
+        self._session_call(lambda: load_config(config))
+        return config
+
+    def _session_plan(self, args):
+        from agentloop.session_workflow import plan_session
+
+        config = self._session_config(args.get("config"))
+        out = self._session_path(args.get("out"), must_exist=False)
+        return self._session_call(lambda: plan_session(config, out))
+
+    def _session_status(self, args):
+        from agentloop.session_workflow import session_status
+
+        directory = self._session_path(args.get("directory"), must_exist=True)
+        return self._session_call(lambda: session_status(directory))
+
+    def _session_report(self, args):
+        from agentloop.session_workflow import review_session
+
+        directory = self._session_path(args.get("directory"), must_exist=True)
+        return self._session_call(lambda: review_session(directory))
+
+    def _approval(self, args) -> str:
+        approve = args.get("approve")
+        if not isinstance(approve, str) or len(approve) != 64:
+            raise ToolError("approve must be the 64-character plan_id from session_plan")
+        return approve
+
+    def _session_execute(self, directory: Path, action: Callable[[threading.Event], Any]):
+        """Run a session step that stops on cancellation or at this call's time limit."""
+        from agentloop.session_workflow import review_session, session_status
+
+        call: _Call | None = getattr(_current, "call", None)
+        stop, finished = threading.Event(), threading.Event()
+
+        def watch() -> None:
+            while not finished.is_set():
+                if call is not None and (
+                    call.cancel.wait(0.05) or time.monotonic() >= call.deadline
+                ):
+                    stop.set()
+                    return
+                if call is None:
+                    return
+
+        threading.Thread(target=watch, name="agentloop-mcp-session-watch", daemon=True).start()
+        try:
+            result = self._session_call(lambda: action(stop))
+        finally:
+            finished.set()
+        if result.get("status") == "interrupted":
+            cancelled = call is not None and call.cancel.is_set()
+            status = self._session_call(lambda: session_status(directory))
+            return {
+                "status": "interrupted",
+                "reason": "cancelled" if cancelled else "the time limit was reached",
+                "directory": str(directory),
+                "plan_id": status["plan_id"],
+                "attempts": status["attempts"],
+                "resume_with": "session_resume",
+            }
+        return self._session_call(lambda: review_session(directory))
+
+    def _session_run(self, args):
+        from agentloop.optimization_session import run_session
+
+        approve = self._approval(args)
+        config = self._session_config(args.get("config"))
+        out = self._session_path(args.get("out"), must_exist=False)
+        return self._session_execute(
+            out, lambda stop: run_session(config, out, cancel=stop, approval=approve)
+        )
+
+    def _session_resume(self, args):
+        from agentloop.optimization_session import run_session
+
+        approve = self._approval(args)
+        directory = self._session_path(args.get("directory"), must_exist=True)
+        return self._session_execute(
+            directory,
+            lambda stop: run_session(None, directory, resume=True, cancel=stop, approval=approve),
+        )
 
     # Protocol -------------------------------------------------------------------------
 

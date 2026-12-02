@@ -9,6 +9,45 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- A complete CLI and MCP session workflow (#441). New commands:
+  - `agentloop session init` writes a starting config.
+  - `session plan` is a dry run that shows the commit, runner, environment
+    names, budget, held-out runs and output directory, with a `plan_id`.
+  - `session run` and `session resume` need `--approve PLAN_ID` and refuse
+    an approval that doesn't match the current plan.
+  - `session status` shows progress and record integrity.
+  - `session review` shows the verdict and evidence. Its
+    `verified_improvement` is true only for intact, finished sessions whose
+    held-out evidence met the acceptance contract, and it exits 1 otherwise.
+
+  The MCP server adds read-only `session_plan`, `session_status` and
+  `session_report`. With `--allow-execution`, it also adds stoppable
+  `session_run` and `session_resume`, which need the plan id and confine the
+  config's paths to the root. CI runs one session through the installed
+  wheel's CLI and through stdio MCP and checks that the verdicts match, and
+  that:
+  - wrong, stale and malformed approvals are refused;
+  - a read-only server can't execute;
+  - a time-limited run is interrupted, never verified.
+- Opt-in content capture from declarations (#440).
+  `@capture_content(role=..., input=...)` fingerprints only a step's
+  role-appropriate values: draft and checked draft, or query and results.
+  It records only inside a `content_capture(CapturePolicy(...))` block.
+  Credential-like mapping keys are dropped before hashing. A `redact` hook,
+  role limits and a size bound are available. Failed calls, interrupted
+  streams, unsupported or oversized values and missing outputs are skipped
+  and counted in `agentloop.content_capture` coverage metadata, never
+  guessed. Sync, async and generator steps are supported, and
+  `rotate_content_key` starts a new scope within a trace. The LangGraph
+  adapter takes the same declarations by state key, checked against
+  LangGraph 1.2.11.
+
+  A fresh 10-agent evaluation scores detection, stage-pass candidates and
+  held-out removal separately. Detection precision was
+  0.375, candidate precision 0.5, and removal
+  precision 1.0 with recall 0.75; the one miss had
+  capture off and abstained. Capture cost about
+  63 µs per step on one machine.
 - Scheduling and retry candidate plans (#439). `schedule.concurrent_tools`
   raises the `max_concurrency` a host passes to `ToolScheduler`. It applies
   only when every sibling group of the declared tools compiles from declared
@@ -47,7 +86,7 @@ trace, study, receipt, API and database schema versions.
   On a fresh workload where the check was needed only on held-out tasks, the
   session proposed switching the check off, then rejected it on quality
   despite a speedup of nearly 100%.
-- Optimization sessions (#437). `agentloop session run CONFIG --out DIR` takes
+- Optimization sessions (#437). `agentloop session run` takes
   an agent from a baseline to a reviewable verdict from one host config: no
   pass requests or evaluation callback to write. It freezes the config,
   source revision, workload, runner and pass versions; captures a baseline in
@@ -58,7 +97,7 @@ trace, study, receipt, API and database schema versions.
   frozen acceptance contract. `report.json` and `report.md` hold the verdict,
   evidence, diffs, receipts and how to apply or undo a change. Nothing is
   applied. Every attempt is journalled with a hash chain, so an interrupted
-  session resumes (`agentloop session resume DIR`) without rerunning recorded
+  session resumes (`agentloop session resume`) without rerunning recorded
   attempts; edited configs, candidates, journals, traces or a moved checkout
   are refused. `agentloop session verify DIR` checks a session directory.
 - Acceptance contracts for optimization decisions (#435). A positive mean

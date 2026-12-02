@@ -319,7 +319,7 @@ jobs:
           LANGSMITH_TRACING: "false"
           LANGCHAIN_TRACING_V2: "false"
         run: |
-          uv run --isolated --frozen --with langgraph==1.2.11 python -m pytest tests/test_langgraph_harness.py tests/test_langgraph_conformance.py tests/test_enforcement_conformance.py tests/test_real_agent_study.py tests/test_langgraph_recovery.py -q
+          uv run --isolated --frozen --with langgraph==1.2.11 python -m pytest tests/test_langgraph_harness.py tests/test_langgraph_conformance.py tests/test_enforcement_conformance.py tests/test_real_agent_study.py tests/test_langgraph_recovery.py tests/test_content_capture_langgraph.py -q
           uv run --isolated --frozen --with langgraph==1.2.11 python -m pytest tests/test_guided_validation.py::test_real_langgraph_executes_the_same_tool_and_quality_contract -q
           uv run --isolated --frozen --with langgraph==1.2.11 python examples/langgraph_harness.py
           uv run --isolated --frozen --with langgraph==1.2.11 python -m examples.langgraph_recovery
@@ -392,6 +392,9 @@ jobs:
           .package-smoke/bin/agentloop --help
           .package-smoke/bin/python -I scripts/smoke_installed_wheel.py \
             --expected-version "$(uv version --short)"
+
+      - name: Run a session through the installed CLI and stdio MCP
+        run: .package-smoke/bin/python -I scripts/smoke_session_workflow.py --agentloop .package-smoke/bin/agentloop
 
       # The lowest Typer and Rich our requirements allow, with the newest of
       # everything else (such as click), on the oldest supported Python. Old
