@@ -44,6 +44,8 @@ The maintainer must arrange the participant's consent and permission to retain
 their application data. A sanitized private evidence bundle can use the existing
 trace/study artifacts. No independent human participant observations are recorded yet;
 the one pilot so far was run by an AI coding agent.
+The [independent developer pilot protocol](HUMAN_PILOTS.md) describes how to
+run and record those pilots, and reports each kind of participant separately.
 
 ### Recording pilot observations
 
@@ -54,6 +56,11 @@ fields above:
 - `started_at`, `first_valid_trace_at`, `first_useful_finding_at` and `outcome_at`;
 - `outcome`: `accepted`, `rejected`, `abandoned` or `in_progress`;
 - `failed_steps`, `assistance` and `effort_minutes`.
+
+Version 2 (`agentloop.pilot_record/v2`) adds who took part and whose
+application it was, the frozen quality checks, the verified outcome, savings
+with their basis, setup failures, help by source, and continued use. See
+[the protocol](HUMAN_PILOTS.md#the-record).
 
 Records with fields such as `name` or `email` are refused. Keep identities in
 the consent log, not in the evidence. Timestamps must be in order.
