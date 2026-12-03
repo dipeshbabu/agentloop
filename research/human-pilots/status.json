@@ -1,0 +1,78 @@
+{
+  "schema": "agentloop.pilot_cohort/v1",
+  "records": 1,
+  "by_kind": {
+    "ai_coding_agent": 1
+  },
+  "categories": {
+    "ai_coding_agent": {
+      "schema": "agentloop.pilot_record/v1",
+      "participants": 1,
+      "first_valid_trace": {
+        "median": 2.65,
+        "reached": 1,
+        "of": 1
+      },
+      "first_useful_finding": {
+        "median": 3.0,
+        "reached": 1,
+        "of": 1
+      },
+      "outcome": {
+        "median": 8.83,
+        "reached": 1,
+        "of": 1
+      },
+      "outcomes": {
+        "accepted": 1,
+        "rejected": 0,
+        "abandoned": 0,
+        "in_progress": 0
+      },
+      "acceptance_rate": {
+        "value": 1.0,
+        "accepted": 1,
+        "of_decided": 1
+      },
+      "needed_assistance": 0,
+      "with_failed_steps": 1,
+      "limits": "Small consenting pilot; not a population estimate."
+    }
+  },
+  "independent": {
+    "participants": 0,
+    "version_2_records": 0,
+    "externally_owned": 0,
+    "completed_workflow": 0,
+    "verified_outcomes": {
+      "verified_improvement": 0,
+      "rejected_by_checks": 0,
+      "no_candidate": 0,
+      "not_reached": 0
+    },
+    "savings_basis": {
+      "measured": 0,
+      "estimated": 0,
+      "unknown": 0
+    },
+    "measured_runtime_pct": [],
+    "continued_use": {
+      "yes": 0,
+      "no": 0,
+      "unknown": 0
+    },
+    "assistance_sources": {
+      "documentation": 0,
+      "maintainer": 0,
+      "ai_assistant": 0,
+      "other": 0
+    },
+    "friction_by_step": {}
+  },
+  "goal": {
+    "externally_owned_application_completed": false,
+    "status": "open"
+  },
+  "limits": "A small consenting cohort, not a population estimate. Kinds are never pooled.",
+  "gap": "No independent developer has taken part. The records here are maintainer-run, AI-run or unspecified, so independent adoption is unmeasured."
+}
