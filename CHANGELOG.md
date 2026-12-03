@@ -9,6 +9,34 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- An independent developer pilot protocol (#444). Pilot records gain a
+  version 2 that says who took part (`independent_developer`, `maintainer`
+  or `ai_coding_agent`) and whose application it was. It also records the
+  frozen quality checks, the verified outcome, savings as measured, estimated
+  or unknown, setup failures, help by source and continued use.
+  `pilot_cohort_report` and `python -m agentloop.pilot_records report` keep
+  each kind separate, with denominators. **No independent developer has
+  taken part yet**: the only pilot is AI-run, and the goal of an externally
+  owned application completing the workflow is open. Version 1 records stay
+  valid. See [independent developer pilots](docs/HUMAN_PILOTS.md).
+- Cross-run evidence, `agentloop.cross_run` (#443).
+  - `execution_signature` reduces a trace to declared roles, structure,
+    measurements and per-role fingerprint outcomes, without text, digests or
+    ids.
+  - `analyze_cohorts` counts per workload, model, framework and version how
+    many tasks each role changed anything on, with a Wilson interval and
+    optional task conditions. It abstains on sparse, incompatible, poorly
+    covered, drifting or heterogeneous cohorts and never flags a required
+    step.
+  - Observed equality, judged similarity and contribution, and measured
+    effects stay separate. No finding authorizes a change.
+  - `attach_measurements`, `evaluate_findings` and `calibration_observations`
+    refuse evidence measured on discovery tasks.
+
+  On 96 fresh tasks the per-trace rules flagged 4 steps, 3 of them needed
+  (precision 0.25). Cross-run analysis flagged none: it avoided all three
+  false positives and missed the one removable step. See
+  [cross-run evidence](docs/CROSS_RUN_EVIDENCE.md).
 - The December 2026 optimization benchmark (#442). It compares the v0.4
   workflow with no change, the v0.3 heuristic and a manual change, using:
   - 80 fresh tasks across four new agents (extraction, math, a tool-heavy

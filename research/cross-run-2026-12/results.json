@@ -1,0 +1,677 @@
+{
+  "cohorts": [
+    {
+      "cohort": {
+        "workload": "coding"
+      },
+      "failed_runs": 0,
+      "pooled_over": {},
+      "roles": [
+        {
+          "change_interval": [
+            0.034977,
+            0.360228
+          ],
+          "change_rate": 0.125,
+          "changed": 2,
+          "conditions": [
+            {
+              "change_interval": [
+                0.036224,
+                0.624465
+              ],
+              "change_rate": 0.2,
+              "changed": 1,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 5,
+              "unknown": 0,
+              "value": "long"
+            },
+            {
+              "change_interval": [
+                0.016232,
+                0.377358
+              ],
+              "change_rate": 0.090909,
+              "changed": 1,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 11,
+              "unknown": 0,
+              "value": "short"
+            }
+          ],
+          "counts": {
+            "absent": 0,
+            "changed": 2,
+            "no_change": 14,
+            "unknown": 0
+          },
+          "drift": {
+            "drifted": false,
+            "earlier_change_rate": 0.166667,
+            "earlier_tasks": 12,
+            "recent_change_rate": 0.0,
+            "recent_tasks": 4
+          },
+          "role": "check",
+          "span_names": [
+            "review_code"
+          ],
+          "status": "changes_output",
+          "tasks": 16,
+          "unchecked_conditions": [
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "long"
+            },
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "short"
+            }
+          ],
+          "unknown": 0
+        }
+      ],
+      "runs": 32,
+      "status": "analyzed",
+      "tasks": 16
+    },
+    {
+      "cohort": {
+        "workload": "extraction"
+      },
+      "failed_runs": 0,
+      "pooled_over": {},
+      "roles": [
+        {
+          "change_interval": [
+            0.101821,
+            0.494983
+          ],
+          "change_rate": 0.25,
+          "changed": 4,
+          "conditions": [
+            {
+              "change_interval": [
+                0.107791,
+                0.603222
+              ],
+              "change_rate": 0.3,
+              "changed": 3,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 10,
+              "unknown": 0,
+              "value": "long"
+            },
+            {
+              "change_interval": [
+                0.030053,
+                0.563503
+              ],
+              "change_rate": 0.166667,
+              "changed": 1,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 6,
+              "unknown": 0,
+              "value": "short"
+            }
+          ],
+          "counts": {
+            "absent": 0,
+            "changed": 4,
+            "no_change": 12,
+            "unknown": 0
+          },
+          "drift": {
+            "drifted": false,
+            "earlier_change_rate": 0.333333,
+            "earlier_tasks": 12,
+            "recent_change_rate": 0.0,
+            "recent_tasks": 4
+          },
+          "role": "check",
+          "span_names": [
+            "check_answer"
+          ],
+          "status": "changes_output",
+          "tasks": 16,
+          "unchecked_conditions": [
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "long"
+            },
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "short"
+            }
+          ],
+          "unknown": 0
+        },
+        {
+          "change_interval": [
+            0.806392,
+            1.0
+          ],
+          "change_rate": 1.0,
+          "changed": 16,
+          "conditions": [
+            {
+              "change_interval": [
+                0.722467,
+                1.0
+              ],
+              "change_rate": 1.0,
+              "changed": 10,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 10,
+              "unknown": 0,
+              "value": "long"
+            },
+            {
+              "change_interval": [
+                0.609666,
+                1.0
+              ],
+              "change_rate": 1.0,
+              "changed": 6,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 6,
+              "unknown": 0,
+              "value": "short"
+            }
+          ],
+          "counts": {
+            "absent": 0,
+            "changed": 16,
+            "no_change": 0,
+            "unknown": 0
+          },
+          "drift": {
+            "drifted": false,
+            "earlier_change_rate": 1.0,
+            "earlier_tasks": 12,
+            "recent_change_rate": 1.0,
+            "recent_tasks": 4
+          },
+          "role": "rephrase",
+          "span_names": [
+            "rephrase"
+          ],
+          "status": "changes_output",
+          "tasks": 16,
+          "unchecked_conditions": [
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "long"
+            },
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "short"
+            }
+          ],
+          "unknown": 0
+        },
+        {
+          "change_interval": [
+            0.065916,
+            0.430089
+          ],
+          "change_rate": 0.1875,
+          "changed": 3,
+          "conditions": [
+            {
+              "change_interval": [
+                0.107791,
+                0.603222
+              ],
+              "change_rate": 0.3,
+              "changed": 3,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 10,
+              "unknown": 0,
+              "value": "long"
+            },
+            {
+              "change_interval": [
+                0.0,
+                0.390334
+              ],
+              "change_rate": 0.0,
+              "changed": 0,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 6,
+              "unknown": 0,
+              "value": "short"
+            }
+          ],
+          "counts": {
+            "absent": 0,
+            "changed": 3,
+            "no_change": 13,
+            "unknown": 0
+          },
+          "drift": {
+            "drifted": false,
+            "earlier_change_rate": 0.166667,
+            "earlier_tasks": 12,
+            "recent_change_rate": 0.25,
+            "recent_tasks": 4
+          },
+          "role": "retrieve",
+          "span_names": [
+            "retrieve"
+          ],
+          "status": "changes_output",
+          "tasks": 16,
+          "unchecked_conditions": [
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "long"
+            },
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "short"
+            }
+          ],
+          "unknown": 0
+        }
+      ],
+      "runs": 32,
+      "status": "analyzed",
+      "tasks": 16
+    },
+    {
+      "cohort": {
+        "workload": "math"
+      },
+      "failed_runs": 0,
+      "pooled_over": {},
+      "roles": [
+        {
+          "change_interval": [
+            0.101821,
+            0.494983
+          ],
+          "change_rate": 0.25,
+          "changed": 4,
+          "conditions": [
+            {
+              "change_interval": [
+                0.096771,
+                0.700007
+              ],
+              "change_rate": 0.333333,
+              "changed": 2,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 6,
+              "unknown": 0,
+              "value": "long"
+            },
+            {
+              "change_interval": [
+                0.056682,
+                0.509838
+              ],
+              "change_rate": 0.2,
+              "changed": 2,
+              "feature": "size",
+              "status": "sparse",
+              "tasks": 10,
+              "unknown": 0,
+              "value": "short"
+            }
+          ],
+          "counts": {
+            "absent": 0,
+            "changed": 4,
+            "no_change": 12,
+            "unknown": 0
+          },
+          "drift": {
+            "drifted": false,
+            "earlier_change_rate": 0.333333,
+            "earlier_tasks": 12,
+            "recent_change_rate": 0.0,
+            "recent_tasks": 4
+          },
+          "role": "check",
+          "span_names": [
+            "check_math"
+          ],
+          "status": "changes_output",
+          "tasks": 16,
+          "unchecked_conditions": [
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "long"
+            },
+            {
+              "feature": "size",
+              "status": "sparse",
+              "value": "short"
+            }
+          ],
+          "unknown": 0
+        }
+      ],
+      "runs": 32,
+      "status": "analyzed",
+      "tasks": 16
+    }
+  ],
+  "cross_run": {
+    "abstentions": {},
+    "false_negative": 1,
+    "false_positive": 0,
+    "flagged": 0,
+    "precision": null,
+    "recall": 0.0,
+    "true_positive": 0
+  },
+  "cross_run_sha256": "1cf5830c361a9940a5a0be3d7eea34b3c1e1a362c2d2ab8d050893e2375423b0",
+  "discovery_runs": {
+    "coding": 32,
+    "extraction": 32,
+    "math": 32
+  },
+  "evaluate_findings": {
+    "abstained": 0,
+    "false_negative": 1,
+    "false_positive": 0,
+    "flagged": 0,
+    "labels": 4,
+    "precision": null,
+    "recall": 0.0,
+    "status": "evaluated",
+    "true_positive": 0
+  },
+  "findings": [],
+  "overhead": {
+    "analysis_ms": 1.553,
+    "per_trace_rules_ms_per_trace": 3.105,
+    "signature_ms_per_trace": 0.192,
+    "traces": 96
+  },
+  "per_trace": {
+    "false_negative": 0,
+    "false_positive": 3,
+    "flagged": 4,
+    "precision": 0.25,
+    "recall": 1.0,
+    "true_positive": 1
+  },
+  "protocol_frozen_at": "2026-12-02T03:34:59Z",
+  "schema": "agentloop.cross_run_eval/v1",
+  "steps": [
+    {
+      "ablation": "no_check",
+      "ablation_result": {
+        "incomplete": 0,
+        "mean_quality": 0.479,
+        "mean_saving_pct": 32.94,
+        "median_runtime_ms": 2877.4,
+        "saving_interval_pct": [
+          29.06,
+          35.89
+        ],
+        "tasks": 16,
+        "tasks_better": 0,
+        "tasks_worse": 2
+      },
+      "cross_run": {
+        "change_interval": [
+          0.101821,
+          0.494983
+        ],
+        "changed": 4,
+        "conditions": [
+          {
+            "change_interval": [
+              0.107791,
+              0.603222
+            ],
+            "change_rate": 0.3,
+            "changed": 3,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 10,
+            "unknown": 0,
+            "value": "long"
+          },
+          {
+            "change_interval": [
+              0.030053,
+              0.563503
+            ],
+            "change_rate": 0.166667,
+            "changed": 1,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 6,
+            "unknown": 0,
+            "value": "short"
+          }
+        ],
+        "flagged": false,
+        "status": "changes_output",
+        "tasks": 16
+      },
+      "label": "needed",
+      "per_trace": {
+        "flagged": true,
+        "traces": 32,
+        "traces_flagged": 24
+      },
+      "role": "check",
+      "rule": "unchanged_output",
+      "workload": "extraction"
+    },
+    {
+      "ablation": "no_second_round",
+      "ablation_result": {
+        "incomplete": 0,
+        "mean_quality": 0.604,
+        "mean_saving_pct": 25.91,
+        "median_runtime_ms": 2940.2,
+        "saving_interval_pct": [
+          20.64,
+          31.89
+        ],
+        "tasks": 16,
+        "tasks_better": 0,
+        "tasks_worse": 0
+      },
+      "cross_run": {
+        "change_interval": [
+          0.065916,
+          0.430089
+        ],
+        "changed": 3,
+        "conditions": [
+          {
+            "change_interval": [
+              0.107791,
+              0.603222
+            ],
+            "change_rate": 0.3,
+            "changed": 3,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 10,
+            "unknown": 0,
+            "value": "long"
+          },
+          {
+            "change_interval": [
+              0.0,
+              0.390334
+            ],
+            "change_rate": 0.0,
+            "changed": 0,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 6,
+            "unknown": 0,
+            "value": "short"
+          }
+        ],
+        "flagged": false,
+        "status": "changes_output",
+        "tasks": 16
+      },
+      "label": "removable",
+      "per_trace": {
+        "flagged": true,
+        "traces": 32,
+        "traces_flagged": 26
+      },
+      "role": "retrieve",
+      "rule": "repeated_result",
+      "workload": "extraction"
+    },
+    {
+      "ablation": "no_check",
+      "ablation_result": {
+        "incomplete": 0,
+        "mean_quality": 0.688,
+        "mean_saving_pct": 25.95,
+        "median_runtime_ms": 4517.2,
+        "saving_interval_pct": [
+          22.11,
+          29.88
+        ],
+        "tasks": 16,
+        "tasks_better": 2,
+        "tasks_worse": 1
+      },
+      "cross_run": {
+        "change_interval": [
+          0.101821,
+          0.494983
+        ],
+        "changed": 4,
+        "conditions": [
+          {
+            "change_interval": [
+              0.096771,
+              0.700007
+            ],
+            "change_rate": 0.333333,
+            "changed": 2,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 6,
+            "unknown": 0,
+            "value": "long"
+          },
+          {
+            "change_interval": [
+              0.056682,
+              0.509838
+            ],
+            "change_rate": 0.2,
+            "changed": 2,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 10,
+            "unknown": 0,
+            "value": "short"
+          }
+        ],
+        "flagged": false,
+        "status": "changes_output",
+        "tasks": 16
+      },
+      "label": "needed",
+      "per_trace": {
+        "flagged": true,
+        "traces": 32,
+        "traces_flagged": 24
+      },
+      "role": "check",
+      "rule": "unchanged_output",
+      "workload": "math"
+    },
+    {
+      "ablation": "no_check",
+      "ablation_result": {
+        "incomplete": 0,
+        "mean_quality": 0.688,
+        "mean_saving_pct": 53.7,
+        "median_runtime_ms": 17529.4,
+        "saving_interval_pct": [
+          49.35,
+          57.22
+        ],
+        "tasks": 16,
+        "tasks_better": 0,
+        "tasks_worse": 1
+      },
+      "cross_run": {
+        "change_interval": [
+          0.034977,
+          0.360228
+        ],
+        "changed": 2,
+        "conditions": [
+          {
+            "change_interval": [
+              0.036224,
+              0.624465
+            ],
+            "change_rate": 0.2,
+            "changed": 1,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 5,
+            "unknown": 0,
+            "value": "long"
+          },
+          {
+            "change_interval": [
+              0.016232,
+              0.377358
+            ],
+            "change_rate": 0.090909,
+            "changed": 1,
+            "feature": "size",
+            "status": "sparse",
+            "tasks": 11,
+            "unknown": 0,
+            "value": "short"
+          }
+        ],
+        "flagged": false,
+        "status": "changes_output",
+        "tasks": 16
+      },
+      "label": "needed",
+      "per_trace": {
+        "flagged": true,
+        "traces": 32,
+        "traces_flagged": 28
+      },
+      "role": "check",
+      "rule": "unchanged_output",
+      "workload": "coding"
+    }
+  ]
+}
