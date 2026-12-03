@@ -37,7 +37,8 @@ only calls the function, and the trace is the same as without it. Inside one:
   ``password``, ``authorization`` and similar) are dropped before hashing,
   and ``CapturePolicy.redact`` can change or drop any other value.
 * A value whose canonical form is larger than ``max_bytes`` isn't
-  fingerprinted.
+  fingerprinted, and neither is a generator that yields more than
+  ``MAX_ITEMS`` items.
 * Unsupported types, calls that raise and generators that stop early are
   skipped, never guessed.
 
@@ -246,6 +247,17 @@ def capture(
 # The decorator --------------------------------------------------------------------------
 
 
+def _stream_skip(items: list[Any], done: bool) -> str | None:
+    """Why a generator's yielded items can't be fingerprinted, if they can't.
+
+    Only the first ``MAX_ITEMS + 1`` items are kept. A longer stream would be
+    fingerprinted by a prefix, and two streams that share it would look equal.
+    """
+    if not done:
+        return "incomplete_stream"
+    return "too_large" if len(items) > MAX_ITEMS else None
+
+
 def capture_content(
     *, role: str, input: str, output: str | None = None, required: bool = False,
     name: str | None = None,
@@ -308,7 +320,7 @@ def capture_content(
                         yield item
                     done = True
                 finally:
-                    finish(args, kwargs, items, None if done else "incomplete_stream")
+                    finish(args, kwargs, items, _stream_skip(items, done))
 
             return async_gen_wrapper  # type: ignore[return-value]
 
@@ -325,7 +337,7 @@ def capture_content(
                         yield item
                     done = True
                 finally:
-                    finish(args, kwargs, items, None if done else "incomplete_stream")
+                    finish(args, kwargs, items, _stream_skip(items, done))
 
             return gen_wrapper  # type: ignore[return-value]
 

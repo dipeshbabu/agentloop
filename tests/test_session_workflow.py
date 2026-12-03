@@ -290,3 +290,66 @@ def test_a_host_scorer_changed_after_freezing_is_refused(tmp_path):
     )
     with pytest.raises(SessionError, match="changed after the session was frozen"):
         optimization_session._host_score(frozen, "x", task)
+
+
+# Regressions -------------------------------------------------------------------------------
+
+
+def test_a_finished_session_stays_verified_after_the_checkout_moves_on(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    run_session(config, tmp_path / "out")
+    assert review_session(tmp_path / "out")["verified_improvement"] is True
+    repo = tmp_path / "repo"
+    (repo / "NOTES.md").write_text("applied after review\n", encoding="utf-8")
+    git(repo, "add", "NOTES.md")
+    git(repo, "commit", "-qm", "later work")
+    status = session_status(tmp_path / "out")
+    assert status["integrity"]["intact"] is True and status["checkout_moved"] is True
+    assert review_session(tmp_path / "out")["verified_improvement"] is True
+    with pytest.raises(SessionError, match="moved from the frozen source revision"):
+        Session.open(tmp_path / "out")  # resuming still needs the frozen commit
+
+
+def test_a_search_finished_but_not_saved_is_searched_again_from_the_journal(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    first = run_session(config, tmp_path / "out")
+    session = Session(tmp_path / "out")
+    attempts = session_status(tmp_path / "out")["attempts"]
+    (tmp_path / "out/search.json").unlink()  # as if killed after the state was saved
+    data = session.data()
+    data["state"] = "searched"
+    optimization_session._write_atomic(session.state_path, data)
+    again = run_session(None, tmp_path / "out", resume=True)
+    assert again["verdict"] == first["verdict"] == "recommend_for_review"
+    assert session_status(tmp_path / "out")["attempts"] == attempts  # replayed, not rerun
+
+
+def test_review_prints_an_uncomputed_interval_instead_of_crashing(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from agentloop import session_workflow
+    from agentloop.session_cli import session_app
+
+    review = {"verdict": "indeterminate", "reason": "too few tasks", "verified_improvement": False,
+              "not_verified_because": ["no held-out evidence met the contract"],
+              "measured": {"held_out_pairs": 4, "improvement_interval_pct": [None, None],
+                           "acceptance": "indeterminate"},
+              "bindings": [], "how_to_apply": []}  # fmt: skip
+    monkeypatch.setattr(session_workflow, "review_session", lambda directory: review)
+    result = CliRunner().invoke(session_app, ["review", str(tmp_path)])
+    assert result.exit_code == 1, result.output
+    assert "interval wasn't computed" in result.output
+
+
+def test_mcp_refuses_a_scorer_module_outside_the_root(tmp_path):
+    inner = tmp_path / "workspace"
+    inner.mkdir()
+    config = build(inner)
+    (tmp_path / "outside.py").write_text("def score(output, task):\n    return 1.0\n",
+                                         encoding="utf-8")  # fmt: skip
+    data = json.loads(config.read_text(encoding="utf-8"))
+    config.write_text(json.dumps({**data, "scorers": {"outside": "../outside.py"}}),
+                      encoding="utf-8")  # fmt: skip
+    server = Server(inner)
+    refused = call(server, "session_plan", {"config": config.name, "out": "out"})
+    assert "scorer 'outside' is outside the workspace root" in text(refused)

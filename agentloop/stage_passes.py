@@ -281,7 +281,10 @@ def _retrieval_evidence(trace: Any, request: Mapping[str, Any]) -> tuple[dict, l
             if index:
                 later.append(event)
                 items = output.get("items")
-                if output["digest"] not in outputs and not (items and set(items) <= seen):
+                # An empty result list adds nothing, like one already seen.
+                if output["digest"] not in outputs and not (
+                    items is not None and set(items) <= seen
+                ):
                     reasons.append(
                         f"call {event.event_id} returned results earlier `{name}` calls had "
                         "not; the later round did work in this trace"

@@ -50,6 +50,20 @@ def test_cancellation_stops_the_whole_tree(tmp_path):
     assert wait_until(lambda: not _alive(_grandchild(pid_file)), 15)
 
 
+def test_an_interrupted_caller_stops_the_whole_tree(tmp_path):
+    import _thread
+
+    pid_file = tmp_path / "pid"
+    # Ctrl+C reaches only the caller: the command runs in its own session on POSIX.
+    watcher = threading.Thread(
+        target=lambda: (_grandchild(pid_file), _thread.interrupt_main()), daemon=True
+    )
+    watcher.start()
+    with pytest.raises(KeyboardInterrupt):
+        run_process_tree(_spawns_grandchild(pid_file), cwd=tmp_path, timeout=60)
+    assert wait_until(lambda: not _alive(_grandchild(pid_file)), 15)
+
+
 def test_a_leftover_child_cannot_block_the_result(tmp_path):
     # The parent exits at once but its child keeps running with the parent's
     # output. A pipe would stay open until the child exits; a file does not.

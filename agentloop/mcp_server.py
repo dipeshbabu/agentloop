@@ -435,9 +435,15 @@ class Server:
             raw = json.loads(config.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             raise ToolError("config is not readable JSON") from None
-        # Confine the paths the config names before anything reads them.
-        for label in ("repo", "workload"):
-            named = raw.get(label) if isinstance(raw, dict) else None
+        # Confine the paths the config names before anything reads them:
+        # the repo, the workload and every scorer module, which runs as code.
+        scorers = raw.get("scorers", {}) if isinstance(raw, dict) else {}
+        if not isinstance(scorers, dict):
+            raise ToolError("the config's scorers must map names to files")
+        named_paths = [("repo", raw.get("repo") if isinstance(raw, dict) else None),
+                       ("workload", raw.get("workload") if isinstance(raw, dict) else None),
+                       *((f"scorer {name!r}", path) for name, path in scorers.items())]  # fmt: skip
+        for label, named in named_paths:
             if not isinstance(named, str) or os.path.isabs(named):
                 raise ToolError(f"the config's {label} must be a relative path")
             try:

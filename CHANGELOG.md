@@ -178,6 +178,27 @@ trace, study, receipt, API and database schema versions.
 
 ### Fixed
 
+- `agentloop session review` and `session status` no longer report a
+  finished session's records as changed once the checkout moves to another
+  commit, such as after its recommendation is applied and committed. Status
+  shows `checkout_moved`; resuming still needs the frozen commit.
+- Pressing Ctrl+C during `agentloop session run` or `resume`, or any other
+  interruption of a candidate or session run, now stops the runner's whole
+  process tree. On Linux and macOS the runner has its own session, so the
+  terminal's interrupt never reached it, and it kept running unattended.
+- `agentloop session review` no longer crashes when the held-out
+  improvement interval wasn't computed; it says so.
+- A session killed between finishing its search and saving it no longer
+  reports `incomplete` forever. The search result is saved before the state
+  advances, and a resumed session searches again from its journal without
+  rerunning attempts.
+- Content capture no longer fingerprints only the first items of a generator
+  that yields more than 64. That made two streams sharing a prefix look
+  equal; such a step is now skipped as `too_large`.
+- The MCP server confines a session config's scorer modules to the
+  workspace root, as it already did the repo and workload.
+- `stage.skip_redundant_retrieval` counts a later retrieval that returned no
+  results as adding nothing, instead of abstaining.
 - The optimization search counts what it can't see (#434). Failed, errored
   and interrupted attempts now count toward `max_cost_usd`; a failure of
   unknown cost used to count as zero. With a cost budget and no declared

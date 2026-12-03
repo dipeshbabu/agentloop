@@ -329,3 +329,21 @@ def test_capture_overhead_is_small():
 
 def test_coverage_is_plain_json():
     assert json.loads(json.dumps(coverage(run())))["schema"] == "agentloop.content_capture/v1"
+
+
+@traceable(kind="tool", name="long_stream")
+@capture_content(role="retrieve", input="query")
+def long_stream(query, count):
+    yield from (f"doc-{index}" for index in range(count))
+
+
+def test_a_generator_longer_than_the_item_limit_is_skipped_not_truncated():
+    from agentloop.content_fingerprints import MAX_ITEMS
+
+    with trace_agent("agent") as trace, content_capture():
+        assert len(list(long_stream("q", MAX_ITEMS))) == MAX_ITEMS
+        assert len(list(long_stream("q", MAX_ITEMS + 30))) == MAX_ITEMS + 30
+    (_, kept), (_, skipped) = records(trace, "long_stream")
+    assert len(kept["output"]["items"]) == MAX_ITEMS
+    assert skipped is None  # a prefix would make different streams look equal
+    assert coverage(trace)["skipped"]["too_large"] == 1

@@ -94,17 +94,24 @@ def run_process_tree(
         except OSError as error:
             return {"outcome": "failed_to_start", "error": type(error).__name__}
         stop_reason = None
-        while True:
-            try:
-                process.wait(timeout=POLL_S)
-                break
-            except subprocess.TimeoutExpired:
-                if cancel is not None and cancel.is_set():
-                    stop_reason = "cancelled"
+        try:
+            while True:
+                try:
+                    process.wait(timeout=POLL_S)
                     break
-                if time.monotonic() >= deadline:
-                    stop_reason = "timed_out"
-                    break
+                except subprocess.TimeoutExpired:
+                    if cancel is not None and cancel.is_set():
+                        stop_reason = "cancelled"
+                        break
+                    if time.monotonic() >= deadline:
+                        stop_reason = "timed_out"
+                        break
+        except BaseException:
+            # Ctrl+C or any other interruption of the caller: the command runs in
+            # its own session on POSIX, so the terminal's interrupt never reaches
+            # it. Stop its tree before letting the interruption through.
+            _stop_tree(process)
+            raise
         result: dict[str, Any]
         if stop_reason is None:
             result = {"outcome": "exited", "exit_code": process.returncode}

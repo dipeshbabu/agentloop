@@ -78,6 +78,10 @@ doesn't count. `review` exits 1 when the improvement isn't verified, so it can
 gate a script. Rejected and abstained results stay in the review with their
 reasons.
 
+A finished session's records stay valid after the checkout moves on, for
+example once you apply and commit its recommendation. `status` then shows
+`checkout_moved`. Only resuming needs the frozen commit.
+
 ## The config
 
 ```json
