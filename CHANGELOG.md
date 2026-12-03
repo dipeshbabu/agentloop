@@ -9,6 +9,16 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- An independent developer pilot protocol (#444). Pilot records gain a
+  version 2 that says who took part (`independent_developer`, `maintainer`
+  or `ai_coding_agent`) and whose application it was. It also records the
+  frozen quality checks, the verified outcome, savings as measured, estimated
+  or unknown, setup failures, help by source and continued use.
+  `pilot_cohort_report` and `python -m agentloop.pilot_records report` keep
+  each kind separate, with denominators. **No independent developer has
+  taken part yet**: the only pilot is AI-run, and the goal of an externally
+  owned application completing the workflow is open. Version 1 records stay
+  valid. See [independent developer pilots](docs/HUMAN_PILOTS.md).
 - Cross-run evidence, `agentloop.cross_run` (#443).
   - `execution_signature` reduces a trace to declared roles, structure,
     measurements and per-role fingerprint outcomes, without text, digests or
