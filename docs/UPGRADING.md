@@ -5,7 +5,13 @@ separately from the Python package. Upgrade it in your application with
 `npm install agentloop-profiler@latest`. Native trace schema 1.1 and API v1,
 not package versions, determine compatibility with the Python CLI and server.
 
-Since `0.3.0` (unreleased):
+Version `0.3.1` adds the unified optimization workflow: one resumable,
+approved session from baseline to a reviewable verdict, with stage, scheduling
+and shadow-retry passes, opt-in content capture, cross-run evidence and pilot
+records. It also fixes bugs found in that workflow. Everything new is opt-in,
+and existing traces, API v1, native trace schema 1.1 and the database migration
+IDs are unchanged. No stored-data rewrite is needed. What can change for
+existing users:
 
 - **Candidate execution.** `execute_candidate` (and MCP `execute_candidate`)
   now gives the validation command a minimal environment, without your
