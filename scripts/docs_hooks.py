@@ -142,6 +142,7 @@ PAGE_ICONS = {
     "ESTIMATORS.md": "octicons/number-16",
     "CALIBRATION.md": "octicons/sliders-16",
     "REAL_AGENT_STUDY.md": "octicons/telescope-16",
+    "HUMAN_PILOTS.md": "octicons/people-16",
     "OPTIMIZATION_BENCHMARK.md": "octicons/beaker-16",
     "OPTIMIZATION_BENCHMARK_2026_12.md": "octicons/beaker-16",
     "RESEARCH.md": "octicons/book-16",

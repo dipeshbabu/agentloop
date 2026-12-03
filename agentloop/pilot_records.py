@@ -20,6 +20,16 @@ Two small, validated formats for evidence that only people can produce:
 
 Neither module ships any data. No participant observations exist until a
 maintainer records them with consent.
+
+Version 2 of the pilot record (issue #444) says who the participant was and
+whose application it was, so evidence from independent developers is never
+pooled with maintainer-run or AI-run pilots. It adds the frozen quality
+checks, the verified outcome, savings with their basis (measured, estimated or
+unknown), setup failures by step, where help came from, and continued use.
+``pilot_cohort_report`` reports each kind of participant separately, with
+denominators, and states plainly when no independent developer has taken
+part. Version 1 records stay valid; without a ``participant_kind`` they count
+as ``unspecified``, never as independent.
 """
 
 from __future__ import annotations
@@ -31,11 +41,22 @@ from datetime import datetime, timezone
 from typing import Any, Literal, overload
 
 PILOT_SCHEMA = "agentloop.pilot_record/v1"
+PILOT_SCHEMA_V2 = "agentloop.pilot_record/v2"
+COHORT_SCHEMA = "agentloop.pilot_cohort/v1"
+#: Who ran the pilot. Only ``independent_developer`` is independent adoption evidence.
+PARTICIPANT_KINDS = ("independent_developer", "maintainer", "ai_coding_agent")
+APPLICATION_OWNERS = ("participant", "maintainer", "public_dataset")
+INSTALLATIONS = ("fresh_package", "existing_environment", "source_checkout")
+WORKFLOWS = ("guided", "session", "findings_only")
+VERIFIED_OUTCOMES = ("verified_improvement", "rejected_by_checks", "no_candidate", "not_reached")
+SAVINGS_BASES = ("measured", "estimated", "unknown")
+ASSISTANCE_SOURCES = ("documentation", "maintainer", "ai_assistant", "other")
 METHOD_SCHEMA = "agentloop.method_result/v1"
 OUTCOMES = ("accepted", "rejected", "abandoned", "in_progress")
 METHOD_KINDS = ("no_optimization", "heuristic_ranking", "manual", "agentloop_pass")
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 _FORBIDDEN = {"name", "email", "phone", "address", "company", "github", "username"}
+_CONTACT = re.compile(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}|https?://", re.IGNORECASE)
 
 
 class RecordError(ValueError):
@@ -64,6 +85,82 @@ def _identifier(value: Any, label: str) -> str:
     return value
 
 
+def _texts(value: Any, depth: int = 0) -> list[str]:
+    if depth > 8:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, Mapping):
+        return [t for item in value.values() for t in _texts(item, depth + 1)]
+    if isinstance(value, list):
+        return [t for item in value for t in _texts(item, depth + 1)]
+    return []
+
+
+def _choice(record: Mapping[str, Any], key: str, allowed: Sequence[str]) -> Any:
+    value = record.get(key)
+    if value not in allowed:
+        raise RecordError(f"{key} must be one of {', '.join(allowed)}")
+    return value
+
+
+def _validate_v2(record: Mapping[str, Any], outcome: Any) -> None:
+    """The fields a version 2 record adds, and how they must agree."""
+    if any(_CONTACT.search(text) for text in _texts(record)):
+        raise RecordError("pilot records must not contain email addresses or links")
+    if record.get("participant_kind") is None:
+        raise RecordError("participant_kind is required in version 2")
+    if record.get("retention_permission") is not True:
+        raise RecordError("retention_permission must be true: keep only records you may retain")
+    owner = _choice(record, "application_owner", APPLICATION_OWNERS)
+    _choice(record, "installation", INSTALLATIONS)
+    _choice(record, "workflow", WORKFLOWS)
+    verified = _choice(record, "verified_outcome", VERIFIED_OUTCOMES)
+    _choice(record, "continued_use", ("yes", "no", "unknown"))
+    checks = record.get("quality_checks")
+    names = ("owner_defined", "frozen_before_candidate", "held_out_separate")
+    if not isinstance(checks, Mapping) or any(type(checks.get(n)) is not bool for n in names):
+        raise RecordError(f"quality_checks needs true or false for {', '.join(names)}")
+    savings = record.get("savings")
+    if not isinstance(savings, Mapping) or savings.get("basis") not in SAVINGS_BASES:
+        raise RecordError(f"savings needs a basis: {', '.join(SAVINGS_BASES)}")
+    for key in ("runtime_pct", "cost_pct"):
+        value = savings.get(key)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int | float)):
+            raise RecordError(f"savings.{key} must be a number or null")
+        if savings["basis"] == "unknown" and value is not None:
+            raise RecordError("unknown savings can't have a value")
+    if savings["basis"] == "measured" and verified not in {
+        "verified_improvement",
+        "rejected_by_checks",
+    }:
+        raise RecordError("measured savings need a candidate that was measured")
+    for item in record.get("setup_failures", []):
+        if not isinstance(item, Mapping) or not isinstance(item.get("detail"), str):
+            raise RecordError("each setup failure needs a step and a detail")
+        _identifier(item.get("step"), "setup failure step")
+    for item in record.get("assistance", []):
+        if not isinstance(item, Mapping) or not isinstance(item.get("detail"), str):
+            raise RecordError("in version 2, assistance items are {step, source, detail}")
+        _identifier(item.get("step"), "assistance step")
+        _choice(item, "source", ASSISTANCE_SOURCES)
+    if outcome == "abandoned":
+        _identifier(record.get("abandoned_at"), "abandoned_at (the step where it stopped)")
+    if outcome == "accepted":
+        if verified != "verified_improvement":
+            raise RecordError("an accepted outcome needs verified_outcome verified_improvement")
+        if not all(checks[n] for n in names):
+            raise RecordError("an accepted change needs owner-defined, frozen, held-out checks")
+    if outcome == "rejected" and verified not in {"rejected_by_checks", "no_candidate"}:
+        raise RecordError(
+            "a rejected outcome needs verified_outcome rejected_by_checks or no_candidate"
+        )
+    if outcome in {"abandoned", "in_progress"} and verified == "verified_improvement":
+        raise RecordError("only an accepted outcome can be a verified improvement")
+    if owner == "participant" and record["participant_kind"] != "independent_developer":
+        raise RecordError("application_owner participant is for independent developers' own apps")
+
+
 def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
     """Check one pilot record and return it with derived minutes."""
     if not isinstance(record, Mapping):
@@ -71,8 +168,8 @@ def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
     personal = sorted(_FORBIDDEN & {str(key).lower() for key in record})
     if personal:
         raise RecordError(f"pilot records must not contain personal fields: {personal}")
-    if record.get("schema") != PILOT_SCHEMA:
-        raise RecordError(f"schema must be {PILOT_SCHEMA}")
+    if record.get("schema") not in {PILOT_SCHEMA, PILOT_SCHEMA_V2}:
+        raise RecordError(f"schema must be {PILOT_SCHEMA} or {PILOT_SCHEMA_V2}")
     _identifier(record.get("participant"), "participant")
     consent = record.get("consent_ref")
     if not isinstance(consent, str) or not consent.strip():
@@ -98,13 +195,22 @@ def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
         raise RecordError("an accepted or rejected outcome needs outcome_at")
     for key in ("failed_steps", "assistance"):
         value = record.get(key, [])
-        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        if not isinstance(value, list) or not all(
+            isinstance(item, str) or (key == "assistance" and isinstance(item, Mapping))
+            for item in value
+        ):
             raise RecordError(f"{key} must be a list of short descriptions")
     effort = record.get("effort_minutes")
     if effort is not None and (
         isinstance(effort, bool) or not isinstance(effort, int | float) or effort < 0
     ):
         raise RecordError("effort_minutes must be a non-negative number")
+
+    kind = record.get("participant_kind")
+    if kind is not None and kind not in PARTICIPANT_KINDS:
+        raise RecordError(f"participant_kind must be one of {', '.join(PARTICIPANT_KINDS)}")
+    if record["schema"] == PILOT_SCHEMA_V2:
+        _validate_v2(record, outcome)
 
     def minutes(key: str) -> float | None:
         moment = milestones[key]
@@ -237,14 +343,127 @@ def compare_methods(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _kind(record: Mapping[str, Any]) -> str:
+    return str(record.get("participant_kind") or "unspecified")
+
+
+def pilot_cohort_report(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Each kind of participant reported separately, with denominators.
+
+    Only ``independent_developer`` records count as independent adoption.
+    Maintainer-run, AI-run and unspecified pilots get their own summaries and
+    are never pooled with them. ``goal`` says whether an externally owned
+    application has completed the workflow: an independent developer's own
+    application, with owner-defined checks frozen before the candidate, ending
+    accepted or rejected. With no independent developer, ``gap`` says so.
+    """
+    checked = [validate_pilot_record(record) for record in records]
+    summarize_pilot(checked)  # refuses duplicate participants
+    kinds = sorted({_kind(r) for r in checked})
+    categories = {k: summarize_pilot([r for r in checked if _kind(r) == k]) for k in kinds}
+    independent = [r for r in checked if _kind(r) == "independent_developer"]
+    v2 = [r for r in independent if r["schema"] == PILOT_SCHEMA_V2]
+
+    def count(key: str, values: Sequence[str]) -> dict[str, int]:
+        return {value: sum(1 for r in v2 if r.get(key) == value) for value in values}
+
+    external = [r for r in v2 if r["application_owner"] == "participant"]
+    completed = [
+        r for r in external
+        if r["outcome"] in {"accepted", "rejected"}
+        and r["quality_checks"]["owner_defined"] and r["quality_checks"]["frozen_before_candidate"]
+    ]  # fmt: skip
+    friction: dict[str, int] = {}
+    for r in v2:
+        steps = {item["step"] for item in r.get("setup_failures", [])}
+        steps |= {item["step"] for item in r.get("assistance", [])}
+        if r["outcome"] == "abandoned":
+            steps.add(r["abandoned_at"])
+        for step in steps:
+            friction[step] = friction.get(step, 0) + 1
+    report: dict[str, Any] = {
+        "schema": COHORT_SCHEMA,
+        "records": len(checked),
+        "by_kind": {k: sum(1 for r in checked if _kind(r) == k) for k in kinds},
+        "categories": categories,
+        "independent": {
+            "participants": len(independent),
+            "version_2_records": len(v2),
+            "externally_owned": len(external),
+            "completed_workflow": len(completed),
+            "verified_outcomes": count("verified_outcome", VERIFIED_OUTCOMES),
+            "savings_basis": {b: sum(1 for r in v2 if r["savings"]["basis"] == b) for b in SAVINGS_BASES},
+            "measured_runtime_pct": [r["savings"]["runtime_pct"] for r in v2
+                                     if r["savings"]["basis"] == "measured"
+                                     and r["savings"].get("runtime_pct") is not None],
+            "continued_use": count("continued_use", ("yes", "no", "unknown")),
+            "assistance_sources": {s: sum(1 for r in v2 for item in r.get("assistance", [])
+                                          if item["source"] == s) for s in ASSISTANCE_SOURCES},
+            "friction_by_step": dict(sorted(friction.items(), key=lambda kv: (-kv[1], kv[0]))),
+        },
+        "goal": {
+            "externally_owned_application_completed": bool(completed),
+            "status": "met" if completed else "open",
+        },
+        "limits": "A small consenting cohort, not a population estimate. Kinds are never pooled.",
+    }  # fmt: skip
+    if not independent:
+        report["gap"] = (
+            "No independent developer has taken part. The records here are maintainer-run, "
+            "AI-run or unspecified, so independent adoption is unmeasured."
+        )
+    return report
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """``python -m agentloop.pilot_records report RECORD.json ...`` prints the cohort report."""
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(prog="python -m agentloop.pilot_records")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("report", help="report pilot records by kind of participant").add_argument(
+        "records", nargs="*"
+    )
+    sub.add_parser("check", help="validate pilot records").add_argument("records", nargs="+")
+    args = parser.parse_args(argv)
+    try:
+        records = [json.loads(Path(path).read_text(encoding="utf-8")) for path in args.records]
+        if args.command == "check":
+            for path, record in zip(args.records, records, strict=True):
+                validate_pilot_record(record)
+                print(f"ok {path}")
+            return 0
+        print(json.dumps(pilot_cohort_report(records), indent=2))
+    except (OSError, ValueError) as error:
+        print(f"error: {error}")
+        return 1
+    return 0
+
+
 __all__ = [
+    "APPLICATION_OWNERS",
+    "ASSISTANCE_SOURCES",
+    "COHORT_SCHEMA",
+    "INSTALLATIONS",
     "METHOD_KINDS",
     "METHOD_SCHEMA",
     "OUTCOMES",
+    "PARTICIPANT_KINDS",
     "PILOT_SCHEMA",
+    "PILOT_SCHEMA_V2",
+    "SAVINGS_BASES",
+    "VERIFIED_OUTCOMES",
+    "WORKFLOWS",
     "RecordError",
     "compare_methods",
+    "pilot_cohort_report",
     "summarize_pilot",
     "validate_method_result",
     "validate_pilot_record",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
