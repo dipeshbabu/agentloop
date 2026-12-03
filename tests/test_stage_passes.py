@@ -218,6 +218,11 @@ def test_a_later_round_that_found_nothing_new_is_switched_off_with_its_rephrase(
     assert '"second_round": false' in candidate["diff"]
 
 
+def test_a_later_round_that_found_nothing_at_all_is_switched_off(repo):
+    candidate = run("stage.skip_redundant_retrieval", RETRIEVE, repo, retrieval_trace(later=()))
+    assert candidate["status"] == "proposed", candidate["reasons"]
+
+
 def test_a_later_round_that_found_something_new_is_kept(repo):
     trace = retrieval_trace(later=("b", "c"))
     assert "returned results earlier `retrieve` calls had not" in reasons(

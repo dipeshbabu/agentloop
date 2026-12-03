@@ -162,6 +162,8 @@ def status_command(
         f"State: {status['state']}; attempts recorded: {status['attempts']}",
         f"Plan: {status['plan_id']}",
         "Records: intact" if integrity["intact"] else f"Records: CHANGED ({integrity['problem']})",
+        *(["Checkout: moved from the frozen commit; resuming needs it back"]
+          if status["checkout_moved"] and not status["finished"] else []),
         f"Verdict: {status['verdict'] or 'not yet'}",
         f"Next: {status['next']}",
     ])  # fmt: skip
@@ -188,8 +190,12 @@ def review_command(
     ]
     if measured["improvement_interval_pct"]:
         lower, upper = measured["improvement_interval_pct"]
-        lines.append(f"Measured on {measured['held_out_pairs']} held-out pairs: "
-                     f"{lower:.2f}% to {upper:.2f}% improvement")  # fmt: skip
+        if isinstance(lower, int | float) and isinstance(upper, int | float):
+            lines.append(f"Measured on {measured['held_out_pairs']} held-out pairs: "
+                         f"{lower:.2f}% to {upper:.2f}% improvement")  # fmt: skip
+        else:
+            lines.append(f"Measured on {measured['held_out_pairs']} held-out pairs: "
+                         "the improvement interval wasn't computed")  # fmt: skip
     for item in review["bindings"]:
         lines.append(f"  {item['rule_id']} -> {item.get('pass') or '-'}: {item['status']}"
                      + (f" ({item['candidate']})" if item.get("candidate") else ""))  # fmt: skip

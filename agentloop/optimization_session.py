@@ -359,8 +359,14 @@ class Session:
 
     # Integrity ---------------------------------------------------------------------
 
-    def verify(self) -> dict[str, Any]:
-        """Check the frozen state, journal chain and candidates; raise on tampering."""
+    def verify(self, *, check_revision: bool = True) -> dict[str, Any]:
+        """Check the frozen state, journal chain and candidates; raise on tampering.
+
+        ``check_revision`` also requires the checkout to be at the frozen
+        commit, which running and resuming need. A finished session's records
+        stay valid after the checkout moves on, for example once its
+        recommendation is applied and committed.
+        """
         data = self.data()
         frozen = data.get("frozen") or {}
         if frozen.get("schema") != SESSION_SCHEMA:
@@ -374,7 +380,10 @@ class Session:
         ):
             raise SessionError("the frozen plan was changed after the session started")
         repo = Path(frozen["repo"])
-        if _git(["rev-parse", "HEAD"], repo).strip() != frozen["source_revision"]:
+        if (
+            check_revision
+            and _git(["rev-parse", "HEAD"], repo).strip() != frozen["source_revision"]
+        ):
             raise SessionError(
                 "the checkout moved from the frozen source revision; start a new session"
             )
@@ -436,7 +445,11 @@ class Session:
         status_before = _git(["status", "--porcelain=v1", "--untracked-files=all"], repo)
         workspace = _Workspaces(repo, frozen)
         try:
-            if data["state"] == "frozen":
+            if data["state"] == "searched" and not (self.root / "search.json").is_file():
+                # Interrupted between finishing the search and saving it: the
+                # journal replays every attempt, so search again from it.
+                self._advance("candidates_bound", last_stop="search_not_saved")
+            if self.data()["state"] == "frozen":
                 notify("Capturing the baseline on the tuning tasks")
                 try:
                     baseline = self._baseline(workspace, cancel)
@@ -458,8 +471,8 @@ class Session:
                 if search["stop_reason"] in {"cancelled", "interrupted"}:
                     self._advance("candidates_bound", last_stop=search["stop_reason"])
                     return {"status": "interrupted", "resume": str(self.root)}
-                self._advance("searched", search_sha256=_sha(search))
                 _write_atomic(self.root / "search.json", search)
+                self._advance("searched", search_sha256=_sha(search))
             notify("Writing the report")
             status_after = _git(["status", "--porcelain=v1", "--untracked-files=all"], repo)
             report = self._report(checkout_unchanged=status_after == status_before)

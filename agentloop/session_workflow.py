@@ -169,11 +169,18 @@ def session_status(directory: str | os.PathLike[str]) -> dict[str, Any]:
     data = session.data()
     frozen = data.get("frozen") or {}
     try:
-        checked = session.verify()
+        checked = session.verify(check_revision=False)
         integrity: dict[str, Any] = {"intact": True}
     except SessionError as error:
         checked = None
         integrity = {"intact": False, "problem": str(error)}
+    head = None
+    if frozen.get("repo"):
+        try:
+            head = _git(["rev-parse", "HEAD"], Path(frozen["repo"])).strip()
+        except SessionError:
+            head = None
+    moved = head is not None and head != frozen.get("source_revision")
     report_path = session.root / "report.json"
     report = _read(report_path) if report_path.is_file() else None
     return {
@@ -185,6 +192,8 @@ def session_status(directory: str | os.PathLike[str]) -> dict[str, Any]:
         "attempts": checked["attempts"] if checked else None,
         "interrupted": data.get("last_stop"),
         "integrity": integrity,
+        # Resuming needs the frozen commit; a finished session's records don't.
+        "checkout_moved": moved,
         "verdict": report.get("verdict") if report else None,
         "finished": data.get("state") == "reported",
         "next": (
