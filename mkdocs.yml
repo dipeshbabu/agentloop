@@ -170,6 +170,7 @@ nav:
       - Calibration: CALIBRATION.md
       - Optimization benchmark (Dec 2026): OPTIMIZATION_BENCHMARK_2026_12.md
       - Optimization benchmark (Nov 2026): OPTIMIZATION_BENCHMARK.md
+      - Independent developer pilots: HUMAN_PILOTS.md
       - Real-agent study: REAL_AGENT_STUDY.md
       - Research guide: RESEARCH.md
       - Adoption and measurement gaps: ADOPTION_GAPS.md
