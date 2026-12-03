@@ -1,0 +1,244 @@
+{
+  "ablations": {
+    "coding": {
+      "no_check": {
+        "check": false
+      }
+    },
+    "extraction": {
+      "no_check": {
+        "check": false
+      },
+      "no_second_round": {
+        "second_round": false
+      }
+    },
+    "math": {
+      "no_check": {
+        "check": false
+      }
+    }
+  },
+  "agentloop": {
+    "commit": "b6a777c8903731b426513c24088adbbc2b75d08d",
+    "version": "0.3.0"
+  },
+  "code": {
+    "agentloop/cross_run.py": "490ab0066dcf27ae294692838fa7408fe5e1c006ebfef08c78808d55ae1d8ed4",
+    "examples/cross_run_eval/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/cross_run_eval/run.py": "c173705a4e93b26df246467b9dc808ee9ba1e395882fe1ca0d93fffeba536f1c",
+    "examples/optimization_benchmark_v04/__init__.py": "7f99d6319e9087d9fb2f2b3b64a19f0ed9e2b8244aab5b461a578e8362c2e080",
+    "examples/optimization_benchmark_v04/agent_repo/agent.py": "4a6c23719df2aa576f4cd15423cc7d4a0f159c6e4f19fba48c9d9c496a9382a4",
+    "examples/optimization_benchmark_v04/agent_repo/bench_model.py": "23cfbe3c5f41b589e8997df4f87c164c2d5781da9d6e7467030543f23e63b731",
+    "examples/optimization_benchmark_v04/agent_repo/runner.py": "d3977cae36b6ca9f694b3f87693adac2ee17cda21e766233da3bc5b298523418",
+    "examples/optimization_benchmark_v04/report.py": "a329b5d6bf130577e8ea086d1ec5f393f4fdf91c5e0ece7b63cb45496a284f1b",
+    "examples/optimization_benchmark_v04/run.py": "0f3795cdeff7bc70fd7f0184c0cc50c5b78ada82a74397189399c277fc6f39d8",
+    "examples/optimization_benchmark_v04/scorers.py": "ddda96b1620c870a063a4cf2c41c75750efda462db8761aef7c127d70ce7e39f"
+  },
+  "condition_on": [
+    "size"
+  ],
+  "cross_run_defaults": {
+    "max_change_rate": 0.25,
+    "max_disagreement_share": 0.1,
+    "max_drift": 0.25,
+    "max_unknown_share": 0.2,
+    "min_tasks": 12
+  },
+  "defaults": {
+    "coding": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "extraction": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    },
+    "math": {
+      "check": true,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    }
+  },
+  "excluded_prior_tasks": 210,
+  "feature_rule": "size is long when the task input is longer than the workload's median",
+  "frozen_at": "2026-12-02T03:34:59Z",
+  "label_rule": "removable: no confirmation task worse and a saving interval above zero",
+  "model": {
+    "file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "server": "--parallel 4 --ctx-size 8192",
+    "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+  },
+  "per_trace_rule": "flagged: the rule fires on at least half the discovery traces",
+  "platform": "win32",
+  "python": "3.13.12",
+  "repetitions": 2,
+  "roles": {
+    "coding": {
+      "review_code": "check"
+    },
+    "extraction": {
+      "check_answer": "check",
+      "rephrase": "rephrase",
+      "retrieve": "retrieve"
+    },
+    "math": {
+      "check_math": "check"
+    }
+  },
+  "schema": "agentloop.cross_run_eval/v1",
+  "seed": 443,
+  "sizes": {
+    "confirmation": 16,
+    "discovery": 16
+  },
+  "sources": {
+    "HumanEval.jsonl.gz": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+    "gsm8k-LICENSE.txt": "86bbb73e855821d7c401912fd4bf82e34313e6e3b6fd6f909f2b6cc9e209a53b",
+    "gsm8k-test.jsonl": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+    "human-eval-LICENSE.txt": "bcba3de214851cce46ed5af42d6698044616eeace887c3231bc7a20474ab639e",
+    "squad-dev-v2.0.json": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
+  },
+  "splits": {
+    "coding": {
+      "confirmation": [
+        "HumanEval/6",
+        "HumanEval/12",
+        "HumanEval/87",
+        "HumanEval/4",
+        "HumanEval/151",
+        "HumanEval/116",
+        "HumanEval/126",
+        "HumanEval/139",
+        "HumanEval/45",
+        "HumanEval/73",
+        "HumanEval/80",
+        "HumanEval/160",
+        "HumanEval/163",
+        "HumanEval/96",
+        "HumanEval/38",
+        "HumanEval/112"
+      ],
+      "discovery": [
+        "HumanEval/109",
+        "HumanEval/2",
+        "HumanEval/146",
+        "HumanEval/108",
+        "HumanEval/107",
+        "HumanEval/50",
+        "HumanEval/7",
+        "HumanEval/91",
+        "HumanEval/85",
+        "HumanEval/5",
+        "HumanEval/42",
+        "HumanEval/144",
+        "HumanEval/117",
+        "HumanEval/114",
+        "HumanEval/125",
+        "HumanEval/27"
+      ]
+    },
+    "extraction": {
+      "confirmation": [
+        "squad-572a1dbb3f37b319004786f6",
+        "squad-5737aafd1c456719005744fc",
+        "squad-5ad278add7d075001a429574",
+        "squad-5a6cdddf4eec6b001a80a65e",
+        "squad-5729f24baf94a219006aa6df",
+        "squad-5a2eb95ca83784001a7d2429",
+        "squad-5711619950c2381900b54aaf",
+        "squad-5ad2678ad7d075001a42922e",
+        "squad-5727cb4b2ca10214002d9676",
+        "squad-5a38b5bca4b263001a8c18bc",
+        "squad-5726ba2c708984140094cf5b",
+        "squad-571cb010dd7acb1400e4c12c",
+        "squad-57339eb9d058e614000b5efa",
+        "squad-572ff932a23a5019007fcbd8",
+        "squad-5a550f98134fea001a0e18a0",
+        "squad-5ad0470477cf76001a686f82"
+      ],
+      "discovery": [
+        "squad-5ad03aa977cf76001a686e8a",
+        "squad-5ad27473d7d075001a4294ea",
+        "squad-5a1c8753b4fb5d0018714668",
+        "squad-572745c6708984140094db9b",
+        "squad-5ad25d39d7d075001a428ed9",
+        "squad-5a668c1af038b7001ab0bfa7",
+        "squad-5ad50f1c5b96ef001a10ab30",
+        "squad-5a592c9d3e1742001a15cfd7",
+        "squad-5705edcd52bb8914006896cd",
+        "squad-5ad243a7d7d075001a428a07",
+        "squad-5ad4e90e5b96ef001a10a60a",
+        "squad-5ad4abe25b96ef001a109d65",
+        "squad-5ad2467ad7d075001a428af6",
+        "squad-57300580b2c2fd1400568750",
+        "squad-5a823e6f31013a001a335330",
+        "squad-5a25bb0bef59cd001a623cb3"
+      ]
+    },
+    "math": {
+      "confirmation": [
+        "gsm8k-975",
+        "gsm8k-499",
+        "gsm8k-193",
+        "gsm8k-931",
+        "gsm8k-1070",
+        "gsm8k-1260",
+        "gsm8k-1071",
+        "gsm8k-400",
+        "gsm8k-967",
+        "gsm8k-66",
+        "gsm8k-763",
+        "gsm8k-530",
+        "gsm8k-885",
+        "gsm8k-944",
+        "gsm8k-1027",
+        "gsm8k-203"
+      ],
+      "discovery": [
+        "gsm8k-268",
+        "gsm8k-45",
+        "gsm8k-568",
+        "gsm8k-712",
+        "gsm8k-612",
+        "gsm8k-229",
+        "gsm8k-591",
+        "gsm8k-478",
+        "gsm8k-26",
+        "gsm8k-749",
+        "gsm8k-1227",
+        "gsm8k-1159",
+        "gsm8k-1093",
+        "gsm8k-252",
+        "gsm8k-702",
+        "gsm8k-681"
+      ]
+    }
+  },
+  "steps": {
+    "coding:no_check": [
+      "check",
+      "unchanged_output"
+    ],
+    "extraction:no_check": [
+      "check",
+      "unchanged_output"
+    ],
+    "extraction:no_second_round": [
+      "retrieve",
+      "repeated_result"
+    ],
+    "math:no_check": [
+      "check",
+      "unchanged_output"
+    ]
+  },
+  "tasks_sha256": {
+    "coding": "8e0bb4b88842210d29372e1ec230df7e55ed546767c76f75e2a01cc863061109",
+    "extraction": "2fda8cecfcd1c4c1ed2370d4f546f1b9feb060bf332b8b92a08e2340692f6204",
+    "math": "810029c723db414f94e490195c3802f70ff5ad0db8397fcc0af441b140431a04"
+  }
+}

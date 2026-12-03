@@ -1,0 +1,29 @@
+{
+  "schema": "agentloop.pilot_record/v2",
+  "participant": "p01",
+  "participant_kind": "independent_developer",
+  "consent_ref": "private-consent-log#p01",
+  "retention_permission": true,
+  "application_category": "coding_agent",
+  "application_owner": "participant",
+  "agentloop_version": "0.3.0",
+  "installation": "fresh_package",
+  "workflow": "session",
+  "started_at": "2026-12-10T14:00:00+00:00",
+  "first_valid_trace_at": null,
+  "first_useful_finding_at": null,
+  "outcome": "in_progress",
+  "outcome_at": null,
+  "quality_checks": {
+    "owner_defined": true,
+    "frozen_before_candidate": false,
+    "held_out_separate": false
+  },
+  "verified_outcome": "not_reached",
+  "savings": {"basis": "unknown", "runtime_pct": null, "cost_pct": null},
+  "continued_use": "unknown",
+  "setup_failures": [],
+  "failed_steps": [],
+  "assistance": [],
+  "effort_minutes": null
+}
