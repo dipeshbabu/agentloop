@@ -7,6 +7,8 @@ trace, study, receipt, API and database schema versions.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
 ### Added
 
 - An independent developer pilot protocol (#444). Pilot records gain a
@@ -967,7 +969,8 @@ trace, study, receipt, API and database schema versions.
 - Optional live-provider validation, Harbor post-job plugins, active approval
   resolution and research trajectory export remain outside this release.
 
-[Unreleased]: https://github.com/dipeshbabu/agentloop/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/dipeshbabu/agentloop/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/dipeshbabu/agentloop/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dipeshbabu/agentloop/compare/v0.2.10...v0.3.0
 [0.2.10]: https://github.com/dipeshbabu/agentloop/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/dipeshbabu/agentloop/compare/v0.2.8...v0.2.9
