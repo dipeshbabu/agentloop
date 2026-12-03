@@ -7,6 +7,20 @@ trace, study, receipt, API and database schema versions.
 
 ## [Unreleased]
 
+### Added
+
+- `record_model_usage(input_tokens, output_tokens)` reports a model call's token
+  counts from inside `trace_model_call` or a `@traceable(kind="model")`
+  function, for clients that learn usage only from the response. Before, such
+  calls recorded no counts (`unavailable`), so cost was unknown and the
+  smaller-model finding never applied to them.
+
+### Fixed
+
+- On Windows, a timed-out or cancelled command's process tree is no longer
+  reported as not stopped when one of its processes exited while `taskkill` was
+  stopping it. A second `taskkill` pass now settles whether anything is left.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added
