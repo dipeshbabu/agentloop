@@ -54,8 +54,32 @@ def _row(param, default: str) -> dict:
         "multiple": param.multiple,
         "is_flag": bool(getattr(param, "is_flag", False)),
         "hidden": bool(getattr(param, "hidden", False)),
-        "type": getattr(param.type, "name", type(param.type).__name__),
+        "type": _type_name(param),
     }
+
+
+_SCALARS = {"bool": "boolean", "Path": "path"}
+
+
+def _type_name(param) -> str:
+    """Click's name for a parameter's type, from any supported Typer.
+
+    Typer 0.29 replaced ``param.type`` with a type descriptor. Derive the same
+    names from it, so the snapshot keeps checking the CLI rather than Typer.
+    """
+    if hasattr(param, "type"):
+        return getattr(param.type, "name", type(param.type).__name__)
+    described = param.type_descriptor
+    if described.is_choice:
+        return "choice"
+    if described.is_path:
+        return "path"
+    if described.is_ranged:
+        return f"{described.ranged_type_name} range"
+    name = param.bare_type()
+    if described.is_list:
+        name = name.removeprefix("list[").removesuffix("]")
+    return _SCALARS.get(name, name)
 
 
 def _walk(command, path: list[str]) -> list[dict]:
