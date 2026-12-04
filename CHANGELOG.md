@@ -18,8 +18,9 @@ trace, study, receipt, API and database schema versions.
 ### Fixed
 
 - On Windows, a timed-out or cancelled command's process tree is no longer
-  reported as not stopped when one of its processes exited while `taskkill` was
-  stopping it. A second `taskkill` pass now settles whether anything is left.
+  reported as not stopped when its parent exited on its own while `taskkill`
+  stopped its children (as a Python launcher does). `taskkill` exits 255 in
+  that case; a second pass now confirms nothing is left.
 
 ## [0.3.1] - 2026-12-03
 
