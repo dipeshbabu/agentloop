@@ -1,0 +1,357 @@
+{
+  "acceptance": {
+    "baseline_runs_below_quality_floor": 0,
+    "contract": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 445,
+      "tail_quantile": 0.9
+    },
+    "effect": {
+      "case_summary": {
+        "count": 16,
+        "max": 22.3338342980793,
+        "mean": -25.452256598708413,
+        "median": -19.940977902866038,
+        "min": -85.39901477275457,
+        "missing_count": 0,
+        "p05": -70.75556906779975,
+        "p25": -43.967301128033554,
+        "p75": -4.431729400426482,
+        "p95": 12.180132314548905
+      },
+      "interval": {
+        "confidence": 0.95,
+        "lower": -39.71287684594877,
+        "method": "percentile_bootstrap_equal_weight_task_means",
+        "samples": 2000,
+        "seed": 445,
+        "status": "computed",
+        "task_count": 16,
+        "upper": -11.86405543371127
+      },
+      "planned_cases": 16,
+      "status": "below_threshold",
+      "unit": "percent improvement over the paired baseline, averaged per case"
+    },
+    "indeterminate_because": [],
+    "pairs": 32,
+    "primary": {
+      "direction": "min",
+      "metric": "runtime_ms"
+    },
+    "rejected_because": [
+      "the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%"
+    ],
+    "schema": "agentloop.acceptance/v1",
+    "secondary_limits": {},
+    "tail": null,
+    "verdict": "rejected"
+  },
+  "applied": false,
+  "attempts": 72,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad4e90e5b96ef001a10a608"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-570d4329fed7b91900d45dd7"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572885c44b864d1900164a7a"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572671a5f1498d1400e8dfe4"
+    }
+  ],
+  "bindings": [
+    {
+      "finding_ids": [
+        "al_parallelize_tools_258f25c70ce7",
+        "al_parallelize_tools_7e2638992505",
+        "al_parallelize_tools_d2dcdf44d1f7",
+        "al_parallelize_tools_8b31bf4f3ff7"
+      ],
+      "pass": "ast.memoize_pure_function",
+      "reasons": [
+        "the config has no settings for ast.memoize_pure_function"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572671a5f1498d1400e8dfe4"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_parallelize_tools_258f25c70ce7",
+        "al_parallelize_tools_7e2638992505",
+        "al_parallelize_tools_d2dcdf44d1f7",
+        "al_parallelize_tools_8b31bf4f3ff7"
+      ],
+      "pass": "schedule.concurrent_tools",
+      "receipt_sha256": "50171ba14aede21ec373470c803cf7f81ff080b9cebc3cd6b2ba401bf3f7f70c",
+      "request": {
+        "adapter": "agentloop.tool_scheduling.ToolScheduler",
+        "finding": {
+          "affected_spans": [
+            "evt_2cb0f4025a4e496f",
+            "evt_3a075941be26490b",
+            "evt_65647911d44a4b05",
+            "evt_7f85309bed454d36",
+            "evt_8827a97d65214696",
+            "evt_ba768c4c095e42e5"
+          ],
+          "finding_id": "al_parallelize_tools_258f25c70ce7",
+          "observations": {
+            "cumulative_span_time_ms": 7882.949,
+            "evidence_level": "observed",
+            "recommended_action": "test_parallelization",
+            "timing": "non_overlapping",
+            "tool_call_count": 6,
+            "tool_name": "judge_paragraph"
+          },
+          "rule_id": "parallelize_tools"
+        },
+        "on_error": "stop",
+        "rate_limit": {
+          "max_concurrent_calls": 4
+        },
+        "result_order": "serial",
+        "switch": {
+          "file": "agent.json",
+          "from": 1,
+          "pointer": "/lookup/max_concurrency",
+          "to": 4
+        },
+        "tools": [
+          "judge_paragraph"
+        ]
+      },
+      "rule_id": "parallelize_tools",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572671a5f1498d1400e8dfe4"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    },
+    {
+      "finding_ids": [
+        "al_parallelize_tools_258f25c70ce7",
+        "al_parallelize_tools_7e2638992505",
+        "al_parallelize_tools_d2dcdf44d1f7",
+        "al_parallelize_tools_8b31bf4f3ff7"
+      ],
+      "pass": "stage.request_local_reuse",
+      "reasons": [
+        "the config has no settings for stage.request_local_reuse"
+      ],
+      "rule_id": "parallelize_tools",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572671a5f1498d1400e8dfe4"
+      ],
+      "title": "Parallelize repeated `judge_paragraph` tool calls"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_8abd076ab90b",
+        "al_route_to_smaller_model_fa342f8f40dd",
+        "al_route_to_smaller_model_bbd6bc5c0e85",
+        "al_route_to_smaller_model_1712237eacc0",
+        "al_route_to_smaller_model_77e62b0f6ad5",
+        "al_route_to_smaller_model_7a5b13ec3577",
+        "al_route_to_smaller_model_528e6cdfdf3c",
+        "al_route_to_smaller_model_ef4c7eb438ce",
+        "al_route_to_smaller_model_d97d896c0bd7",
+        "al_route_to_smaller_model_aaa67dc73838",
+        "al_route_to_smaller_model_fcdfc9bd1030",
+        "al_route_to_smaller_model_86aeffb026a8"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572671a5f1498d1400e8dfe4",
+        "squad-572671a5f1498d1400e8dfe4",
+        "squad-572671a5f1498d1400e8dfe4"
+      ],
+      "title": "Check quality before routing `judge` to a smaller model"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 200,
+      "used": 72
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 1233.73826,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 10800,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_2cb0f4025a4e496f",
+          "evt_3a075941be26490b",
+          "evt_65647911d44a4b05",
+          "evt_7f85309bed454d36",
+          "evt_8827a97d65214696",
+          "evt_ba768c4c095e42e5"
+        ],
+        "basis": "declared dependencies, effects and state keys",
+        "groups": [
+          {
+            "critical_path_ms": 1988.234,
+            "effective_dependencies": {
+              "evt_2cb0f4025a4e496f": [],
+              "evt_3a075941be26490b": [],
+              "evt_65647911d44a4b05": [],
+              "evt_7f85309bed454d36": [],
+              "evt_8827a97d65214696": [],
+              "evt_ba768c4c095e42e5": []
+            },
+            "observed_ms": 7895.479,
+            "parent": null,
+            "plan_hash": "d6378e2be52e2b6a0ab914c35e470ecdfd5cdd8d8ce3c56d6cc106e6bfd7ec0c",
+            "predicted_ms": 2225.712,
+            "resource_conflicts": [],
+            "serial_order": [
+              "evt_8827a97d65214696",
+              "evt_ba768c4c095e42e5",
+              "evt_65647911d44a4b05",
+              "evt_3a075941be26490b",
+              "evt_7f85309bed454d36",
+              "evt_2cb0f4025a4e496f"
+            ]
+          }
+        ],
+        "measured": null,
+        "predicted_savings": {
+          "basis": "simulated",
+          "gain_ms": 5669.767,
+          "gain_pct_of_run": 62.009,
+          "observed_ms": 7895.479,
+          "predicted_ms": 2225.712
+        },
+        "preserved": [
+          "results are returned in serial order",
+          "at most 4 calls run at once",
+          "on_error: stop",
+          "cancellation and deadlines from ToolScheduler.execute",
+          "no retries are added"
+        ],
+        "switch": {
+          "file": "agent.json",
+          "from": 1,
+          "pointer": "/lookup/max_concurrency",
+          "to": 4
+        },
+        "validation_obligations": [
+          "every held-out run completes with independent quality; a faster but incomplete run fails",
+          "measure serial and concurrent runtime on the same frozen tasks and compare the measured gain with the simulation"
+        ]
+      },
+      "pass": {
+        "id": "schedule.concurrent_tools",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "50171ba14aede21ec373470c803cf7f81ff080b9cebc3cd6b2ba401bf3f7f70c",
+      "rollback": "discard the candidate worktree, or set the concurrency back"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "368e6a2042a3514c48862ef58d5581d988a67adb0e029e737b7b67a6bf5b6888",
+    "manifest_sha256": "bc59b5e0bf89e3dec152bfb575cc2ce825b8f83d0841800280629ae9fc78babe",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "4cafdac69aa8b4534218764405773d13e81bc4139ed52af53c9accc808addc27"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [
+    {
+      "basis": "simulated from baseline durations; measured on held-out pairs",
+      "candidate": "c1",
+      "measured_interval_pct": [
+        -39.71287684594877,
+        -11.86405543371127
+      ],
+      "simulated_gain_pct": 62.009,
+      "simulation_inside_interval": false
+    }
+  ],
+  "reason": "the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "5d7f6f2a1e4491db092cb1ba141bb68f98c13e0b31cb1ac03d5762e360a014ef",
+  "shadow_proposals": {},
+  "source_revision": "5e3bd88c9a627504ccf1115b52ead8fb148352ea",
+  "verdict": "rejected"
+}

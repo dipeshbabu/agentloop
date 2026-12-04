@@ -1,0 +1,98 @@
+{
+  "_after": {
+    "agent.json": "{\r\n  \"workload\": \"extraction\",\r\n  \"extraction\": {\r\n    \"model\": \"large\",\r\n    \"second_round\": true,\r\n    \"check\": false\r\n  },\r\n  \"guard\": null\r\n}\r\n"
+  },
+  "_session_name": "c2",
+  "_session_sha256": "0caaeb23a9d0ba01d13d3f9b40e484cefa8a4198481010ddedb3d26183f01fbd",
+  "changes": [
+    {
+      "after_sha256": "519fcc576f2c5dcba7d54dd4f024b0707bc43ea5daae407a9892e17ba55c6d11",
+      "before_sha256": "84c0a23bb4d90f9cd78a93e29827c6ac013a614e74dfcc345992cc156ce143b7",
+      "changed_lines": [
+        6
+      ],
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "path": "agent.json"
+    }
+  ],
+  "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+  "dry_run": true,
+  "evidence": {
+    "affected_spans": [
+      "evt_d60b81639e914031"
+    ],
+    "basis": "content_fingerprint",
+    "calls": 1,
+    "declared_by_host": {
+      "allow_skip": true,
+      "compliance": false,
+      "effect": "none",
+      "required": false,
+      "role": "verifier",
+      "span_name": "check_answer",
+      "when_skipped": "pass_input_through"
+    },
+    "measured": null,
+    "predicted_savings": {
+      "baseline_duration_ms": 1290.036,
+      "basis": "estimate",
+      "calls": 1,
+      "note": "the duration these calls took in the baseline; the session measures the change"
+    },
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/extraction/check",
+      "to": false
+    },
+    "unchanged_calls": 1,
+    "validation_obligations": [
+      "independent task quality on held-out tasks does not drop with the switch changed",
+      "no call that failed or changed its input in the baseline is skipped",
+      "declared effects and required stages are unchanged",
+      "latency and cost are measured on paired runs, not taken from the estimate"
+    ]
+  },
+  "objective": "latency and cost of the stage's calls",
+  "pass": {
+    "id": "stage.skip_unchanged_check",
+    "kind": "config",
+    "version": "1"
+  },
+  "reasons": [],
+  "receipt_sha256": "8107561876a6224958e5d337d408e2ea51869eb52e789f8db280876958f222ee",
+  "request": {
+    "allow_skip": true,
+    "compliance": false,
+    "effect": "none",
+    "finding": {
+      "affected_spans": [
+        "evt_d60b81639e914031"
+      ],
+      "finding_id": "al_unchanged_output_95a55d3b81bb",
+      "observations": {
+        "basis": "content_fingerprint",
+        "changed_spans": [],
+        "fingerprinted_calls": 1,
+        "span_name": "check_answer",
+        "unchanged_calls": 1,
+        "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+      },
+      "rule_id": "unchanged_output"
+    },
+    "required": false,
+    "role": "verifier",
+    "span_name": "check_answer",
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/extraction/check",
+      "to": false
+    },
+    "when_skipped": "pass_input_through"
+  },
+  "rollback": "discard the candidate worktree, or set the switch back to its 'from' value",
+  "schema": "agentloop.transformation/v1",
+  "status": "proposed",
+  "validation": "paired held-out replay with an independent task-quality scorer; never accepted from equal digests or estimated durations alone"
+}

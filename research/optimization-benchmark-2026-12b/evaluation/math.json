@@ -1,0 +1,1107 @@
+{
+  "configs": {
+    "ablation:no_check": {
+      "check": false,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    },
+    "heuristic": {
+      "check": true,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    },
+    "manual": {
+      "check": true,
+      "max_steps": 6,
+      "model": "small",
+      "parse_retries": 2
+    },
+    "none": {
+      "check": true,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    },
+    "v04": {
+      "check": true,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    }
+  },
+  "held_out_runs": {
+    "{\"check\": false, \"max_steps\": 6, \"model\": \"large\", \"parse_retries\": 2}": {
+      "gsm8k-1007": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5810.3205999941565,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-1007.json",
+          "wall_ms": 6887.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 19495.9205999985,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-1007.json",
+          "wall_ms": 25300.1
+        }
+      ],
+      "gsm8k-1087": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4277.4329999956535,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-1087.json",
+          "wall_ms": 5282.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5198.239899997134,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-1087.json",
+          "wall_ms": 6210.3
+        }
+      ],
+      "gsm8k-1092": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5032.393300003605,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-1092.json",
+          "wall_ms": 6241.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6973.679300004733,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-1092.json",
+          "wall_ms": 8496.9
+        }
+      ],
+      "gsm8k-124": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 3885.1925000053598,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-124.json",
+          "wall_ms": 4893.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4034.1676999960328,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-124.json",
+          "wall_ms": 4952.2
+        }
+      ],
+      "gsm8k-1272": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7267.189699996379,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-1272.json",
+          "wall_ms": 9282.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5403.870599999209,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-1272.json",
+          "wall_ms": 6762.4
+        }
+      ],
+      "gsm8k-1279": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5432.0919000019785,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-1279.json",
+          "wall_ms": 6641.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8987.40280000493,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-1279.json",
+          "wall_ms": 11253.3
+        }
+      ],
+      "gsm8k-305": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13948.82779999898,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-305.json",
+          "wall_ms": 17694.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3755.2897999994457,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-305.json",
+          "wall_ms": 4781.6
+        }
+      ],
+      "gsm8k-332": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4284.670500004722,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-332.json",
+          "wall_ms": 5326.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 23875.80429999798,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-332.json",
+          "wall_ms": 25619.1
+        }
+      ],
+      "gsm8k-555": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4459.953300000052,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-555.json",
+          "wall_ms": 5529.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3962.822399997094,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-555.json",
+          "wall_ms": 4874.8
+        }
+      ],
+      "gsm8k-560": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4806.016799993813,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-560.json",
+          "wall_ms": 5917.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5123.595500001102,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-560.json",
+          "wall_ms": 6173.3
+        }
+      ],
+      "gsm8k-564": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5590.1720999972895,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-564.json",
+          "wall_ms": 7166.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6283.849400002509,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-564.json",
+          "wall_ms": 8486.9
+        }
+      ],
+      "gsm8k-658": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8833.210799995868,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-658.json",
+          "wall_ms": 9702.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 52602.67309999472,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-658.json",
+          "wall_ms": 55755.8
+        }
+      ],
+      "gsm8k-676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8216.250899997249,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-676.json",
+          "wall_ms": 9736.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6624.287499995262,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-676.json",
+          "wall_ms": 7637.1
+        }
+      ],
+      "gsm8k-804": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5262.5563999972655,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-804.json",
+          "wall_ms": 6919.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8767.141699994681,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-804.json",
+          "wall_ms": 10607.8
+        }
+      ],
+      "gsm8k-860": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5781.8828000017675,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-860.json",
+          "wall_ms": 6923.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 18846.754799997143,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-860.json",
+          "wall_ms": 20271.5
+        }
+      ],
+      "gsm8k-887": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4827.254099996935,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r0--gsm8k-887.json",
+          "wall_ms": 5776.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4193.120500000077,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-a02ad636-r1--gsm8k-887.json",
+          "wall_ms": 5208.6
+        }
+      ]
+    },
+    "{\"check\": true, \"max_steps\": 6, \"model\": \"large\", \"parse_retries\": 2}": {
+      "gsm8k-1007": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6721.093699998164,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-1007.json",
+          "wall_ms": 7818.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14669.215100002475,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-1007.json",
+          "wall_ms": 16055.8
+        }
+      ],
+      "gsm8k-1087": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5731.286400005047,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-1087.json",
+          "wall_ms": 6708.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14155.774799997744,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-1087.json",
+          "wall_ms": 15127.3
+        }
+      ],
+      "gsm8k-1092": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6337.565699999686,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-1092.json",
+          "wall_ms": 7424.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 18994.826400004968,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-1092.json",
+          "wall_ms": 21421.1
+        }
+      ],
+      "gsm8k-124": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8187.986500000989,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-124.json",
+          "wall_ms": 9126.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 8497.075299994322,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-124.json",
+          "wall_ms": 10293.2
+        }
+      ],
+      "gsm8k-1272": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7435.93979999423,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-1272.json",
+          "wall_ms": 8567.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10096.598700001778,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-1272.json",
+          "wall_ms": 11057.8
+        }
+      ],
+      "gsm8k-1279": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5899.981800001115,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-1279.json",
+          "wall_ms": 6895.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 13866.0144999958,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-1279.json",
+          "wall_ms": 14954.0
+        }
+      ],
+      "gsm8k-305": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 9320.512799997232,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-305.json",
+          "wall_ms": 10318.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7667.121400001633,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-305.json",
+          "wall_ms": 9001.1
+        }
+      ],
+      "gsm8k-332": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5106.36009999871,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-332.json",
+          "wall_ms": 6041.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6439.913599999272,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-332.json",
+          "wall_ms": 7584.6
+        }
+      ],
+      "gsm8k-555": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5666.545000000042,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-555.json",
+          "wall_ms": 6854.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7083.488999996916,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-555.json",
+          "wall_ms": 8125.1
+        }
+      ],
+      "gsm8k-560": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5501.428599993233,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-560.json",
+          "wall_ms": 6442.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6935.304699996777,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-560.json",
+          "wall_ms": 8741.9
+        }
+      ],
+      "gsm8k-564": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 9334.263600001577,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-564.json",
+          "wall_ms": 10832.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5917.472599998291,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-564.json",
+          "wall_ms": 6793.4
+        }
+      ],
+      "gsm8k-658": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 7202.738499996485,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-658.json",
+          "wall_ms": 8094.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 12622.975800004497,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-658.json",
+          "wall_ms": 14887.4
+        }
+      ],
+      "gsm8k-676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14555.020400002832,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-676.json",
+          "wall_ms": 16223.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9558.01380000048,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-676.json",
+          "wall_ms": 10936.4
+        }
+      ],
+      "gsm8k-804": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6002.422000005026,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-804.json",
+          "wall_ms": 7069.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8817.481300000509,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-804.json",
+          "wall_ms": 10001.7
+        }
+      ],
+      "gsm8k-860": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5534.339500001806,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-860.json",
+          "wall_ms": 6526.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5201.842000002216,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-860.json",
+          "wall_ms": 6174.3
+        }
+      ],
+      "gsm8k-887": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 5857.230300003721,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r0--gsm8k-887.json",
+          "wall_ms": 6842.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6168.048500003351,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-21f828d6-r1--gsm8k-887.json",
+          "wall_ms": 7170.9
+        }
+      ]
+    },
+    "{\"check\": true, \"max_steps\": 6, \"model\": \"small\", \"parse_retries\": 2}": {
+      "gsm8k-1007": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4957.598699998925,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-1007.json",
+          "wall_ms": 6055.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7343.090300004405,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-1007.json",
+          "wall_ms": 8415.3
+        }
+      ],
+      "gsm8k-1087": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4773.451900000509,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-1087.json",
+          "wall_ms": 5886.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4757.007200001681,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-1087.json",
+          "wall_ms": 5742.2
+        }
+      ],
+      "gsm8k-1092": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5189.964500001224,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-1092.json",
+          "wall_ms": 6378.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 11700.580400000035,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-1092.json",
+          "wall_ms": 14087.7
+        }
+      ],
+      "gsm8k-124": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5309.134399998584,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-124.json",
+          "wall_ms": 6274.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5536.248299998988,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-124.json",
+          "wall_ms": 6809.4
+        }
+      ],
+      "gsm8k-1272": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 19835.102999997616,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-1272.json",
+          "wall_ms": 23087.6
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 9353.028799996537,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-1272.json",
+          "wall_ms": 13054.7
+        }
+      ],
+      "gsm8k-1279": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 6497.278800001368,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-1279.json",
+          "wall_ms": 7496.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11751.422300003469,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-1279.json",
+          "wall_ms": 13239.4
+        }
+      ],
+      "gsm8k-305": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4649.098800000502,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-305.json",
+          "wall_ms": 5742.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8300.69089999597,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-305.json",
+          "wall_ms": 9564.5
+        }
+      ],
+      "gsm8k-332": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4690.760799996497,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-332.json",
+          "wall_ms": 5678.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6590.355499996804,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-332.json",
+          "wall_ms": 7807.5
+        }
+      ],
+      "gsm8k-555": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5412.227500004519,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-555.json",
+          "wall_ms": 6579.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5032.186299999012,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-555.json",
+          "wall_ms": 6034.3
+        }
+      ],
+      "gsm8k-560": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4216.846099996474,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-560.json",
+          "wall_ms": 5189.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 3699.4952999957604,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-560.json",
+          "wall_ms": 4724.3
+        }
+      ],
+      "gsm8k-564": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 12796.99509999773,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-564.json",
+          "wall_ms": 13980.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6881.05799999903,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-564.json",
+          "wall_ms": 8251.8
+        }
+      ],
+      "gsm8k-658": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 5342.7355000021635,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-658.json",
+          "wall_ms": 6407.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 9095.88950000034,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-658.json",
+          "wall_ms": 11423.8
+        }
+      ],
+      "gsm8k-676": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7931.557500000054,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-676.json",
+          "wall_ms": 9331.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5134.366600002977,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-676.json",
+          "wall_ms": 6212.4
+        }
+      ],
+      "gsm8k-804": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 4823.4492000046885,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-804.json",
+          "wall_ms": 5962.0
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 8723.004100000253,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-804.json",
+          "wall_ms": 10781.8
+        }
+      ],
+      "gsm8k-860": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4815.376500002458,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-860.json",
+          "wall_ms": 5772.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14557.424600003287,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-860.json",
+          "wall_ms": 18387.8
+        }
+      ],
+      "gsm8k-887": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 4986.285799997859,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r0--gsm8k-887.json",
+          "wall_ms": 5873.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4236.189700000978,
+          "status": "ok",
+          "trace": "evaluation/traces/math/held-30242f75-r1--gsm8k-887.json",
+          "wall_ms": 5210.7
+        }
+      ]
+    }
+  },
+  "heuristic": {
+    "change": {},
+    "top_finding": "unchanged_output"
+  },
+  "session": {
+    "exit_code": 0,
+    "plan_id": "152669679d1943f47f730c3bd20af2096dc31ac56a8cd7aeb274da75cc46ef89",
+    "report": {
+      "acceptance": null,
+      "attempts": 8,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "effects_declared_by_host": [],
+          "finding_ids": [
+            "al_unchanged_output_52fec2b145eb",
+            "al_unchanged_output_f14ffa0ed1e0",
+            "al_unchanged_output_e03e94efda6b"
+          ],
+          "pass": "stage.skip_unchanged_check",
+          "receipt_sha256": "f27ea7ebd4587429785d8338d2e496c87e743e846069b1babe20c35b6405ba78",
+          "request": {
+            "allow_skip": true,
+            "compliance": false,
+            "effect": "none",
+            "finding": {
+              "affected_spans": [
+                "evt_7638a2fe1d504e2b"
+              ],
+              "finding_id": "al_unchanged_output_52fec2b145eb",
+              "observations": {
+                "basis": "content_fingerprint",
+                "changed_spans": [],
+                "fingerprinted_calls": 1,
+                "span_name": "check_math",
+                "unchanged_calls": 1,
+                "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+              },
+              "rule_id": "unchanged_output"
+            },
+            "required": false,
+            "role": "verifier",
+            "span_name": "check_math",
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/math/check",
+              "to": false
+            },
+            "when_skipped": "pass_input_through"
+          },
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-543",
+            "gsm8k-171"
+          ],
+          "title": "Gate or remove `check_math`: it returned its input unchanged"
+        },
+        {
+          "finding_ids": [
+            "al_route_to_smaller_model_39d7394bb8c3",
+            "al_route_to_smaller_model_c91b6fed164b",
+            "al_route_to_smaller_model_1d26b9ae6140",
+            "al_route_to_smaller_model_844c06ce1839",
+            "al_route_to_smaller_model_0a8565845f71",
+            "al_route_to_smaller_model_53444a8da618",
+            "al_route_to_smaller_model_a451e087a9d7",
+            "al_route_to_smaller_model_7289c4451a52"
+          ],
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-1210",
+            "gsm8k-930",
+            "gsm8k-930",
+            "gsm8k-543",
+            "gsm8k-543",
+            "gsm8k-171",
+            "gsm8k-171"
+          ],
+          "title": "Check quality before routing `decide` to a smaller model"
+        },
+        {
+          "finding_ids": [
+            "al_route_to_smaller_model_40018cffc72b",
+            "al_route_to_smaller_model_718074cf46b5",
+            "al_route_to_smaller_model_2b66f9ff8d49",
+            "al_route_to_smaller_model_5c72108d7f31"
+          ],
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-930",
+            "gsm8k-543",
+            "gsm8k-171"
+          ],
+          "title": "Check quality before routing `check_math` to a smaller model"
+        }
+      ],
+      "budget": {
+        "attempts": {
+          "limit": 200,
+          "used": 8
+        },
+        "cost": null,
+        "stop_reason": null,
+        "time": {
+          "elapsed_s": 78.924433,
+          "enforcement": "evaluator_deadline",
+          "hard_limit": true,
+          "late_attempts": 0,
+          "limit_s": 10800,
+          "overshoot_s": 0.0
+        }
+      },
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -4,7 +4,7 @@\n     \"model\": \"large\",\r\n     \"max_steps\": 6,\r\n     \"parse_retries\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "evidence": {
+            "affected_spans": [
+              "evt_7638a2fe1d504e2b"
+            ],
+            "basis": "content_fingerprint",
+            "calls": 1,
+            "declared_by_host": {
+              "allow_skip": true,
+              "compliance": false,
+              "effect": "none",
+              "required": false,
+              "role": "verifier",
+              "span_name": "check_math",
+              "when_skipped": "pass_input_through"
+            },
+            "measured": null,
+            "predicted_savings": {
+              "baseline_duration_ms": 1607.136,
+              "basis": "estimate",
+              "calls": 1,
+              "note": "the duration these calls took in the baseline; the session measures the change"
+            },
+            "switch": {
+              "file": "agent.json",
+              "from": true,
+              "pointer": "/math/check",
+              "to": false
+            },
+            "unchanged_calls": 1,
+            "validation_obligations": [
+              "independent task quality on held-out tasks does not drop with the switch changed",
+              "no call that failed or changed its input in the baseline is skipped",
+              "declared effects and required stages are unchanged",
+              "latency and cost are measured on paired runs, not taken from the estimate"
+            ]
+          },
+          "pass": {
+            "id": "stage.skip_unchanged_check",
+            "kind": "config",
+            "version": "1"
+          },
+          "receipt_sha256": "f27ea7ebd4587429785d8338d2e496c87e743e846069b1babe20c35b6405ba78",
+          "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+        }
+      },
+      "prediction_check": [],
+      "reason": "no intervention improved the primary objective without a quality regression",
+      "recommendation": [],
+      "shadow_proposals": {},
+      "verdict": "no_improvement"
+    },
+    "review": {
+      "applied": false,
+      "bindings": [
+        {
+          "candidate": "c1",
+          "pass": "stage.skip_unchanged_check",
+          "rule_id": "unchanged_output",
+          "status": "proposed",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-543",
+            "gsm8k-171"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-1210",
+            "gsm8k-930",
+            "gsm8k-930",
+            "gsm8k-543",
+            "gsm8k-543",
+            "gsm8k-171",
+            "gsm8k-171"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "gsm8k-1210",
+            "gsm8k-930",
+            "gsm8k-543",
+            "gsm8k-171"
+          ]
+        }
+      ],
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -4,7 +4,7 @@\n     \"model\": \"large\",\r\n     \"max_steps\": 6,\r\n     \"parse_retries\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "estimate": {
+            "baseline_duration_ms": 1607.136,
+            "basis": "estimate",
+            "calls": 1,
+            "note": "the duration these calls took in the baseline; the session measures the change"
+          },
+          "pass": "stage.skip_unchanged_check"
+        }
+      },
+      "directory": "D:\\agentloop\\runs\\benchmark-second\\sessions\\math-v04-session",
+      "how_to_apply": [],
+      "integrity": {
+        "intact": true
+      },
+      "measured": {
+        "acceptance": null,
+        "held_out_pairs": null,
+        "improvement_interval_pct": null
+      },
+      "not_verified_because": [
+        "the verdict is no_improvement: no intervention improved the primary objective without a quality regression",
+        "no held-out evidence met the frozen acceptance contract"
+      ],
+      "prediction_check": [],
+      "reason": "no intervention improved the primary objective without a quality regression",
+      "recommendation": [],
+      "schema": "agentloop.session_review/v1",
+      "shadow_proposals": [],
+      "verdict": "no_improvement",
+      "verified_improvement": false
+    },
+    "stderr": "",
+    "wall_s": 124.3
+  },
+  "tuning_baseline": [
+    {
+      "quality": 1.0,
+      "runtime_ms": 8302.440200001001,
+      "status": "ok",
+      "trace": "evaluation/traces/math/tuning-none-gsm8k-1210--gsm8k-1210.json",
+      "wall_ms": 10201.7
+    },
+    {
+      "quality": 0.0,
+      "runtime_ms": 9042.806800003746,
+      "status": "ok",
+      "trace": "evaluation/traces/math/tuning-none-gsm8k-930--gsm8k-930.json",
+      "wall_ms": 10595.6
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 13259.77160000184,
+      "status": "ok",
+      "trace": "evaluation/traces/math/tuning-none-gsm8k-543--gsm8k-543.json",
+      "wall_ms": 14659.0
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 15476.48990000016,
+      "status": "ok",
+      "trace": "evaluation/traces/math/tuning-none-gsm8k-171--gsm8k-171.json",
+      "wall_ms": 18251.0
+    }
+  ]
+}
