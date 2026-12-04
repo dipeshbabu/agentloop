@@ -1,0 +1,11 @@
+--- a/agent.json
++++ b/agent.json
+@@ -3,7 +3,7 @@
+   "extraction": {
+     "model": "large",
+     "second_round": true,
+-    "check": true
++    "check": false
+   },
+   "guard": null
+ }

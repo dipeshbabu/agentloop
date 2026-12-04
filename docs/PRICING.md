@@ -234,6 +234,20 @@ the same reason.
 To get evaluable cost gates: price models outside the built-in table via
 `AGENTLOOP_PRICING_FILE`, and record real token counts — instrument through an
 integration that reads provider usage, or pass `input_tokens=` / `output_tokens=`
-to `trace_model_call(...)` instead of relying on the word-count fallback. Traces
+to `trace_model_call(...)` instead of relying on the word-count fallback. When the
+counts arrive only with the response, report them from inside the call:
+
+```python
+from agentloop import record_model_usage, trace_model_call
+
+with trace_model_call("answer", model="local-7b"):
+    response = client.chat(messages)
+    record_model_usage(response.usage.prompt_tokens, response.usage.completion_tokens)
+```
+
+`record_model_usage` also works inside a function decorated with
+`@traceable(kind="model")`. Its counts are marked `provider` unless you pass
+`provenance="tokenizer"` or `"user_supplied"`; outside a model call it records
+nothing and returns `False`. Traces
 written before schema 1.1 carry no provenance and still gate; see
 [Token provenance](TRACE_SCHEMA.md#token-provenance).

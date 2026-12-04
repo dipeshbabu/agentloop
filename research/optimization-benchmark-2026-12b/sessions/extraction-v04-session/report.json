@@ -1,0 +1,409 @@
+{
+  "acceptance": {
+    "baseline_runs_below_quality_floor": 0,
+    "contract": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 445,
+      "tail_quantile": 0.9
+    },
+    "effect": {
+      "case_summary": {
+        "count": 16,
+        "max": 61.20637966507552,
+        "mean": 27.864899736525256,
+        "median": 33.77347535048065,
+        "min": -39.120021387431635,
+        "missing_count": 0,
+        "p05": -27.58702250097878,
+        "p25": 18.00940558997481,
+        "p75": 50.506179932858984,
+        "p95": 59.3406782333273
+      },
+      "interval": {
+        "confidence": 0.95,
+        "lower": 13.388070069195392,
+        "method": "percentile_bootstrap_equal_weight_task_means",
+        "samples": 2000,
+        "seed": 445,
+        "status": "computed",
+        "task_count": 16,
+        "upper": 39.806744858317565
+      },
+      "planned_cases": 16,
+      "status": "meets_threshold",
+      "unit": "percent improvement over the paired baseline, averaged per case"
+    },
+    "indeterminate_because": [],
+    "pairs": 32,
+    "primary": {
+      "direction": "min",
+      "metric": "runtime_ms"
+    },
+    "rejected_because": [],
+    "schema": "agentloop.acceptance/v1",
+    "secondary_limits": {},
+    "tail": null,
+    "verdict": "accepted"
+  },
+  "applied": false,
+  "attempts": 76,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad3af11604f3c001a3fec63"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572940973f37b319004781a8"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5acf808877cf76001a685008"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-57282dfb4b864d190016466c"
+    }
+  ],
+  "bindings": [
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_repeated_result_e8acb630e376",
+        "al_repeated_result_4a3a87d30ecd"
+      ],
+      "pass": "stage.skip_redundant_retrieval",
+      "receipt_sha256": "aad1ba357590adad60761de3801217d02a2867526c89708a045a624afaba27da",
+      "request": {
+        "allow_skip": true,
+        "also_skips": [
+          "rephrase"
+        ],
+        "compliance": false,
+        "effect": "read",
+        "finding": {
+          "affected_spans": [
+            "evt_cc2b471ded0a4073",
+            "evt_0f1e517d53f946e5"
+          ],
+          "finding_id": "al_repeated_result_e8acb630e376",
+          "observations": {
+            "basis": "content_fingerprint",
+            "later_calls_with_new_input": 1,
+            "producer_spans": [
+              "evt_cc2b471ded0a4073"
+            ],
+            "redundant_spans": [
+              "evt_0f1e517d53f946e5"
+            ],
+            "span_name": "retrieve",
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "repeated_result"
+        },
+        "freshness": "static",
+        "required": false,
+        "role": "retriever",
+        "rounds": "later",
+        "span_name": "retrieve",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/second_round",
+          "to": false
+        }
+      },
+      "rule_id": "repeated_result",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8"
+      ],
+      "title": "Remove the extra `retrieve` call that found nothing new"
+    },
+    {
+      "candidate": "c2",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_unchanged_output_95a55d3b81bb",
+        "al_unchanged_output_dfe94445b9f4",
+        "al_unchanged_output_d70937d47ea8"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "receipt_sha256": "8107561876a6224958e5d337d408e2ea51869eb52e789f8db280876958f222ee",
+      "request": {
+        "allow_skip": true,
+        "compliance": false,
+        "effect": "none",
+        "finding": {
+          "affected_spans": [
+            "evt_d60b81639e914031"
+          ],
+          "finding_id": "al_unchanged_output_95a55d3b81bb",
+          "observations": {
+            "basis": "content_fingerprint",
+            "changed_spans": [],
+            "fingerprinted_calls": 1,
+            "span_name": "check_answer",
+            "unchanged_calls": 1,
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "unchanged_output"
+        },
+        "required": false,
+        "role": "verifier",
+        "span_name": "check_answer",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/check",
+          "to": false
+        },
+        "when_skipped": "pass_input_through"
+      },
+      "rule_id": "unchanged_output",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Gate or remove `check_answer`: it returned its input unchanged"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_4e204d065280",
+        "al_route_to_smaller_model_5f71358f526d",
+        "al_route_to_smaller_model_23066b18c2dc",
+        "al_route_to_smaller_model_3ef5a343e1a6"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `rephrase` to a smaller model"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_f35e3141a072",
+        "al_route_to_smaller_model_3fb91423ff43",
+        "al_route_to_smaller_model_a8b3be89550b",
+        "al_route_to_smaller_model_4b91e63ec4c3"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `answer` to a smaller model"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_eac58510d431",
+        "al_route_to_smaller_model_763d194a625c",
+        "al_route_to_smaller_model_b3fc7a665fe1",
+        "al_route_to_smaller_model_cdb925bb1b3f"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `check_answer` to a smaller model"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 200,
+      "used": 76
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 579.962627,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 10800,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_0f1e517d53f946e5",
+          "evt_cc2b471ded0a4073"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 2,
+        "declared_by_host": {
+          "allow_skip": true,
+          "also_skips": [
+            "rephrase"
+          ],
+          "compliance": false,
+          "effect": "read",
+          "freshness": "static",
+          "required": false,
+          "role": "retriever",
+          "rounds": "later",
+          "span_name": "retrieve"
+        },
+        "later_calls": 1,
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 1657.66,
+          "basis": "estimate",
+          "calls": 2,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "producers": [
+          "evt_cc2b471ded0a4073"
+        ],
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/second_round",
+          "to": false
+        },
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_redundant_retrieval",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "aad1ba357590adad60761de3801217d02a2867526c89708a045a624afaba27da",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    },
+    "c2": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n     \"second_round\": true,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_d60b81639e914031"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 1,
+        "declared_by_host": {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_answer",
+          "when_skipped": "pass_input_through"
+        },
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 1290.036,
+          "basis": "estimate",
+          "calls": 1,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/extraction/check",
+          "to": false
+        },
+        "unchanged_calls": 1,
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_unchanged_check",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "8107561876a6224958e5d337d408e2ea51869eb52e789f8db280876958f222ee",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "493cf748b7a2aab611d6212e02d151907f33ffa76103967661a6e45d47941c8a",
+    "manifest_sha256": "427d2d197e0742f0be5f0e40bd6aacea6435464058fe3c46e980466580be699c",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "832c42c854255cb3bef4bb2b7b8c34bfb1153c04627ebfbf6f295bb2ae43c801"
+  },
+  "how_to_apply": [
+    "git apply D:\\agentloop\\runs\\benchmark-second\\sessions\\extraction-v04-session\\candidates\\c1.diff"
+  ],
+  "how_to_undo": [
+    "git apply -R D:\\agentloop\\runs\\benchmark-second\\sessions\\extraction-v04-session\\candidates\\c1.diff"
+  ],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 4,
+    "held_out": 64,
+    "single": 8
+  },
+  "prediction_check": [],
+  "reason": "met the frozen acceptance contract on repeated held-out pairs",
+  "recommendation": [
+    "c1"
+  ],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "3c39894805d17cae6837ba4c83b8d0af8711deeec36d05dd36f364c9d6281b42",
+  "shadow_proposals": {},
+  "source_revision": "913358a3f26404086ae8da17f5997794436b2fcb",
+  "verdict": "recommend_for_review"
+}

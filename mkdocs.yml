@@ -168,6 +168,7 @@ nav:
       - Hermes runtime conformance: HERMES_RUNTIME_PILOT.md
       - Estimator provenance: ESTIMATORS.md
       - Calibration: CALIBRATION.md
+      - Second fresh benchmark (Dec 2026): OPTIMIZATION_BENCHMARK_2026_12B.md
       - Optimization benchmark (Dec 2026): OPTIMIZATION_BENCHMARK_2026_12.md
       - Optimization benchmark (Nov 2026): OPTIMIZATION_BENCHMARK.md
       - Independent developer pilots: HUMAN_PILOTS.md

@@ -1,0 +1,1266 @@
+{
+  "configs": {
+    "ablation:concurrent": {
+      "max_concurrency": 4,
+      "model": "large"
+    },
+    "heuristic": {
+      "max_concurrency": 4,
+      "model": "large"
+    },
+    "manual": {
+      "max_concurrency": 1,
+      "model": "small"
+    },
+    "none": {
+      "max_concurrency": 1,
+      "model": "large"
+    },
+    "v04": {
+      "max_concurrency": 1,
+      "model": "large"
+    }
+  },
+  "held_out_runs": {
+    "{\"max_concurrency\": 1, \"model\": \"large\"}": {
+      "squad-57096b66200fba1400367fa9": [
+        {
+          "quality": 0.8,
+          "runtime_ms": 12376.878100003523,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 14742.1
+        },
+        {
+          "quality": 0.8,
+          "runtime_ms": 7500.998100003926,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 8631.8
+        }
+      ],
+      "squad-5726356938643c19005ad301": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 11419.360799998685,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5726356938643c19005ad301.json",
+          "wall_ms": 12876.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8318.596199998865,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5726356938643c19005ad301.json",
+          "wall_ms": 9813.2
+        }
+      ],
+      "squad-5726542ff1498d1400e8dc2b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 18279.768100001093,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 19889.6
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10434.438299998874,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 11370.5
+        }
+      ],
+      "squad-57268da7f1498d1400e8e3a0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10470.92580000026,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 12527.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 13840.22549999645,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 15212.2
+        }
+      ],
+      "squad-5726a46cdd62a815002e8bd0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14473.292399998172,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 17777.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8833.298599995032,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 9634.6
+        }
+      ],
+      "squad-5728151b4b864d190016442b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10095.642500004033,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 11152.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7349.873400002252,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 8242.4
+        }
+      ],
+      "squad-572818f54b864d190016446d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 11892.79670000542,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-572818f54b864d190016446d.json",
+          "wall_ms": 13278.3
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9115.53129999811,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-572818f54b864d190016446d.json",
+          "wall_ms": 10502.3
+        }
+      ],
+      "squad-573330444776f4190066075b": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 9527.591500002018,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-573330444776f4190066075b.json",
+          "wall_ms": 10654.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 10531.862299998465,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-573330444776f4190066075b.json",
+          "wall_ms": 11693.8
+        }
+      ],
+      "squad-5733d7cbd058e614000b63ad": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8706.590300003882,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 9905.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9550.183400002425,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 10575.9
+        }
+      ],
+      "squad-5a0c9832f5590b0018dab491": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10130.216899997322,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 11921.8
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7685.986500000581,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 8828.2
+        }
+      ],
+      "squad-5a3e2a95378766001a0024b3": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8398.413700000674,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 10598.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11681.328999999096,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 12676.3
+        }
+      ],
+      "squad-5a668b1df038b7001ab0bf88": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 9318.795899998804,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 10584.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7685.479699997813,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 8572.3
+        }
+      ],
+      "squad-5a66938ff038b7001ab0bffa": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 13136.261500003457,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 15018.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 11088.501500002167,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 12449.5
+        }
+      ],
+      "squad-5a6ce1ca4eec6b001a80a670": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8851.38160000497,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 10288.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7051.812100005918,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 8123.1
+        }
+      ],
+      "squad-5a82001531013a001a3350a3": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 27095.321599997988,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 28818.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 12537.591000000248,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 13644.5
+        }
+      ],
+      "squad-5ad4cc135b96ef001a10a0f5": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 10383.999300000141,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r0--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 11822.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 8187.747300005867,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-8922fedf-r1--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 9311.2
+        }
+      ]
+    },
+    "{\"max_concurrency\": 1, \"model\": \"small\"}": {
+      "squad-57096b66200fba1400367fa9": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 16721.80059999664,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 18964.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 4761.744399998861,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 5795.2
+        }
+      ],
+      "squad-5726356938643c19005ad301": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 12368.499199998041,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5726356938643c19005ad301.json",
+          "wall_ms": 14746.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5519.867300004989,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5726356938643c19005ad301.json",
+          "wall_ms": 6537.3
+        }
+      ],
+      "squad-5726542ff1498d1400e8dc2b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 11398.353900003713,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 13296.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6016.876599998795,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 6920.7
+        }
+      ],
+      "squad-57268da7f1498d1400e8e3a0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10136.787499999627,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 12226.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 7009.825900000578,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 8212.9
+        }
+      ],
+      "squad-5726a46cdd62a815002e8bd0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10433.523299994704,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 11385.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6212.200599999051,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 7038.9
+        }
+      ],
+      "squad-5728151b4b864d190016442b": [
+        {
+          "quality": 0.25,
+          "runtime_ms": 7003.631599996879,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 8135.0
+        },
+        {
+          "quality": 0.25,
+          "runtime_ms": 6924.067799998738,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 8343.4
+        }
+      ],
+      "squad-572818f54b864d190016446d": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8304.831599998579,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-572818f54b864d190016446d.json",
+          "wall_ms": 9780.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 8088.620499998797,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-572818f54b864d190016446d.json",
+          "wall_ms": 9710.5
+        }
+      ],
+      "squad-573330444776f4190066075b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 7779.966000001878,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-573330444776f4190066075b.json",
+          "wall_ms": 8945.0
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 6292.828700003156,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-573330444776f4190066075b.json",
+          "wall_ms": 7620.2
+        }
+      ],
+      "squad-5733d7cbd058e614000b63ad": [
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 6790.5767999982345,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 7948.3
+        },
+        {
+          "quality": 0.6666666666666666,
+          "runtime_ms": 5107.353699997475,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 6130.8
+        }
+      ],
+      "squad-5a0c9832f5590b0018dab491": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8629.917000005662,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 10228.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6834.646099996462,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 8424.2
+        }
+      ],
+      "squad-5a3e2a95378766001a0024b3": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 29176.233600002888,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 31480.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 6164.787699999579,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 7212.6
+        }
+      ],
+      "squad-5a668b1df038b7001ab0bf88": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10998.924800005625,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 14066.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 5547.850999995717,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 6535.1
+        }
+      ],
+      "squad-5a66938ff038b7001ab0bffa": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 10981.241200002842,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 12972.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7398.651800001971,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 8794.9
+        }
+      ],
+      "squad-5a6ce1ca4eec6b001a80a670": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 9496.880200000305,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 10686.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 5189.989299993613,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 6089.4
+        }
+      ],
+      "squad-5a82001531013a001a3350a3": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 17908.087299998442,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 20196.8
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 9232.916000000841,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 10383.7
+        }
+      ],
+      "squad-5ad4cc135b96ef001a10a0f5": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 8283.927600001334,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r0--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 9460.7
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 7291.589400003431,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-7f2eb8dd-r1--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 8682.5
+        }
+      ]
+    },
+    "{\"max_concurrency\": 4, \"model\": \"large\"}": {
+      "squad-57096b66200fba1400367fa9": [
+        {
+          "quality": 0.8,
+          "runtime_ms": 15490.29850000079,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 17593.5
+        },
+        {
+          "quality": 0.8,
+          "runtime_ms": 10201.806800003396,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-57096b66200fba1400367fa9.json",
+          "wall_ms": 11192.3
+        }
+      ],
+      "squad-5726356938643c19005ad301": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14202.32859999669,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5726356938643c19005ad301.json",
+          "wall_ms": 15646.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10624.220300000161,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5726356938643c19005ad301.json",
+          "wall_ms": 12067.7
+        }
+      ],
+      "squad-5726542ff1498d1400e8dc2b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13256.22299999668,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 15103.7
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 14180.270299999393,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5726542ff1498d1400e8dc2b.json",
+          "wall_ms": 15511.3
+        }
+      ],
+      "squad-57268da7f1498d1400e8e3a0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 15835.474699997576,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 17834.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 11910.918000001402,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-57268da7f1498d1400e8e3a0.json",
+          "wall_ms": 13561.3
+        }
+      ],
+      "squad-5726a46cdd62a815002e8bd0": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 13676.891499999329,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 15419.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 10828.706200001761,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5726a46cdd62a815002e8bd0.json",
+          "wall_ms": 12095.9
+        }
+      ],
+      "squad-5728151b4b864d190016442b": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 8622.409499999776,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 9612.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9822.529400000349,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5728151b4b864d190016442b.json",
+          "wall_ms": 11684.0
+        }
+      ],
+      "squad-572818f54b864d190016446d": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 17444.862700001977,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-572818f54b864d190016446d.json",
+          "wall_ms": 18967.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 12286.403099999006,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-572818f54b864d190016446d.json",
+          "wall_ms": 14043.1
+        }
+      ],
+      "squad-573330444776f4190066075b": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 10267.244100003154,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-573330444776f4190066075b.json",
+          "wall_ms": 11190.4
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 10420.874299998104,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-573330444776f4190066075b.json",
+          "wall_ms": 11429.8
+        }
+      ],
+      "squad-5733d7cbd058e614000b63ad": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 17316.80790000246,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 18783.4
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 8364.699099998688,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5733d7cbd058e614000b63ad.json",
+          "wall_ms": 9279.4
+        }
+      ],
+      "squad-5a0c9832f5590b0018dab491": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14941.40139999945,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 16720.1
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 12150.624400004745,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a0c9832f5590b0018dab491.json",
+          "wall_ms": 13518.1
+        }
+      ],
+      "squad-5a3e2a95378766001a0024b3": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 14595.338099999935,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 16219.2
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9150.705599997309,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a3e2a95378766001a0024b3.json",
+          "wall_ms": 10671.3
+        }
+      ],
+      "squad-5a668b1df038b7001ab0bf88": [
+        {
+          "quality": 1.0,
+          "runtime_ms": 10327.35749999847,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 12718.9
+        },
+        {
+          "quality": 1.0,
+          "runtime_ms": 9769.38220000011,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a668b1df038b7001ab0bf88.json",
+          "wall_ms": 11216.2
+        }
+      ],
+      "squad-5a66938ff038b7001ab0bffa": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 24037.549200002104,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 25980.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 13097.13269999338,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a66938ff038b7001ab0bffa.json",
+          "wall_ms": 14574.3
+        }
+      ],
+      "squad-5a6ce1ca4eec6b001a80a670": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 16227.378699994006,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 18111.9
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 11921.995199998491,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a6ce1ca4eec6b001a80a670.json",
+          "wall_ms": 13109.1
+        }
+      ],
+      "squad-5a82001531013a001a3350a3": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 26200.53509999707,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 28718.1
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 21936.105599997973,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5a82001531013a001a3350a3.json",
+          "wall_ms": 23634.4
+        }
+      ],
+      "squad-5ad4cc135b96ef001a10a0f5": [
+        {
+          "quality": 0.0,
+          "runtime_ms": 9500.183700001799,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r0--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 10785.3
+        },
+        {
+          "quality": 0.0,
+          "runtime_ms": 10104.002600004605,
+          "status": "ok",
+          "trace": "evaluation/traces/lookup/held-d2d82575-r1--squad-5ad4cc135b96ef001a10a0f5.json",
+          "wall_ms": 11046.5
+        }
+      ]
+    }
+  },
+  "heuristic": {
+    "change": {
+      "max_concurrency": 4
+    },
+    "top_finding": "parallelize_tools"
+  },
+  "session": {
+    "exit_code": 0,
+    "plan_id": "664c58e6d167bcfe175480681d2de3a53d6822a0fc950a8200a2faad0b11510f",
+    "report": {
+      "acceptance": {
+        "baseline_runs_below_quality_floor": 0,
+        "contract": {
+          "bootstrap_samples": 2000,
+          "confidence": 0.95,
+          "max_quality_drop": 0.0,
+          "max_tail_regression_pct": null,
+          "min_improvement_pct": 10.0,
+          "min_quality": null,
+          "min_tasks": 5,
+          "repetitions": 2,
+          "required_checks": [],
+          "schema": "agentloop.acceptance/v1",
+          "secondary_limits": {},
+          "seed": 445,
+          "tail_quantile": 0.9
+        },
+        "effect": {
+          "case_summary": {
+            "count": 16,
+            "max": 22.3338342980793,
+            "mean": -25.452256598708413,
+            "median": -19.940977902866038,
+            "min": -85.39901477275457,
+            "missing_count": 0,
+            "p05": -70.75556906779975,
+            "p25": -43.967301128033554,
+            "p75": -4.431729400426482,
+            "p95": 12.180132314548905
+          },
+          "interval": {
+            "confidence": 0.95,
+            "lower": -39.71287684594877,
+            "method": "percentile_bootstrap_equal_weight_task_means",
+            "samples": 2000,
+            "seed": 445,
+            "status": "computed",
+            "task_count": 16,
+            "upper": -11.86405543371127
+          },
+          "planned_cases": 16,
+          "status": "below_threshold",
+          "unit": "percent improvement over the paired baseline, averaged per case"
+        },
+        "indeterminate_because": [],
+        "pairs": 32,
+        "primary": {
+          "direction": "min",
+          "metric": "runtime_ms"
+        },
+        "rejected_because": [
+          "the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%"
+        ],
+        "schema": "agentloop.acceptance/v1",
+        "secondary_limits": {},
+        "tail": null,
+        "verdict": "rejected"
+      },
+      "attempts": 72,
+      "bindings": [
+        {
+          "finding_ids": [
+            "al_parallelize_tools_258f25c70ce7",
+            "al_parallelize_tools_7e2638992505",
+            "al_parallelize_tools_d2dcdf44d1f7",
+            "al_parallelize_tools_8b31bf4f3ff7"
+          ],
+          "pass": "ast.memoize_pure_function",
+          "reasons": [
+            "the config has no settings for ast.memoize_pure_function"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ],
+          "title": "Parallelize repeated `judge_paragraph` tool calls"
+        },
+        {
+          "candidate": "c1",
+          "effects_declared_by_host": [],
+          "finding_ids": [
+            "al_parallelize_tools_258f25c70ce7",
+            "al_parallelize_tools_7e2638992505",
+            "al_parallelize_tools_d2dcdf44d1f7",
+            "al_parallelize_tools_8b31bf4f3ff7"
+          ],
+          "pass": "schedule.concurrent_tools",
+          "receipt_sha256": "50171ba14aede21ec373470c803cf7f81ff080b9cebc3cd6b2ba401bf3f7f70c",
+          "request": {
+            "adapter": "agentloop.tool_scheduling.ToolScheduler",
+            "finding": {
+              "affected_spans": [
+                "evt_2cb0f4025a4e496f",
+                "evt_3a075941be26490b",
+                "evt_65647911d44a4b05",
+                "evt_7f85309bed454d36",
+                "evt_8827a97d65214696",
+                "evt_ba768c4c095e42e5"
+              ],
+              "finding_id": "al_parallelize_tools_258f25c70ce7",
+              "observations": {
+                "cumulative_span_time_ms": 7882.949,
+                "evidence_level": "observed",
+                "recommended_action": "test_parallelization",
+                "timing": "non_overlapping",
+                "tool_call_count": 6,
+                "tool_name": "judge_paragraph"
+              },
+              "rule_id": "parallelize_tools"
+            },
+            "on_error": "stop",
+            "rate_limit": {
+              "max_concurrent_calls": 4
+            },
+            "result_order": "serial",
+            "switch": {
+              "file": "agent.json",
+              "from": 1,
+              "pointer": "/lookup/max_concurrency",
+              "to": 4
+            },
+            "tools": [
+              "judge_paragraph"
+            ]
+          },
+          "rule_id": "parallelize_tools",
+          "status": "proposed",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ],
+          "title": "Parallelize repeated `judge_paragraph` tool calls"
+        },
+        {
+          "finding_ids": [
+            "al_parallelize_tools_258f25c70ce7",
+            "al_parallelize_tools_7e2638992505",
+            "al_parallelize_tools_d2dcdf44d1f7",
+            "al_parallelize_tools_8b31bf4f3ff7"
+          ],
+          "pass": "stage.request_local_reuse",
+          "reasons": [
+            "the config has no settings for stage.request_local_reuse"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ],
+          "title": "Parallelize repeated `judge_paragraph` tool calls"
+        },
+        {
+          "finding_ids": [
+            "al_route_to_smaller_model_8abd076ab90b",
+            "al_route_to_smaller_model_fa342f8f40dd",
+            "al_route_to_smaller_model_bbd6bc5c0e85",
+            "al_route_to_smaller_model_1712237eacc0",
+            "al_route_to_smaller_model_77e62b0f6ad5",
+            "al_route_to_smaller_model_7a5b13ec3577",
+            "al_route_to_smaller_model_528e6cdfdf3c",
+            "al_route_to_smaller_model_ef4c7eb438ce",
+            "al_route_to_smaller_model_d97d896c0bd7",
+            "al_route_to_smaller_model_aaa67dc73838",
+            "al_route_to_smaller_model_fcdfc9bd1030",
+            "al_route_to_smaller_model_86aeffb026a8"
+          ],
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4",
+            "squad-572671a5f1498d1400e8dfe4",
+            "squad-572671a5f1498d1400e8dfe4"
+          ],
+          "title": "Check quality before routing `judge` to a smaller model"
+        }
+      ],
+      "budget": {
+        "attempts": {
+          "limit": 200,
+          "used": 72
+        },
+        "cost": null,
+        "stop_reason": null,
+        "time": {
+          "elapsed_s": 1233.73826,
+          "enforcement": "evaluator_deadline",
+          "hard_limit": true,
+          "late_attempts": 0,
+          "limit_s": 10800,
+          "overshoot_s": 0.0
+        }
+      },
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "evidence": {
+            "affected_spans": [
+              "evt_2cb0f4025a4e496f",
+              "evt_3a075941be26490b",
+              "evt_65647911d44a4b05",
+              "evt_7f85309bed454d36",
+              "evt_8827a97d65214696",
+              "evt_ba768c4c095e42e5"
+            ],
+            "basis": "declared dependencies, effects and state keys",
+            "groups": [
+              {
+                "critical_path_ms": 1988.234,
+                "effective_dependencies": {
+                  "evt_2cb0f4025a4e496f": [],
+                  "evt_3a075941be26490b": [],
+                  "evt_65647911d44a4b05": [],
+                  "evt_7f85309bed454d36": [],
+                  "evt_8827a97d65214696": [],
+                  "evt_ba768c4c095e42e5": []
+                },
+                "observed_ms": 7895.479,
+                "parent": null,
+                "plan_hash": "d6378e2be52e2b6a0ab914c35e470ecdfd5cdd8d8ce3c56d6cc106e6bfd7ec0c",
+                "predicted_ms": 2225.712,
+                "resource_conflicts": [],
+                "serial_order": [
+                  "evt_8827a97d65214696",
+                  "evt_ba768c4c095e42e5",
+                  "evt_65647911d44a4b05",
+                  "evt_3a075941be26490b",
+                  "evt_7f85309bed454d36",
+                  "evt_2cb0f4025a4e496f"
+                ]
+              }
+            ],
+            "measured": null,
+            "predicted_savings": {
+              "basis": "simulated",
+              "gain_ms": 5669.767,
+              "gain_pct_of_run": 62.009,
+              "observed_ms": 7895.479,
+              "predicted_ms": 2225.712
+            },
+            "preserved": [
+              "results are returned in serial order",
+              "at most 4 calls run at once",
+              "on_error: stop",
+              "cancellation and deadlines from ToolScheduler.execute",
+              "no retries are added"
+            ],
+            "switch": {
+              "file": "agent.json",
+              "from": 1,
+              "pointer": "/lookup/max_concurrency",
+              "to": 4
+            },
+            "validation_obligations": [
+              "every held-out run completes with independent quality; a faster but incomplete run fails",
+              "measure serial and concurrent runtime on the same frozen tasks and compare the measured gain with the simulation"
+            ]
+          },
+          "pass": {
+            "id": "schedule.concurrent_tools",
+            "kind": "config",
+            "version": "1"
+          },
+          "receipt_sha256": "50171ba14aede21ec373470c803cf7f81ff080b9cebc3cd6b2ba401bf3f7f70c",
+          "rollback": "discard the candidate worktree, or set the concurrency back"
+        }
+      },
+      "prediction_check": [
+        {
+          "basis": "simulated from baseline durations; measured on held-out pairs",
+          "candidate": "c1",
+          "measured_interval_pct": [
+            -39.71287684594877,
+            -11.86405543371127
+          ],
+          "simulated_gain_pct": 62.009,
+          "simulation_inside_interval": false
+        }
+      ],
+      "reason": "the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%",
+      "recommendation": [],
+      "shadow_proposals": {},
+      "verdict": "rejected"
+    },
+    "review": {
+      "applied": false,
+      "bindings": [
+        {
+          "candidate": null,
+          "pass": "ast.memoize_pure_function",
+          "reasons": [
+            "the config has no settings for ast.memoize_pure_function"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ]
+        },
+        {
+          "candidate": "c1",
+          "pass": "schedule.concurrent_tools",
+          "rule_id": "parallelize_tools",
+          "status": "proposed",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "stage.request_local_reuse",
+          "reasons": [
+            "the config has no settings for stage.request_local_reuse"
+          ],
+          "rule_id": "parallelize_tools",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4"
+          ]
+        },
+        {
+          "candidate": null,
+          "pass": "config.json_set",
+          "reasons": [
+            "the config has no settings for config.json_set"
+          ],
+          "rule_id": "route_to_smaller_model",
+          "status": "abstained",
+          "tasks": [
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-5ad4e90e5b96ef001a10a608",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-570d4329fed7b91900d45dd7",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572885c44b864d1900164a7a",
+            "squad-572671a5f1498d1400e8dfe4",
+            "squad-572671a5f1498d1400e8dfe4",
+            "squad-572671a5f1498d1400e8dfe4"
+          ]
+        }
+      ],
+      "candidates": {
+        "c1": {
+          "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+          "estimate": {
+            "basis": "simulated",
+            "gain_ms": 5669.767,
+            "gain_pct_of_run": 62.009,
+            "observed_ms": 7895.479,
+            "predicted_ms": 2225.712
+          },
+          "pass": "schedule.concurrent_tools"
+        }
+      },
+      "directory": "D:\\agentloop\\runs\\benchmark-second\\sessions\\lookup-v04-session",
+      "how_to_apply": [],
+      "integrity": {
+        "intact": true
+      },
+      "measured": {
+        "acceptance": "rejected",
+        "held_out_pairs": 32,
+        "improvement_interval_pct": [
+          -39.71287684594877,
+          -11.86405543371127
+        ]
+      },
+      "not_verified_because": [
+        "the verdict is rejected: the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%",
+        "no held-out evidence met the frozen acceptance contract"
+      ],
+      "prediction_check": [
+        {
+          "basis": "simulated from baseline durations; measured on held-out pairs",
+          "candidate": "c1",
+          "measured_interval_pct": [
+            -39.71287684594877,
+            -11.86405543371127
+          ],
+          "simulated_gain_pct": 62.009,
+          "simulation_inside_interval": false
+        }
+      ],
+      "reason": "the runtime_ms improvement interval [-39.71%, -11.86%] is below the required 10%",
+      "recommendation": [],
+      "schema": "agentloop.session_review/v1",
+      "shadow_proposals": [],
+      "verdict": "rejected",
+      "verified_improvement": false
+    },
+    "stderr": "",
+    "wall_s": 1296.0
+  },
+  "tuning_baseline": [
+    {
+      "quality": 1.0,
+      "runtime_ms": 13039.177999999083,
+      "status": "ok",
+      "trace": "evaluation/traces/lookup/tuning-none-squad-5ad4e90e5b96ef001a10a608--squad-5ad4e90e5b96ef001a10a608.json",
+      "wall_ms": 14055.9
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 12802.07839999639,
+      "status": "ok",
+      "trace": "evaluation/traces/lookup/tuning-none-squad-570d4329fed7b91900d45dd7--squad-570d4329fed7b91900d45dd7.json",
+      "wall_ms": 14221.1
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 13426.354700000957,
+      "status": "ok",
+      "trace": "evaluation/traces/lookup/tuning-none-squad-572885c44b864d1900164a7a--squad-572885c44b864d1900164a7a.json",
+      "wall_ms": 14813.7
+    },
+    {
+      "quality": 1.0,
+      "runtime_ms": 20213.72639999754,
+      "status": "ok",
+      "trace": "evaluation/traces/lookup/tuning-none-squad-572671a5f1498d1400e8dfe4--squad-572671a5f1498d1400e8dfe4.json",
+      "wall_ms": 22516.3
+    }
+  ]
+}

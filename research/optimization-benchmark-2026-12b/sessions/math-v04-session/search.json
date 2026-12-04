@@ -1,0 +1,285 @@
+{
+  "attempts": [
+    {
+      "case": "gsm8k-1210",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 7.848485,
+      "index": 0,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 6498.711300002469
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-930",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.181924,
+      "index": 1,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 0.0,
+        "runtime_ms": 6848.442400005297
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-543",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 8.434507,
+      "index": 2,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 7434.926699999778
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-171",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 9.913363,
+      "index": 3,
+      "interventions": [],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8461.706199996115
+      },
+      "phase": "baseline",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-1210",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 11.779765,
+      "index": 4,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 10032.99490000063
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-930",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.35994,
+      "index": 5,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8083.754399995087
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-543",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 11.948427,
+      "index": 6,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 10290.047800001048
+      },
+      "phase": "single",
+      "status": "ok"
+    },
+    {
+      "case": "gsm8k-171",
+      "checks": {
+        "completed": true
+      },
+      "cost_usd": null,
+      "evaluation_s": 10.456995,
+      "index": 7,
+      "interventions": [
+        "c1"
+      ],
+      "metrics": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 8815.521000004082
+      },
+      "phase": "single",
+      "status": "ok"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 200,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 78.924433,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 10800,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": [
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [],
+      "means": {
+        "cost_usd": null,
+        "quality": 0.75,
+        "runtime_ms": 7310.94665
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    },
+    {
+      "complete": true,
+      "failed_cases": [],
+      "interventions": [
+        "c1"
+      ],
+      "means": {
+        "cost_usd": null,
+        "quality": 1.0,
+        "runtime_ms": 9305.579525
+      },
+      "quality_ok": true,
+      "quality_regressions": []
+    }
+  ],
+  "decision": {
+    "policy": "acceptance_contract",
+    "reason": "no intervention improved the primary objective without a quality regression",
+    "recommendation": null,
+    "status": "no_improvement"
+  },
+  "deployed": false,
+  "held_out": {
+    "acceptance": null,
+    "pairs": 0
+  },
+  "overhead": {
+    "attempts": 8,
+    "elapsed_s": 78.924344,
+    "evaluation_s": 78.923406,
+    "measured_cost_usd": null
+  },
+  "pareto": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "report_sha256": "855d0d111034b9781fe8394417ed7e60f3b1b214de3d76c21ec4582d4848fd06",
+  "schema": "agentloop.optimization_search/v2",
+  "selected": [],
+  "specification": {
+    "acceptance": {
+      "bootstrap_samples": 2000,
+      "confidence": 0.95,
+      "max_quality_drop": 0.0,
+      "max_tail_regression_pct": null,
+      "min_improvement_pct": 10.0,
+      "min_quality": null,
+      "min_tasks": 5,
+      "repetitions": 2,
+      "required_checks": [],
+      "schema": "agentloop.acceptance/v1",
+      "secondary_limits": {},
+      "seed": 445,
+      "tail_quantile": 0.9
+    },
+    "budget": {
+      "max_attempts": 200,
+      "max_cost_usd": null,
+      "max_elapsed_s": 10800
+    },
+    "held_out_cases": [
+      "gsm8k-860",
+      "gsm8k-560",
+      "gsm8k-887",
+      "gsm8k-1279",
+      "gsm8k-676",
+      "gsm8k-332",
+      "gsm8k-1007",
+      "gsm8k-555",
+      "gsm8k-564",
+      "gsm8k-804",
+      "gsm8k-1092",
+      "gsm8k-305",
+      "gsm8k-1272",
+      "gsm8k-124",
+      "gsm8k-658",
+      "gsm8k-1087"
+    ],
+    "interventions": [
+      {
+        "conflicts_with": [],
+        "name": "c1"
+      }
+    ],
+    "max_combination_size": 3,
+    "objectives": [
+      {
+        "direction": "min",
+        "metric": "runtime_ms"
+      },
+      {
+        "direction": "min",
+        "metric": "cost_usd"
+      }
+    ],
+    "quality_floor": 0.0,
+    "seed": 445,
+    "tuning_cases": [
+      "gsm8k-1210",
+      "gsm8k-930",
+      "gsm8k-543",
+      "gsm8k-171"
+    ]
+  },
+  "stop_reason": null
+}

@@ -1,0 +1,418 @@
+{
+  "ablations": {
+    "coding": {
+      "no_check": {
+        "check": false
+      }
+    },
+    "extraction": {
+      "no_check": {
+        "check": false
+      },
+      "no_second_round": {
+        "second_round": false
+      }
+    },
+    "lookup": {
+      "concurrent": {
+        "max_concurrency": 4
+      }
+    },
+    "math": {
+      "no_check": {
+        "check": false
+      }
+    }
+  },
+  "acceptance": {
+    "max_quality_drop": 0.0,
+    "min_improvement_pct": 10.0,
+    "min_tasks": 5,
+    "repetitions": 2,
+    "seed": 445
+  },
+  "agentloop": {
+    "commit": "117aa4fe716d49e03c371be0bbf5bf5520b855d1",
+    "version": "0.3.1"
+  },
+  "budget": {
+    "max_attempts": 200,
+    "max_elapsed_s": 10800
+  },
+  "code": {
+    "examples/optimization_benchmark_v04_second/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "examples/optimization_benchmark_v04_second/agent_repo/agent.py": "4a6c23719df2aa576f4cd15423cc7d4a0f159c6e4f19fba48c9d9c496a9382a4",
+    "examples/optimization_benchmark_v04_second/agent_repo/bench_model.py": "a3a188441aebcb0ab5c60744b18f26204cba78d785176dbfdeaebf78ddf9dfdf",
+    "examples/optimization_benchmark_v04_second/agent_repo/runner.py": "d3977cae36b6ca9f694b3f87693adac2ee17cda21e766233da3bc5b298523418",
+    "examples/optimization_benchmark_v04_second/run.py": "0a8b1c5e9413c4b6835609e37bc96c8aef0166d105dcce586b89f530b2c247b1",
+    "examples/optimization_benchmark_v04_second/scorers.py": "ddda96b1620c870a063a4cf2c41c75750efda462db8761aef7c127d70ce7e39f"
+  },
+  "defaults": {
+    "coding": {
+      "check": true,
+      "max_repairs": 2,
+      "model": "large"
+    },
+    "extraction": {
+      "check": true,
+      "model": "large",
+      "second_round": true
+    },
+    "lookup": {
+      "max_concurrency": 1,
+      "model": "large"
+    },
+    "math": {
+      "check": true,
+      "max_steps": 6,
+      "model": "large",
+      "parse_retries": 2
+    }
+  },
+  "excluded_prior_tasks": 306,
+  "frozen_at": "2026-12-04T01:31:33Z",
+  "harmful_control": {
+    "config.json_set": [
+      {
+        "expected": "large",
+        "file": "agent.json",
+        "pointer": "/extraction/model",
+        "value": "small"
+      }
+    ]
+  },
+  "heuristic_mapping": {
+    "add_schema_validation": {
+      "math": {
+        "parse_retries": 0
+      }
+    },
+    "low_contribution": {
+      "coding": {
+        "check": false
+      },
+      "extraction": {
+        "check": false
+      },
+      "math": {
+        "check": false
+      }
+    },
+    "parallelize_tools": {
+      "lookup": {
+        "max_concurrency": 4
+      }
+    },
+    "remove_retry_loop": {
+      "coding": {
+        "max_repairs": 1
+      },
+      "math": {
+        "parse_retries": 0
+      }
+    },
+    "route_to_smaller_model": {
+      "*": {
+        "model": "small"
+      }
+    },
+    "runaway_loop": {
+      "coding": {
+        "max_repairs": 1
+      },
+      "math": {
+        "max_steps": 4
+      }
+    },
+    "semantic_redundancy": {
+      "coding": {
+        "check": false
+      },
+      "extraction": {
+        "check": false
+      },
+      "math": {
+        "check": false
+      }
+    }
+  },
+  "manual": {
+    "model": "small"
+  },
+  "models": {
+    "large": {
+      "file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+    },
+    "small": {
+      "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    }
+  },
+  "passes": {
+    "coding": {
+      "stage.skip_unchanged_check": [
+        {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "review_code",
+          "switch": {
+            "file": "agent.json",
+            "from": true,
+            "pointer": "/coding/check",
+            "to": false
+          },
+          "when_skipped": "pass_input_through"
+        }
+      ]
+    },
+    "extraction": {
+      "stage.skip_redundant_retrieval": [
+        {
+          "allow_skip": true,
+          "also_skips": [
+            "rephrase"
+          ],
+          "compliance": false,
+          "effect": "read",
+          "freshness": "static",
+          "required": false,
+          "role": "retriever",
+          "rounds": "later",
+          "span_name": "retrieve",
+          "switch": {
+            "file": "agent.json",
+            "from": true,
+            "pointer": "/extraction/second_round",
+            "to": false
+          }
+        }
+      ],
+      "stage.skip_unchanged_check": [
+        {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_answer",
+          "switch": {
+            "file": "agent.json",
+            "from": true,
+            "pointer": "/extraction/check",
+            "to": false
+          },
+          "when_skipped": "pass_input_through"
+        }
+      ]
+    },
+    "lookup": {
+      "schedule.concurrent_tools": {
+        "adapter": "agentloop.tool_scheduling.ToolScheduler",
+        "on_error": "stop",
+        "rate_limit": {
+          "max_concurrent_calls": 4
+        },
+        "result_order": "serial",
+        "switch": {
+          "file": "agent.json",
+          "from": 1,
+          "pointer": "/lookup/max_concurrency",
+          "to": 4
+        },
+        "tools": [
+          "judge_paragraph"
+        ]
+      }
+    },
+    "math": {
+      "retry.shadow_limits": {
+        "adapter": "agentloop.loop_guards.loop_guard_policy",
+        "mode": "shadow",
+        "switch": {
+          "file": "agent.json",
+          "from": null,
+          "pointer": "/guard"
+        }
+      },
+      "stage.skip_unchanged_check": [
+        {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_math",
+          "switch": {
+            "file": "agent.json",
+            "from": true,
+            "pointer": "/math/check",
+            "to": false
+          },
+          "when_skipped": "pass_input_through"
+        }
+      ]
+    }
+  },
+  "platform": "win32",
+  "python": "3.13.12",
+  "repetitions": 2,
+  "schema": "agentloop.optimization_benchmark/v2",
+  "second_run": {
+    "differences": [
+      "new seed and tasks",
+      "budget covering the plan",
+      "model wrapper reports token usage"
+    ],
+    "excluded_task_sources": [
+      "research/optimization-benchmark-2026-11/protocol.json",
+      "research/optimization-benchmark-2026-12/protocol.json",
+      "research/cross-run-2026-12/protocol.json"
+    ],
+    "harness_sha256": {
+      "examples/optimization_benchmark_v04/report.py": "a329b5d6bf130577e8ea086d1ec5f393f4fdf91c5e0ece7b63cb45496a284f1b",
+      "examples/optimization_benchmark_v04/run.py": "0f3795cdeff7bc70fd7f0184c0cc50c5b78ada82a74397189399c277fc6f39d8",
+      "examples/optimization_benchmark_v04_second/run.py": "0a8b1c5e9413c4b6835609e37bc96c8aef0166d105dcce586b89f530b2c247b1"
+    }
+  },
+  "seed": 445,
+  "server": {
+    "file": "llama-server.exe",
+    "large": "--parallel 4 --ctx-size 8192",
+    "sha256": "aa2e1f5c67be55f11be26ae58d643a545ca07c6de498f6f870330ac2f4dfec73",
+    "small": "--parallel 1 --ctx-size 4096"
+  },
+  "sizes": {
+    "held_out": 16,
+    "tuning": 4
+  },
+  "sources": {
+    "HumanEval.jsonl.gz": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+    "gsm8k-LICENSE.txt": "86bbb73e855821d7c401912fd4bf82e34313e6e3b6fd6f909f2b6cc9e209a53b",
+    "gsm8k-test.jsonl": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+    "human-eval-LICENSE.txt": "bcba3de214851cce46ed5af42d6698044616eeace887c3231bc7a20474ab639e",
+    "squad-dev-v2.0.json": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"
+  },
+  "splits": {
+    "coding": {
+      "held_out": [
+        "HumanEval/111",
+        "HumanEval/81",
+        "HumanEval/8",
+        "HumanEval/0",
+        "HumanEval/14",
+        "HumanEval/43",
+        "HumanEval/88",
+        "HumanEval/58",
+        "HumanEval/36",
+        "HumanEval/147",
+        "HumanEval/25",
+        "HumanEval/47",
+        "HumanEval/94",
+        "HumanEval/157",
+        "HumanEval/15",
+        "HumanEval/149"
+      ],
+      "tuning": [
+        "HumanEval/86",
+        "HumanEval/156",
+        "HumanEval/113",
+        "HumanEval/77"
+      ]
+    },
+    "extraction": {
+      "held_out": [
+        "squad-5ad3a8fe604f3c001a3feb09",
+        "squad-57284e9fff5b5019007da153",
+        "squad-56e1dc62cd28a01900c67bcd",
+        "squad-5a57fb62770dc0001aeeff11",
+        "squad-572a12386aef051400155237",
+        "squad-5a83acb4e60761001a2eb861",
+        "squad-5ad4e4425b96ef001a10a576",
+        "squad-5a668682f038b7001ab0bf52",
+        "squad-56de15dbcffd8e1900b4b5c8",
+        "squad-5733f9fa4776f41900661620",
+        "squad-5728df634b864d1900164fe2",
+        "squad-5a63835a68151a001a92232c",
+        "squad-5ad50de85b96ef001a10ab13",
+        "squad-5ad28a54d7d075001a4299aa",
+        "squad-5ad27e30d7d075001a429701",
+        "squad-5ad02a9777cf76001a686c5f"
+      ],
+      "tuning": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ]
+    },
+    "lookup": {
+      "held_out": [
+        "squad-5a3e2a95378766001a0024b3",
+        "squad-573330444776f4190066075b",
+        "squad-5726542ff1498d1400e8dc2b",
+        "squad-57268da7f1498d1400e8e3a0",
+        "squad-5a0c9832f5590b0018dab491",
+        "squad-5a66938ff038b7001ab0bffa",
+        "squad-5a668b1df038b7001ab0bf88",
+        "squad-5ad4cc135b96ef001a10a0f5",
+        "squad-57096b66200fba1400367fa9",
+        "squad-5a6ce1ca4eec6b001a80a670",
+        "squad-5726356938643c19005ad301",
+        "squad-5a82001531013a001a3350a3",
+        "squad-5726a46cdd62a815002e8bd0",
+        "squad-5733d7cbd058e614000b63ad",
+        "squad-572818f54b864d190016446d",
+        "squad-5728151b4b864d190016442b"
+      ],
+      "tuning": [
+        "squad-5ad4e90e5b96ef001a10a608",
+        "squad-570d4329fed7b91900d45dd7",
+        "squad-572885c44b864d1900164a7a",
+        "squad-572671a5f1498d1400e8dfe4"
+      ]
+    },
+    "math": {
+      "held_out": [
+        "gsm8k-860",
+        "gsm8k-560",
+        "gsm8k-887",
+        "gsm8k-1279",
+        "gsm8k-676",
+        "gsm8k-332",
+        "gsm8k-1007",
+        "gsm8k-555",
+        "gsm8k-564",
+        "gsm8k-804",
+        "gsm8k-1092",
+        "gsm8k-305",
+        "gsm8k-1272",
+        "gsm8k-124",
+        "gsm8k-658",
+        "gsm8k-1087"
+      ],
+      "tuning": [
+        "gsm8k-1210",
+        "gsm8k-930",
+        "gsm8k-543",
+        "gsm8k-171"
+      ]
+    }
+  },
+  "step_rules": {
+    "coding:no_check": "unchanged_output",
+    "extraction:no_check": "unchanged_output",
+    "extraction:no_second_round": "repeated_result",
+    "lookup:concurrent": "parallelize_tools",
+    "math:no_check": "unchanged_output"
+  },
+  "tasks_sha256": {
+    "coding": "68e94247fb80ee25f374f417211440004733f1ef641e9812a2ce54d0643ee786",
+    "extraction": "a7549d0f46a920da52b66b3bb626925d5abe8f1e32491a536e974af6d9ddbfe3",
+    "lookup": "6ae65b355a364e064fb470a1a93704c27ab3d5560006966bf63fbcd8b0f79497",
+    "math": "903da19f3e50f6b201f771c0a60b13427b9c2172318d88774b806032a7e14c5d"
+  }
+}

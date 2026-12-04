@@ -1,0 +1,225 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 8,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-1210"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-930"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-543"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "gsm8k-171"
+    }
+  ],
+  "bindings": [
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_unchanged_output_52fec2b145eb",
+        "al_unchanged_output_f14ffa0ed1e0",
+        "al_unchanged_output_e03e94efda6b"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "receipt_sha256": "f27ea7ebd4587429785d8338d2e496c87e743e846069b1babe20c35b6405ba78",
+      "request": {
+        "allow_skip": true,
+        "compliance": false,
+        "effect": "none",
+        "finding": {
+          "affected_spans": [
+            "evt_7638a2fe1d504e2b"
+          ],
+          "finding_id": "al_unchanged_output_52fec2b145eb",
+          "observations": {
+            "basis": "content_fingerprint",
+            "changed_spans": [],
+            "fingerprinted_calls": 1,
+            "span_name": "check_math",
+            "unchanged_calls": 1,
+            "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+          },
+          "rule_id": "unchanged_output"
+        },
+        "required": false,
+        "role": "verifier",
+        "span_name": "check_math",
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/math/check",
+          "to": false
+        },
+        "when_skipped": "pass_input_through"
+      },
+      "rule_id": "unchanged_output",
+      "status": "proposed",
+      "tasks": [
+        "gsm8k-1210",
+        "gsm8k-543",
+        "gsm8k-171"
+      ],
+      "title": "Gate or remove `check_math`: it returned its input unchanged"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_39d7394bb8c3",
+        "al_route_to_smaller_model_c91b6fed164b",
+        "al_route_to_smaller_model_1d26b9ae6140",
+        "al_route_to_smaller_model_844c06ce1839",
+        "al_route_to_smaller_model_0a8565845f71",
+        "al_route_to_smaller_model_53444a8da618",
+        "al_route_to_smaller_model_a451e087a9d7",
+        "al_route_to_smaller_model_7289c4451a52"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "gsm8k-1210",
+        "gsm8k-1210",
+        "gsm8k-930",
+        "gsm8k-930",
+        "gsm8k-543",
+        "gsm8k-543",
+        "gsm8k-171",
+        "gsm8k-171"
+      ],
+      "title": "Check quality before routing `decide` to a smaller model"
+    },
+    {
+      "finding_ids": [
+        "al_route_to_smaller_model_40018cffc72b",
+        "al_route_to_smaller_model_718074cf46b5",
+        "al_route_to_smaller_model_2b66f9ff8d49",
+        "al_route_to_smaller_model_5c72108d7f31"
+      ],
+      "pass": "config.json_set",
+      "reasons": [
+        "the config has no settings for config.json_set"
+      ],
+      "rule_id": "route_to_smaller_model",
+      "status": "abstained",
+      "tasks": [
+        "gsm8k-1210",
+        "gsm8k-930",
+        "gsm8k-543",
+        "gsm8k-171"
+      ],
+      "title": "Check quality before routing `check_math` to a smaller model"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 200,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 78.924433,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 10800,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -4,7 +4,7 @@\n     \"model\": \"large\",\r\n     \"max_steps\": 6,\r\n     \"parse_retries\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "evidence": {
+        "affected_spans": [
+          "evt_7638a2fe1d504e2b"
+        ],
+        "basis": "content_fingerprint",
+        "calls": 1,
+        "declared_by_host": {
+          "allow_skip": true,
+          "compliance": false,
+          "effect": "none",
+          "required": false,
+          "role": "verifier",
+          "span_name": "check_math",
+          "when_skipped": "pass_input_through"
+        },
+        "measured": null,
+        "predicted_savings": {
+          "baseline_duration_ms": 1607.136,
+          "basis": "estimate",
+          "calls": 1,
+          "note": "the duration these calls took in the baseline; the session measures the change"
+        },
+        "switch": {
+          "file": "agent.json",
+          "from": true,
+          "pointer": "/math/check",
+          "to": false
+        },
+        "unchanged_calls": 1,
+        "validation_obligations": [
+          "independent task quality on held-out tasks does not drop with the switch changed",
+          "no call that failed or changed its input in the baseline is skipped",
+          "declared effects and required stages are unchanged",
+          "latency and cost are measured on paired runs, not taken from the estimate"
+        ]
+      },
+      "pass": {
+        "id": "stage.skip_unchanged_check",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "f27ea7ebd4587429785d8338d2e496c87e743e846069b1babe20c35b6405ba78",
+      "rollback": "discard the candidate worktree, or set the switch back to its 'from' value"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "7845c6b92d7b5ac9d5af5fef41bb747ab8ab33d9be276cb915eb88a800717ffe",
+    "manifest_sha256": "f6360264c1ae40c325fe8098261bac215a8ff11e0f04d27aed39131a01706264",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "2724158d65847915e978ba8f7ce926d0419ba45d70d7df601045242c823caaed"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [],
+  "reason": "no intervention improved the primary objective without a quality regression",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "855d0d111034b9781fe8394417ed7e60f3b1b214de3d76c21ec4582d4848fd06",
+  "shadow_proposals": {},
+  "source_revision": "752fc2efa3ecdb39b18ba034d15f17f97ec5320b",
+  "verdict": "no_improvement"
+}

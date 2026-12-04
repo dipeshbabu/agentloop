@@ -7,6 +7,31 @@ trace, study, receipt, API and database schema versions.
 
 ## [Unreleased]
 
+### Added
+
+- A second fresh benchmark of the v0.4 workflow, closing two gaps the first
+  December run left: its sessions ran out of a mis-sized budget, and its
+  harmful-change control never ran. On 80 new tasks, with a 200-attempt budget
+  and token counts recorded, the workflow **verified two optimizations**:
+  skipping the coding agent's review (43.1% faster, interval 34.7% to 49.9%)
+  and the extraction agent's second retrieval round (30.3% faster, 19.6% to
+  39.5%), each with no answer worse. It rejected a concurrency change that
+  measured 25% slower, refused the harmful small-model switch, and never
+  accepted an identical configuration. See
+  [the second fresh benchmark](docs/OPTIMIZATION_BENCHMARK_2026_12B.md).
+- `record_model_usage(input_tokens, output_tokens)` reports a model call's token
+  counts from inside `trace_model_call` or a `@traceable(kind="model")`
+  function, for clients that learn usage only from the response. Before, such
+  calls recorded no counts (`unavailable`), so cost was unknown and the
+  smaller-model finding never applied to them.
+
+### Fixed
+
+- On Windows, a timed-out or cancelled command's process tree is no longer
+  reported as not stopped when its parent exited on its own while `taskkill`
+  stopped its children (as a Python launcher does). `taskkill` exits 255 in
+  that case; a second pass now confirms nothing is left.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added

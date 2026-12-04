@@ -1,0 +1,98 @@
+{
+  "_after": {
+    "agent.json": "{\r\n  \"workload\": \"coding\",\r\n  \"coding\": {\r\n    \"model\": \"large\",\r\n    \"max_repairs\": 2,\r\n    \"check\": false\r\n  },\r\n  \"guard\": null\r\n}\r\n"
+  },
+  "_session_name": "c1",
+  "_session_sha256": "ba31debde34efc0b316cd3bd5e486691200124002791cd7b4059bf0743230b5e",
+  "changes": [
+    {
+      "after_sha256": "e18a54478d318895242f5ed91ce111cb10b191108d0d9fa2434c24ecd5073d58",
+      "before_sha256": "d7a9bb3686f1319b77fe12078791597d0a46a7a98ad6577b0472a6b164ac997b",
+      "changed_lines": [
+        6
+      ],
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"coding\": {\r\n     \"model\": \"large\",\r\n     \"max_repairs\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "path": "agent.json"
+    }
+  ],
+  "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -3,7 +3,7 @@\n   \"coding\": {\r\n     \"model\": \"large\",\r\n     \"max_repairs\": 2,\r\n-    \"check\": true\r\n+    \"check\": false\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+  "dry_run": true,
+  "evidence": {
+    "affected_spans": [
+      "evt_4e477018ab8844d9"
+    ],
+    "basis": "content_fingerprint",
+    "calls": 1,
+    "declared_by_host": {
+      "allow_skip": true,
+      "compliance": false,
+      "effect": "none",
+      "required": false,
+      "role": "verifier",
+      "span_name": "review_code",
+      "when_skipped": "pass_input_through"
+    },
+    "measured": null,
+    "predicted_savings": {
+      "baseline_duration_ms": 23908.655,
+      "basis": "estimate",
+      "calls": 1,
+      "note": "the duration these calls took in the baseline; the session measures the change"
+    },
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/coding/check",
+      "to": false
+    },
+    "unchanged_calls": 1,
+    "validation_obligations": [
+      "independent task quality on held-out tasks does not drop with the switch changed",
+      "no call that failed or changed its input in the baseline is skipped",
+      "declared effects and required stages are unchanged",
+      "latency and cost are measured on paired runs, not taken from the estimate"
+    ]
+  },
+  "objective": "latency and cost of the stage's calls",
+  "pass": {
+    "id": "stage.skip_unchanged_check",
+    "kind": "config",
+    "version": "1"
+  },
+  "reasons": [],
+  "receipt_sha256": "62f25ede1939a57006b3f5400ab48bd8823d38f090bf1eed591f36414bbfc10f",
+  "request": {
+    "allow_skip": true,
+    "compliance": false,
+    "effect": "none",
+    "finding": {
+      "affected_spans": [
+        "evt_4e477018ab8844d9"
+      ],
+      "finding_id": "al_unchanged_output_8b5a5e9e60bf",
+      "observations": {
+        "basis": "content_fingerprint",
+        "changed_spans": [],
+        "fingerprinted_calls": 1,
+        "span_name": "review_code",
+        "unchanged_calls": 1,
+        "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+      },
+      "rule_id": "unchanged_output"
+    },
+    "required": false,
+    "role": "verifier",
+    "span_name": "review_code",
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/coding/check",
+      "to": false
+    },
+    "when_skipped": "pass_input_through"
+  },
+  "rollback": "discard the candidate worktree, or set the switch back to its 'from' value",
+  "schema": "agentloop.transformation/v1",
+  "status": "proposed",
+  "validation": "paired held-out replay with an independent task-quality scorer; never accepted from equal digests or estimated durations alone"
+}

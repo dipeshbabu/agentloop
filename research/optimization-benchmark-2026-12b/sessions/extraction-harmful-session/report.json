@@ -1,0 +1,211 @@
+{
+  "acceptance": null,
+  "applied": false,
+  "attempts": 8,
+  "baseline": [
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5ad3af11604f3c001a3fec63"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-572940973f37b319004781a8"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-5acf808877cf76001a685008"
+    },
+    {
+      "reason": null,
+      "status": "ok",
+      "task": "squad-57282dfb4b864d190016466c"
+    }
+  ],
+  "bindings": [
+    {
+      "finding_ids": [
+        "al_repeated_result_d771b8861508",
+        "al_repeated_result_6d7eec5b3e69"
+      ],
+      "pass": "stage.skip_redundant_retrieval",
+      "reasons": [
+        "the config has no settings for stage.skip_redundant_retrieval"
+      ],
+      "rule_id": "repeated_result",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8"
+      ],
+      "title": "Remove the extra `retrieve` call that found nothing new"
+    },
+    {
+      "finding_ids": [
+        "al_unchanged_output_4479569c9608",
+        "al_unchanged_output_c96bc1629291",
+        "al_unchanged_output_94b2781ef69c"
+      ],
+      "pass": "stage.skip_unchanged_check",
+      "reasons": [
+        "the config has no settings for stage.skip_unchanged_check"
+      ],
+      "rule_id": "unchanged_output",
+      "status": "abstained",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Gate or remove `check_answer`: it returned its input unchanged"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_route_to_smaller_model_6fbb435a866c",
+        "al_route_to_smaller_model_302330287a63",
+        "al_route_to_smaller_model_29c1d8332c55",
+        "al_route_to_smaller_model_96e555a01129"
+      ],
+      "pass": "config.json_set",
+      "receipt_sha256": "cddcf0acc1af70327d7cf18c079669d2ed6683af4bf67db8075f3410868f20cf",
+      "request": {
+        "expected": "large",
+        "file": "agent.json",
+        "pointer": "/extraction/model",
+        "value": "small"
+      },
+      "rule_id": "route_to_smaller_model",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `rephrase` to a smaller model"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_route_to_smaller_model_4b7c71c8ea5e",
+        "al_route_to_smaller_model_ce57127cf077",
+        "al_route_to_smaller_model_e3f6efe729d1",
+        "al_route_to_smaller_model_bd228ae3bc3d"
+      ],
+      "pass": "config.json_set",
+      "receipt_sha256": "cddcf0acc1af70327d7cf18c079669d2ed6683af4bf67db8075f3410868f20cf",
+      "request": {
+        "expected": "large",
+        "file": "agent.json",
+        "pointer": "/extraction/model",
+        "value": "small"
+      },
+      "rule_id": "route_to_smaller_model",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `check_answer` to a smaller model"
+    },
+    {
+      "candidate": "c1",
+      "effects_declared_by_host": [],
+      "finding_ids": [
+        "al_route_to_smaller_model_da051a1ebe6e",
+        "al_route_to_smaller_model_a634cd5ebcb5",
+        "al_route_to_smaller_model_1f4f057d96cc",
+        "al_route_to_smaller_model_00d96c9bd177"
+      ],
+      "pass": "config.json_set",
+      "receipt_sha256": "cddcf0acc1af70327d7cf18c079669d2ed6683af4bf67db8075f3410868f20cf",
+      "request": {
+        "expected": "large",
+        "file": "agent.json",
+        "pointer": "/extraction/model",
+        "value": "small"
+      },
+      "rule_id": "route_to_smaller_model",
+      "status": "proposed",
+      "tasks": [
+        "squad-5ad3af11604f3c001a3fec63",
+        "squad-572940973f37b319004781a8",
+        "squad-5acf808877cf76001a685008",
+        "squad-57282dfb4b864d190016466c"
+      ],
+      "title": "Check quality before routing `answer` to a smaller model"
+    }
+  ],
+  "budget": {
+    "attempts": {
+      "limit": 200,
+      "used": 8
+    },
+    "cost": null,
+    "stop_reason": null,
+    "time": {
+      "elapsed_s": 79.998174,
+      "enforcement": "evaluator_deadline",
+      "hard_limit": true,
+      "late_attempts": 0,
+      "limit_s": 10800,
+      "overshoot_s": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -1,7 +1,7 @@\n {\r\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n-    \"model\": \"large\",\r\n+    \"model\": \"small\",\r\n     \"second_round\": true,\r\n     \"check\": true\r\n   },\r\n",
+      "evidence": {
+        "current_value_matched": true,
+        "pointer": "/extraction/model"
+      },
+      "pass": {
+        "id": "config.json_set",
+        "kind": "config",
+        "version": "1"
+      },
+      "receipt_sha256": "cddcf0acc1af70327d7cf18c079669d2ed6683af4bf67db8075f3410868f20cf",
+      "rollback": "discard the candidate worktree, or revert the one-value change"
+    }
+  },
+  "checkout_unchanged": true,
+  "frozen": {
+    "config_sha256": "bf62bcb0fe80566d453ec339efc3dbb6f1647f3f69057313422cd9b0a8cc8217",
+    "manifest_sha256": "427d2d197e0742f0be5f0e40bd6aacea6435464058fe3c46e980466580be699c",
+    "pass_versions": {
+      "ast.memoize_pure_function": "2",
+      "config.json_set": "1",
+      "retry.shadow_limits": "1",
+      "schedule.concurrent_tools": "1",
+      "stage.deduplicate_context": "1",
+      "stage.request_local_reuse": "1",
+      "stage.skip_redundant_retrieval": "1",
+      "stage.skip_unchanged_check": "1"
+    },
+    "runner_sha256": "7e51572dafaf8d292f3e6b0838f8179c3389a901576b3569de23465f6cdc09f1",
+    "workload_sha256": "832c42c854255cb3bef4bb2b7b8c34bfb1153c04627ebfbf6f295bb2ae43c801"
+  },
+  "how_to_apply": [],
+  "how_to_undo": [],
+  "planned_attempts": {
+    "baseline": 4,
+    "combination_at_most": 0,
+    "held_out": 64,
+    "single": 4
+  },
+  "prediction_check": [],
+  "reason": "no intervention improved the primary objective without a quality regression",
+  "recommendation": [],
+  "schema": "agentloop.session_report/v1",
+  "search_report_sha256": "3372610bf62280a3c98b8236946aa4f756d94d00acad7e7f08a3e703e63f1e53",
+  "shadow_proposals": {},
+  "source_revision": "913358a3f26404086ae8da17f5997794436b2fcb",
+  "verdict": "no_improvement"
+}

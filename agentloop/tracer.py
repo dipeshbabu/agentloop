@@ -18,6 +18,8 @@ from agentloop.events import (
 from agentloop.schema import SCHEMA_VERSION, validate_elapsed_ms, validate_trace_dict
 from agentloop.tokens import (
     ESTIMATED_WORDS,
+    PROVIDER,
+    TOKENIZER,
     UNAVAILABLE,
     USER_SUPPLIED,
     describe_token_status,
@@ -29,6 +31,49 @@ _current_trace: ContextVar["AgentTrace | None"] = ContextVar(
     "agentloop_current_trace", default=None
 )
 _current_event_id: ContextVar[str | None] = ContextVar("agentloop_current_event_id", default=None)
+# The token counts reported from inside the active trace_model_call, if any.
+_current_usage: ContextVar[dict[str, Any] | None] = ContextVar(
+    "agentloop_current_model_usage", default=None
+)
+_USAGE_PROVENANCE = frozenset({PROVIDER, TOKENIZER, USER_SUPPLIED})
+
+
+def record_model_usage(
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    *,
+    provenance: str = PROVIDER,
+) -> bool:
+    """Report the token counts of the model call that is running now.
+
+    Many clients learn usage only from the response, after the call started:
+
+    ```python
+    with trace_model_call("answer", model="local-7b"):
+        response = client.chat(messages)
+        record_model_usage(response.usage.prompt_tokens, response.usage.completion_tokens)
+    ```
+
+    It also works inside a function decorated with ``@traceable(kind="model")``.
+    The counts replace any given to ``trace_model_call``; a side left as
+    ``None`` keeps what it had. ``provenance`` is ``provider`` (the default,
+    counts the provider reported), ``tokenizer`` or ``user_supplied``.
+    Returns ``False``, recording nothing, outside a model call.
+    """
+    for label, value in (("input_tokens", input_tokens), ("output_tokens", output_tokens)):
+        if value is not None and (type(value) is not int or value < 0):
+            raise ValueError(f"{label} must be a non-negative integer or None")
+    if provenance not in _USAGE_PROVENANCE:
+        raise ValueError(f"provenance must be one of {', '.join(sorted(_USAGE_PROVENANCE))}")
+    usage = _current_usage.get()
+    if usage is None:
+        return False
+    if input_tokens is not None:
+        usage["input_tokens"] = input_tokens
+    if output_tokens is not None:
+        usage["output_tokens"] = output_tokens
+    usage["provenance"] = provenance
+    return True
 
 
 def _count_tokens(text: str | None) -> int:
@@ -397,6 +442,8 @@ def trace_model_call(
     event_id = new_event_id()
     parent_id = _current_event_id.get()
     event_token = _current_event_id.set(event_id)
+    usage: dict[str, Any] = {}
+    usage_token = _current_usage.set(usage)
     started_at = utc_now_iso()
     start = time.perf_counter()
     status = "ok"
@@ -411,9 +458,15 @@ def trace_model_call(
         ended_at = utc_now_iso()
         duration_ms = (time.perf_counter() - start) * 1000
         _current_event_id.reset(event_token)
+        _current_usage.reset(usage_token)
         resolved_input, resolved_output, provenance = _resolve_token_counts(
-            input_tokens, output_tokens, input_text, output_text
+            usage.get("input_tokens", input_tokens),
+            usage.get("output_tokens", output_tokens),
+            input_text,
+            output_text,
         )
+        if usage and provenance == USER_SUPPLIED:
+            provenance = usage["provenance"]
         record_model_call(
             name,
             started_at=started_at,

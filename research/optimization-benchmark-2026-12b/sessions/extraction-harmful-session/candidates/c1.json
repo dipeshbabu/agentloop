@@ -1,0 +1,42 @@
+{
+  "_after": {
+    "agent.json": "{\r\n  \"workload\": \"extraction\",\r\n  \"extraction\": {\r\n    \"model\": \"small\",\r\n    \"second_round\": true,\r\n    \"check\": true\r\n  },\r\n  \"guard\": null\r\n}\r\n"
+  },
+  "_session_name": "c1",
+  "_session_sha256": "3e04c2d0a468208ee94cc316bcbe382566288b0496d9a5d27c5bfe106642200e",
+  "changes": [
+    {
+      "after_sha256": "347b145ed282bb3af649df543b5e36f66fc079c40921c59ff26645542cbf170d",
+      "before_sha256": "84c0a23bb4d90f9cd78a93e29827c6ac013a614e74dfcc345992cc156ce143b7",
+      "changed_lines": [
+        4
+      ],
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -1,7 +1,7 @@\n {\r\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n-    \"model\": \"large\",\r\n+    \"model\": \"small\",\r\n     \"second_round\": true,\r\n     \"check\": true\r\n   },\r\n",
+      "path": "agent.json"
+    }
+  ],
+  "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -1,7 +1,7 @@\n {\r\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n-    \"model\": \"large\",\r\n+    \"model\": \"small\",\r\n     \"second_round\": true,\r\n     \"check\": true\r\n   },\r\n",
+  "dry_run": true,
+  "evidence": {
+    "current_value_matched": true,
+    "pointer": "/extraction/model"
+  },
+  "objective": "the host's stated objective for the setting",
+  "pass": {
+    "id": "config.json_set",
+    "kind": "config",
+    "version": "1"
+  },
+  "reasons": [],
+  "receipt_sha256": "cddcf0acc1af70327d7cf18c079669d2ed6683af4bf67db8075f3410868f20cf",
+  "request": {
+    "expected": "large",
+    "file": "agent.json",
+    "pointer": "/extraction/model",
+    "value": "small"
+  },
+  "rollback": "discard the candidate worktree, or revert the one-value change",
+  "schema": "agentloop.transformation/v1",
+  "status": "proposed",
+  "validation": "run the host's validation command and replay quality gates on the candidate"
+}

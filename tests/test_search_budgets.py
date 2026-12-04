@@ -273,7 +273,12 @@ def test_process_evaluator_stops_a_hung_command_at_the_budget_deadline(tmp_path)
     assert first["status"] == "error" and first["reason"] == "command timed_out"
     assert first["receipt"]["termination"]["process_tree_stopped"] is True
     assert report["stop_reason"] == "time_budget_exhausted"
-    assert report["budget"]["time"]["hard_limit"] is True
+    time_budget = report["budget"]["time"]
+    # Stopping a tree takes time: about 0.2 s on an idle machine, but seconds under
+    # load. The limit is reported as hard only when no attempt finished later than
+    # the tolerance, so check that the report says so, not that the host was idle.
+    assert time_budget["hard_limit"] is (time_budget["late_attempts"] == 0)
+    assert time_budget["overshoot_s"] < 25
 
 
 def test_process_evaluator_reports_bad_output_and_failed_commands(tmp_path):

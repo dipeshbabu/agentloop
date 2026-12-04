@@ -17,6 +17,11 @@ and the code is in
 
 ## Short answer
 
+> A [second fresh run](OPTIMIZATION_BENCHMARK_2026_12B.md) of this design, on new
+> tasks with a budget that covers the plan and token counts recorded, verified two
+> optimizations and exercised the harmful-change control. This page reports the
+> first run as it happened.
+
 - **No useful optimization was verified.** The unified workflow recommended
   nothing on any of the four workloads, so no one should read this as
   evidence that it speeds agents up.

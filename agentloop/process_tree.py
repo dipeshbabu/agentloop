@@ -167,16 +167,24 @@ def _stop_tree_windows(process: subprocess.Popen[bytes]) -> dict[str, Any]:
         os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe"
     )
     killed = None
-    try:
-        killed = subprocess.run(  # nosec B603 - fixed system tool, no shell
-            [taskkill, "/T", "/F", "/PID", str(process.pid)],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            timeout=30,
-            check=False,
-        ).returncode
-    except (OSError, subprocess.TimeoutExpired):
-        process.kill()
+    # taskkill stops children before their parent. A parent that exits on its own
+    # once its child is gone (a launcher, say) makes taskkill exit 255 with "no
+    # running instance" although nothing is left. A second pass settles it: it
+    # exits 0 when it stopped something still running and 128 when nothing is.
+    for _attempt in range(2):
+        try:
+            killed = subprocess.run(  # nosec B603 - fixed system tool, no shell
+                [taskkill, "/T", "/F", "/PID", str(process.pid)],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=30,
+                check=False,
+            ).returncode
+        except (OSError, subprocess.TimeoutExpired):
+            process.kill()
+            break
+        if killed in (0, 128):
+            break
     try:
         process.wait(timeout=GRACE_S)
     except subprocess.TimeoutExpired:

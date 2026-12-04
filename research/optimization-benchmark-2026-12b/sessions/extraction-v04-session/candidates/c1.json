@@ -1,0 +1,115 @@
+{
+  "_after": {
+    "agent.json": "{\r\n  \"workload\": \"extraction\",\r\n  \"extraction\": {\r\n    \"model\": \"large\",\r\n    \"second_round\": false,\r\n    \"check\": true\r\n  },\r\n  \"guard\": null\r\n}\r\n"
+  },
+  "_session_name": "c1",
+  "_session_sha256": "2c28d5f42127ed2c2db87f8f1309cff7b3212795a101a02389623b2b8fb8d05e",
+  "changes": [
+    {
+      "after_sha256": "d23c9c7095cbb0d139de2fc6e41f46901dbc98363b9dc1fc1c3287107ae3a02d",
+      "before_sha256": "84c0a23bb4d90f9cd78a93e29827c6ac013a614e74dfcc345992cc156ce143b7",
+      "changed_lines": [
+        5
+      ],
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+      "path": "agent.json"
+    }
+  ],
+  "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"extraction\",\r\n   \"extraction\": {\r\n     \"model\": \"large\",\r\n-    \"second_round\": true,\r\n+    \"second_round\": false,\r\n     \"check\": true\r\n   },\r\n   \"guard\": null\r\n",
+  "dry_run": true,
+  "evidence": {
+    "affected_spans": [
+      "evt_0f1e517d53f946e5",
+      "evt_cc2b471ded0a4073"
+    ],
+    "basis": "content_fingerprint",
+    "calls": 2,
+    "declared_by_host": {
+      "allow_skip": true,
+      "also_skips": [
+        "rephrase"
+      ],
+      "compliance": false,
+      "effect": "read",
+      "freshness": "static",
+      "required": false,
+      "role": "retriever",
+      "rounds": "later",
+      "span_name": "retrieve"
+    },
+    "later_calls": 1,
+    "measured": null,
+    "predicted_savings": {
+      "baseline_duration_ms": 1657.66,
+      "basis": "estimate",
+      "calls": 2,
+      "note": "the duration these calls took in the baseline; the session measures the change"
+    },
+    "producers": [
+      "evt_cc2b471ded0a4073"
+    ],
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/extraction/second_round",
+      "to": false
+    },
+    "validation_obligations": [
+      "independent task quality on held-out tasks does not drop with the switch changed",
+      "no call that failed or changed its input in the baseline is skipped",
+      "declared effects and required stages are unchanged",
+      "latency and cost are measured on paired runs, not taken from the estimate"
+    ]
+  },
+  "objective": "latency and cost of the stage's calls",
+  "pass": {
+    "id": "stage.skip_redundant_retrieval",
+    "kind": "config",
+    "version": "1"
+  },
+  "reasons": [],
+  "receipt_sha256": "aad1ba357590adad60761de3801217d02a2867526c89708a045a624afaba27da",
+  "request": {
+    "allow_skip": true,
+    "also_skips": [
+      "rephrase"
+    ],
+    "compliance": false,
+    "effect": "read",
+    "finding": {
+      "affected_spans": [
+        "evt_cc2b471ded0a4073",
+        "evt_0f1e517d53f946e5"
+      ],
+      "finding_id": "al_repeated_result_e8acb630e376",
+      "observations": {
+        "basis": "content_fingerprint",
+        "later_calls_with_new_input": 1,
+        "producer_spans": [
+          "evt_cc2b471ded0a4073"
+        ],
+        "redundant_spans": [
+          "evt_0f1e517d53f946e5"
+        ],
+        "span_name": "retrieve",
+        "validation_criteria": "Run a paired replay without the step (or with it gated) and keep the change only if an independent task-quality scorer shows no regression on held-out tasks."
+      },
+      "rule_id": "repeated_result"
+    },
+    "freshness": "static",
+    "required": false,
+    "role": "retriever",
+    "rounds": "later",
+    "span_name": "retrieve",
+    "switch": {
+      "file": "agent.json",
+      "from": true,
+      "pointer": "/extraction/second_round",
+      "to": false
+    }
+  },
+  "rollback": "discard the candidate worktree, or set the switch back to its 'from' value",
+  "schema": "agentloop.transformation/v1",
+  "status": "proposed",
+  "validation": "paired held-out replay with an independent task-quality scorer; never accepted from equal digests or estimated durations alone"
+}

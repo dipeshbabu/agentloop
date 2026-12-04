@@ -1,0 +1,131 @@
+{
+  "_after": {
+    "agent.json": "{\r\n  \"workload\": \"lookup\",\r\n  \"lookup\": {\r\n    \"model\": \"large\",\r\n    \"max_concurrency\": 4\r\n  },\r\n  \"guard\": null\r\n}\r\n"
+  },
+  "_session_name": "c1",
+  "_session_sha256": "96b9adc6859fc35a3f656723380e5c1526385f2b1b30a6c3880480ceeeaba577",
+  "changes": [
+    {
+      "after_sha256": "25c0db02d90628a0c4415bd9a2f03184c4fe54568b38ae0c954e3e2aa9481382",
+      "before_sha256": "d0a9db2075c6d7ba93ed464dc58c1c6f30fd21bd8e30ed2382dde5587ded62d1",
+      "changed_lines": [
+        5
+      ],
+      "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+      "path": "agent.json"
+    }
+  ],
+  "diff": "--- a/agent.json\n+++ b/agent.json\n@@ -2,7 +2,7 @@\n   \"workload\": \"lookup\",\r\n   \"lookup\": {\r\n     \"model\": \"large\",\r\n-    \"max_concurrency\": 1\r\n+    \"max_concurrency\": 4\r\n   },\r\n   \"guard\": null\r\n }\r\n",
+  "dry_run": true,
+  "evidence": {
+    "affected_spans": [
+      "evt_2cb0f4025a4e496f",
+      "evt_3a075941be26490b",
+      "evt_65647911d44a4b05",
+      "evt_7f85309bed454d36",
+      "evt_8827a97d65214696",
+      "evt_ba768c4c095e42e5"
+    ],
+    "basis": "declared dependencies, effects and state keys",
+    "groups": [
+      {
+        "critical_path_ms": 1988.234,
+        "effective_dependencies": {
+          "evt_2cb0f4025a4e496f": [],
+          "evt_3a075941be26490b": [],
+          "evt_65647911d44a4b05": [],
+          "evt_7f85309bed454d36": [],
+          "evt_8827a97d65214696": [],
+          "evt_ba768c4c095e42e5": []
+        },
+        "observed_ms": 7895.479,
+        "parent": null,
+        "plan_hash": "d6378e2be52e2b6a0ab914c35e470ecdfd5cdd8d8ce3c56d6cc106e6bfd7ec0c",
+        "predicted_ms": 2225.712,
+        "resource_conflicts": [],
+        "serial_order": [
+          "evt_8827a97d65214696",
+          "evt_ba768c4c095e42e5",
+          "evt_65647911d44a4b05",
+          "evt_3a075941be26490b",
+          "evt_7f85309bed454d36",
+          "evt_2cb0f4025a4e496f"
+        ]
+      }
+    ],
+    "measured": null,
+    "predicted_savings": {
+      "basis": "simulated",
+      "gain_ms": 5669.767,
+      "gain_pct_of_run": 62.009,
+      "observed_ms": 7895.479,
+      "predicted_ms": 2225.712
+    },
+    "preserved": [
+      "results are returned in serial order",
+      "at most 4 calls run at once",
+      "on_error: stop",
+      "cancellation and deadlines from ToolScheduler.execute",
+      "no retries are added"
+    ],
+    "switch": {
+      "file": "agent.json",
+      "from": 1,
+      "pointer": "/lookup/max_concurrency",
+      "to": 4
+    },
+    "validation_obligations": [
+      "every held-out run completes with independent quality; a faster but incomplete run fails",
+      "measure serial and concurrent runtime on the same frozen tasks and compare the measured gain with the simulation"
+    ]
+  },
+  "objective": "wall-clock time of independent tool calls",
+  "pass": {
+    "id": "schedule.concurrent_tools",
+    "kind": "config",
+    "version": "1"
+  },
+  "reasons": [],
+  "receipt_sha256": "50171ba14aede21ec373470c803cf7f81ff080b9cebc3cd6b2ba401bf3f7f70c",
+  "request": {
+    "adapter": "agentloop.tool_scheduling.ToolScheduler",
+    "finding": {
+      "affected_spans": [
+        "evt_2cb0f4025a4e496f",
+        "evt_3a075941be26490b",
+        "evt_65647911d44a4b05",
+        "evt_7f85309bed454d36",
+        "evt_8827a97d65214696",
+        "evt_ba768c4c095e42e5"
+      ],
+      "finding_id": "al_parallelize_tools_258f25c70ce7",
+      "observations": {
+        "cumulative_span_time_ms": 7882.949,
+        "evidence_level": "observed",
+        "recommended_action": "test_parallelization",
+        "timing": "non_overlapping",
+        "tool_call_count": 6,
+        "tool_name": "judge_paragraph"
+      },
+      "rule_id": "parallelize_tools"
+    },
+    "on_error": "stop",
+    "rate_limit": {
+      "max_concurrent_calls": 4
+    },
+    "result_order": "serial",
+    "switch": {
+      "file": "agent.json",
+      "from": 1,
+      "pointer": "/lookup/max_concurrency",
+      "to": 4
+    },
+    "tools": [
+      "judge_paragraph"
+    ]
+  },
+  "rollback": "discard the candidate worktree, or set the concurrency back",
+  "schema": "agentloop.transformation/v1",
+  "status": "proposed",
+  "validation": "paired held-out runs with completion and quality gates; the measured gain is compared with the simulation"
+}
