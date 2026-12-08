@@ -70,9 +70,13 @@ def test_a_signature_keeps_roles_structure_and_measurements_but_no_content():
         "version": "unknown",
     }
     text = json.dumps(value)
+    # Words and the whole task id, not a bare number: hex digests and timestamps can
+    # contain "4471" by chance.
     for leaked in (
         secret,
-        "4471",
+        "Patient",
+        "condition X",
+        "task-4471",
         record["scope"],
         record["input"]["digest"],
         trace.events[-1].event_id,

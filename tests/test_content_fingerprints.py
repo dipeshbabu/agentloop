@@ -62,7 +62,9 @@ def test_records_attach_to_the_active_span_without_text_or_editing_caller_metada
     assert len(record["output"]["items"]) == 2
     assert record["output"]["items"][0] == record["input"]["digest"]
     serialized = json.dumps(trace.to_dict())
-    assert secret not in serialized and "4471" not in serialized
+    # Words, not the bare number: hex digests and timestamps can contain "4471" by chance.
+    for fragment in (secret, "Patient", "condition X"):
+        assert fragment not in serialized
 
 
 def test_digests_are_keyed_per_trace_and_survive_a_round_trip():
