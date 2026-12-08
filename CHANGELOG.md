@@ -7,6 +7,8 @@ trace, study, receipt, API and database schema versions.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-08
+
 ### Added
 
 - A second fresh benchmark of the v0.4 workflow, closing two gaps the first
@@ -31,6 +33,12 @@ trace, study, receipt, API and database schema versions.
   reported as not stopped when its parent exited on its own while `taskkill`
   stopped its children (as a Python launcher does). `taskkill` exits 255 in
   that case; a second pass now confirms nothing is left.
+
+### Changed
+
+- The Docker image and standalone executables are built with the updated locked
+  dependencies, including Streamlit 1.68, uvicorn 0.55 and httpx2 2.18. The
+  package's dependency ranges are unchanged.
 
 ## [0.3.1] - 2026-12-03
 
@@ -994,7 +1002,8 @@ trace, study, receipt, API and database schema versions.
 - Optional live-provider validation, Harbor post-job plugins, active approval
   resolution and research trajectory export remain outside this release.
 
-[Unreleased]: https://github.com/dipeshbabu/agentloop/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/dipeshbabu/agentloop/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/dipeshbabu/agentloop/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/dipeshbabu/agentloop/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dipeshbabu/agentloop/compare/v0.2.10...v0.3.0
 [0.2.10]: https://github.com/dipeshbabu/agentloop/compare/v0.2.9...v0.2.10
