@@ -5,6 +5,13 @@ separately from the Python package. Upgrade it in your application with
 `npm install agentloop-profiler@latest`. Native trace schema 1.1 and API v1,
 not package versions, determine compatibility with the Python CLI and server.
 
+Version `0.3.2` adds `record_model_usage` for reporting a model call's token
+counts from inside the call, and fixes how a stopped process tree is reported on
+Windows. Nothing changes for existing code, traces or stores. Model calls that
+report usage with it now carry provider token counts instead of `unavailable`,
+so cost estimates and token-based findings, such as checking a smaller model,
+can apply to them.
+
 Version `0.3.1` adds the unified optimization workflow: one resumable,
 approved session from baseline to a reviewable verdict, with stage, scheduling
 and shadow-retry passes, opt-in content capture, cross-run evidence and pilot
