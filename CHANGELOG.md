@@ -12,6 +12,9 @@ trace, study, receipt, API and database schema versions.
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
+- Review allowlisted memoization cache sizes using the existing transformation
+  checks. Each alternative requires its own independent validation. See
+  [cache size proposals](docs/PASS_PROPOSALS.md).
 
 ## [0.3.2] - 2026-12-08
 

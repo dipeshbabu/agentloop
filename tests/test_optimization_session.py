@@ -13,6 +13,8 @@ import pytest
 
 from agentloop import optimization_session
 from agentloop.optimization_session import Session, SessionError, run_session
+from agentloop.pass_proposals import review_cache_sizes
+from agentloop.tracer import AgentTrace
 from tests.session_fixture import (
     AGENT,
     VERIFY_STAGE,
@@ -93,6 +95,30 @@ def test_the_frozen_session_records_its_identities(finished):
         assert len(frozen[key]) == 64
     verified = cli("session", "verify", str(root / "out"))
     assert verified.returncode == 0 and json.loads(verified.stdout)["state"] == "reported"
+
+
+def test_the_frozen_session_verdict_applies_only_to_the_tested_cache_size(finished):
+    root, _ = finished
+    session = Session.open(root / "out")
+    frozen = session.data()["frozen"]
+    accepted = report(root)
+    candidate = json.loads((root / "out/candidates/c1.json").read_text(encoding="utf-8"))
+    trace = AgentTrace.from_json(root / "out/baseline/t1.json")
+    optimization_session._declare_effects(trace, frozen["config"]["effects"])
+    review = review_cache_sizes(
+        candidate["request"], allowed_maxsizes=[64], repo=root / "repo", trace=trace
+    )
+    reference = review["reference"]
+    assert accepted["acceptance"]["verdict"] == "accepted"
+    assert reference["maxsize"] == 128
+    assert reference["candidate_receipt_sha256"] == accepted["candidates"]["c1"]["receipt_sha256"]
+    assert review["alternatives"][0]["maxsize"] == 64
+    assert (
+        review["alternatives"][0]["candidate_receipt_sha256"]
+        != reference["candidate_receipt_sha256"]
+    )
+    assert review["validation"]["quality_verified"] is None
+    assert review["validation"]["latency_change_ms"] is None
 
 
 # Tampering ------------------------------------------------------------------------------
