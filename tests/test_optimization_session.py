@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -90,6 +91,7 @@ def test_the_frozen_session_records_its_identities(finished):
     frozen = json.loads((root / "out/session.json").read_text(encoding="utf-8"))["frozen"]
     assert frozen["source_revision"] == git(root / "repo", "rev-parse", "HEAD").strip()
     assert frozen["pass_versions"]["ast.memoize_pure_function"] == "2"
+    assert frozen["reserve_held_out_attempts"] is True
     assert [item["id"] for item in frozen["manifest"]["held_out"]] == [f"h{i}" for i in range(1, 7)]
     for key in ("config_sha256", "workload_sha256", "runner_sha256", "manifest_sha256"):
         assert len(frozen[key]) == 64
@@ -181,6 +183,56 @@ def test_an_interrupted_session_resumes_without_rerunning_recorded_attempts(tmp_
         sorted(p.name for p in (out / "attempts").glob("*.json"))[: len(traces_before)]
         == traces_before
     )
+
+
+def test_older_session_replays_its_recorded_optional_combination(tmp_path, monkeypatch):
+    config = build(tmp_path, budget={"max_attempts": 33})
+    session = Session.create(config, tmp_path / "out")
+    state = session.data()
+    frozen = state["frozen"]
+    del frozen["reserve_held_out_attempts"]
+    frozen["plan_id"] = optimization_session._sha(
+        {key: frozen[key] for key in optimization_session.PLAN_FIELDS if key in frozen}
+    )
+    optimization_session._write_atomic(session.state_path, state)
+    assert session.verify()["attempts"] == 0
+
+    candidates = {
+        name: {
+            "status": "proposed",
+            "receipt_sha256": name,
+            "changes": [{"path": f"{name}.py"}],
+        }
+        for name in ("c1", "c2")
+    }
+    monkeypatch.setattr(session, "_candidates", lambda: candidates)
+    dispatches = []
+    cancellation = threading.Event()
+    stopped = False
+
+    def run_task(combo, task, *, cancel, **kwargs):
+        nonlocal stopped
+        dispatches.append((combo, task["id"]))
+        if len(combo) == 2 and not stopped:
+            stopped = True
+            cancel.set()
+        return {
+            "status": "ok",
+            "result": {"quality": 1, "runtime_ms": 100 - 30 * len(combo)},
+        }
+
+    workspace = SimpleNamespace(run_task=run_task)
+    interrupted = session._search(workspace, cancellation)
+    assert interrupted["stop_reason"] == "cancelled"
+    previous = session._journal()
+    assert previous[-1]["key"] == {"interventions": ["c1", "c2"], "case": "t1"}
+
+    dispatched = len(dispatches)
+    resumed = session._search(workspace, None)
+    assert dispatches[dispatched] == (("c1", "c2"), "t2")
+    assert session._journal()[: len(previous)] == previous
+    assert resumed["stop_reason"] == "attempt_budget_exhausted"
+    assert "reserve_held_out_attempts" not in resumed["specification"]
 
 
 def test_a_moved_source_revision_refuses_to_resume(tmp_path):

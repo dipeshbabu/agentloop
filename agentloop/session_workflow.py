@@ -37,6 +37,8 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from agentloop.acceptance import AcceptanceContract
+from agentloop.optimization_search import SearchBudget
 from agentloop.optimization_session import (
     CONFIG_SCHEMA,
     Session,
@@ -112,7 +114,7 @@ def plan_session(config_path: str | os.PathLike[str], out: str | os.PathLike[str
     repo = Path(frozen["repo"])
     dirty = _git(["status", "--porcelain=v1", "--untracked-files=no"], repo).strip()
     acceptance = config["acceptance"]
-    repetitions = int(acceptance.get("repetitions", 2))
+    repetitions = AcceptanceContract(**acceptance).repetitions
     warnings = []
     if dirty:
         warnings.append(
@@ -122,9 +124,9 @@ def plan_session(config_path: str | os.PathLike[str], out: str | os.PathLike[str
         warnings.append(f"{root} is not empty; a new session needs an empty directory")
     if not config.get("passes"):
         warnings.append("no passes are configured, so every finding will abstain")
-    max_attempts = (config.get("budget") or {}).get("max_attempts")
+    max_attempts = SearchBudget(**config.get("budget", {})).max_attempts
     least = len(config["tuning"]) + 2 * len(config["held_out"]) * repetitions
-    covers = max_attempts is None or max_attempts >= least
+    covers = max_attempts >= least
     if not covers:
         warnings.append(
             f"max_attempts is {max_attempts}, but the baseline and held-out runs alone need "

@@ -252,6 +252,32 @@ def test_a_budget_too_small_for_the_held_out_runs_is_warned_about(tmp_path):
     assert plan_session(build(tmp_path / "ok"), tmp_path / "out2")["budget_covers_held_out"]
 
 
+@pytest.mark.parametrize(
+    ("repetitions", "limit", "held_out_runs", "effective_limit"),
+    [
+        (None, 30, 36, 30),
+        (20, None, 240, 100),
+    ],
+)
+def test_plan_uses_the_search_defaults_for_omitted_settings(
+    tmp_path, repetitions, limit, held_out_runs, effective_limit
+):
+    config = build(tmp_path)
+    data = json.loads(config.read_text(encoding="utf-8"))
+    if repetitions is None:
+        del data["acceptance"]["repetitions"]
+    else:
+        data["acceptance"]["repetitions"] = repetitions
+    data["budget"] = {} if limit is None else {"max_attempts": limit}
+    config.write_text(json.dumps(data), encoding="utf-8")
+
+    plan = plan_session(config, tmp_path / "out")
+    assert plan["max_held_out_runs"] == held_out_runs
+    assert plan["least_attempts"] == 3 + held_out_runs
+    assert plan["budget_covers_held_out"] is False
+    assert f"max_attempts is {effective_limit}" in " ".join(plan["warnings"])
+
+
 def test_host_scorers_grade_tasks_and_are_part_of_the_plan(tmp_path):
     config = build(tmp_path)
     grader = "def half(output, task):{nl}    return {value}{nl}"
