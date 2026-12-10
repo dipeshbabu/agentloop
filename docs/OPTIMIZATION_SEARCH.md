@@ -146,7 +146,8 @@ With an acceptance contract, bounded search reserves two attempts per held-out
 case for each repetition when deciding whether to test an optional combination.
 A combination runs only if all its tuning cases and the frozen pairs fit in
 the remaining attempt budget. Otherwise the best candidate from completed
-tuning goes to the usual held-out checks. Set the budget high enough to cover
+tuning goes to the usual held-out checks. The report records the first skipped
+combination and the reason `reserved_held_out_attempts`. Set the budget high enough to cover
 tuning baseline and singles as well as the held-out pairs. Those required
 tuning attempts, time, cost or cancellation can still leave the search incomplete.
 

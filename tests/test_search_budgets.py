@@ -244,6 +244,24 @@ def test_optional_combinations_reserve_every_frozen_held_out_pair(limit, combina
     assert report["planned_attempts"]["held_out"] == 8
     assert report["held_out"]["pairs"] == 4
     assert report["decision"]["status"] == "recommend_for_review"
+    if combination_attempts:
+        assert "skipped_combination" not in report
+    else:
+        assert report["skipped_combination"] == {
+            "interventions": ["parallel", "reuse"],
+            "reason": "reserved_held_out_attempts",
+        }
+
+
+def test_combination_upper_bound_includes_rejected_optional_combinations():
+    search = spec(
+        SearchBudget(),
+        interventions=[Intervention(name) for name in ("first", "second", "third")],
+        max_combination_size=2,
+    )
+    report = run_search(search, lambda combo, case: good(combo[:1], case))
+    combination_attempts = [row for row in report["attempts"] if row["phase"] == "combination"]
+    assert len(combination_attempts) == report["planned_attempts"]["combination_at_most"] == 4
 
 
 def test_reserving_attempts_keeps_held_out_rejection_and_cancellation():

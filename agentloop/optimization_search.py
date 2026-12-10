@@ -541,13 +541,16 @@ def run_search(
     )
     stop_reason = None
     selected: tuple[str, ...] = ()
+    skipped_combination = None
     try:
         results[()] = _measure(runner, (), spec.tuning_cases, "baseline")
         singles = [(i.name,) for i in spec.interventions]
         rng.shuffle(singles)  # seeded: deterministic tie order, not a quality signal
         for combo in singles:
             results[combo] = _measure(runner, combo, spec.tuning_cases, "single")
-        selected = _greedy(runner, spec, results, conflicts, primary, held_out_reservation)
+        selected, skipped_combination = _greedy(
+            runner, spec, results, conflicts, primary, held_out_reservation
+        )
     except _StopSearchError as stop:
         stop_reason = stop.reason
 
@@ -606,6 +609,11 @@ def run_search(
         },
         "deployed": False,
     }
+    if skipped_combination is not None:
+        report["skipped_combination"] = {
+            "interventions": list(skipped_combination),
+            "reason": "reserved_held_out_attempts",
+        }
     report["report_sha256"] = hashlib.sha256(
         json.dumps(_stable(report), sort_keys=True).encode("utf-8")
     ).hexdigest()
@@ -623,7 +631,7 @@ def _planned(spec: SearchSpec) -> dict[str, Any]:
     return {
         "baseline": tuning,
         "single": tuning * singles,
-        "combination_at_most": tuning * max(0, min(singles, spec.max_combination_size) - 1),
+        "combination_at_most": tuning * max(0, singles - 1) if spec.max_combination_size > 1 else 0,
         "held_out": 2 * held * repetitions,
     }
 
@@ -668,7 +676,7 @@ def _paired(runner, selected, spec, pairs) -> None:
 
 def _greedy(
     runner, spec, results, conflicts, primary, held_out_reservation: int
-) -> tuple[str, ...]:
+) -> tuple[tuple[str, ...], tuple[str, ...] | None]:
     baseline = _summarize(results[()], None, spec)
     acceptable = [
         combo
@@ -682,12 +690,12 @@ def _greedy(
     scored = [(combo, value) for combo, value in scored if value is not None]
     base_value = baseline["means"].get(primary.metric)
     if not scored or base_value is None:
-        return ()
+        return (), None
     better = lambda a, b: a < b if primary.direction == "min" else a > b  # noqa: E731
     scored.sort(key=lambda item: item[1] if primary.direction == "min" else -item[1])
     current, current_value = scored[0]
     if not better(current_value, base_value):
-        return ()
+        return (), None
     for candidate, _ in scored[1:]:
         if len(current) >= spec.max_combination_size:
             break
@@ -703,13 +711,13 @@ def _greedy(
             and len(runner.attempts) + len(spec.tuning_cases) + held_out_reservation
             > spec.budget.max_attempts
         ):
-            break
+            return current, combo
         results[combo] = _measure(runner, combo, spec.tuning_cases, "combination")
         summary = _summarize(results[combo], results[()], spec)
         value = summary["means"].get(primary.metric)
         if summary["quality_ok"] and value is not None and better(value, current_value):
             current, current_value = combo, value
-    return current
+    return current, None
 
 
 def _summarize(rows, baseline_rows, spec) -> dict[str, Any]:
