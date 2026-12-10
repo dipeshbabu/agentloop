@@ -12,6 +12,12 @@ trace, study, receipt, API and database schema versions.
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
+- Project-local workload context can freeze coarse baseline features and
+  dry-run eligibility before a tuning attempt. See
+  [workload context](docs/WORKLOAD_CONTEXT.md).
+- Export project-scoped optimization experience from native search reports and
+  stored interventions. Snapshots preserve failed attempts and unknown metrics.
+  See [the experience ledger](docs/EXPERIENCE_LEDGER.md).
 - Review allowlisted memoization cache sizes using the existing transformation
   checks. Each alternative requires its own independent validation. See
   [cache size proposals](docs/PASS_PROPOSALS.md).
