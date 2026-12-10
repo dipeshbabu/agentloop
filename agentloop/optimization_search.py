@@ -261,6 +261,7 @@ class SearchSpec:
     max_combination_size: int = 3
     case_digests: Mapping[str, str] = field(default_factory=dict)
     acceptance: AcceptanceContract | None = None
+    reserve_held_out_attempts: bool = True
 
     def __post_init__(self) -> None:
         names = [item.name for item in self.interventions]
@@ -293,9 +294,11 @@ class SearchSpec:
             raise SearchError("max_combination_size must be from 1 to 8")
         if self.acceptance is not None and not isinstance(self.acceptance, AcceptanceContract):
             raise SearchError("acceptance must be an AcceptanceContract")
+        if type(self.reserve_held_out_attempts) is not bool:
+            raise SearchError("reserve_held_out_attempts must be a boolean")
 
     def frozen(self) -> dict[str, Any]:
-        return {
+        frozen = {
             "interventions": [
                 {"name": i.name, "conflicts_with": sorted(i.conflicts_with)}
                 for i in self.interventions
@@ -313,6 +316,9 @@ class SearchSpec:
             "max_combination_size": self.max_combination_size,
             "acceptance": None if self.acceptance is None else self.acceptance.frozen(),
         }
+        if self.acceptance is not None and self.reserve_held_out_attempts:
+            frozen["reserve_held_out_attempts"] = True
+        return frozen
 
 
 class _StopSearchError(Exception):
@@ -529,6 +535,10 @@ def run_search(
     primary = spec.objectives[0]
     conflicts = {i.name: i.conflicts_with for i in spec.interventions}
     results: dict[tuple[str, ...], dict[str, Any]] = {}
+    planned = _planned(spec)
+    held_out_reservation = (
+        planned["held_out"] if spec.acceptance and spec.reserve_held_out_attempts else 0
+    )
     stop_reason = None
     selected: tuple[str, ...] = ()
     try:
@@ -537,7 +547,7 @@ def run_search(
         rng.shuffle(singles)  # seeded: deterministic tie order, not a quality signal
         for combo in singles:
             results[combo] = _measure(runner, combo, spec.tuning_cases, "single")
-        selected = _greedy(runner, spec, results, conflicts, primary)
+        selected = _greedy(runner, spec, results, conflicts, primary, held_out_reservation)
     except _StopSearchError as stop:
         stop_reason = stop.reason
 
@@ -584,7 +594,7 @@ def run_search(
         if held_out
         else ({"pairs": len(pairs), "acceptance": acceptance} if spec.acceptance else None),
         "decision": decision,
-        "planned_attempts": _planned(spec),
+        "planned_attempts": planned,
         "budget": runner.budget_report(stop_reason),
         "overhead": {
             "attempts": len(runner.attempts),
@@ -656,7 +666,9 @@ def _paired(runner, selected, spec, pairs) -> None:
             pairs.append({"case": case, "repetition": repetition, **records})
 
 
-def _greedy(runner, spec, results, conflicts, primary) -> tuple[str, ...]:
+def _greedy(
+    runner, spec, results, conflicts, primary, held_out_reservation: int
+) -> tuple[str, ...]:
     baseline = _summarize(results[()], None, spec)
     acceptable = [
         combo
@@ -685,6 +697,13 @@ def _greedy(runner, spec, results, conflicts, primary) -> tuple[str, ...]:
         combo = tuple(sorted((*current, name)))
         if combo in results:
             continue
+        # Evaluate a combination on all tuning cases or keep the best known candidate.
+        if (
+            held_out_reservation
+            and len(runner.attempts) + len(spec.tuning_cases) + held_out_reservation
+            > spec.budget.max_attempts
+        ):
+            break
         results[combo] = _measure(runner, combo, spec.tuning_cases, "combination")
         summary = _summarize(results[combo], results[()], spec)
         value = summary["means"].get(primary.metric)

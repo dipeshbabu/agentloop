@@ -219,7 +219,10 @@ agentloop session resume runs/session-1 --approve PLAN_ID
 ```
 
 The search replays the recorded attempts in order, without running them again,
-and runs only what's left. The time budget restarts with each run. Resuming
+and runs only what's left. New plans reserve the attempt slots needed for
+held-out pairs before testing optional combinations. Older sessions keep
+their frozen search schedule, so existing journal entries replay in order.
+The time budget restarts with each run. Resuming
 refuses when:
 
 - the frozen config, workload or manifest was edited;

@@ -142,6 +142,18 @@ a change is worth to you, not from what a run happened to show.
 A stopped search reports `stop_reason` and returns a decision of `incomplete`.
 An incomplete search is never recommended.
 
+With an acceptance contract, bounded search reserves two attempts per held-out
+case for each repetition when deciding whether to test an optional combination.
+A combination runs only if all its tuning cases and the frozen pairs fit in
+the remaining attempt budget. Otherwise the best candidate from completed
+tuning goes to the usual held-out checks. Set the budget high enough to cover
+tuning baseline and singles as well as the held-out pairs. Those required
+tuning attempts, time, cost or cancellation can still leave the search incomplete.
+
+Searches without an acceptance contract retain their existing schedule.
+To explicitly replay a prior acceptance search schedule, use
+`SearchSpec(..., reserve_held_out_attempts=False)`.
+
 ### Hard and soft limits
 
 A plain `evaluate(interventions, case_id)` callback is **cooperative**: the

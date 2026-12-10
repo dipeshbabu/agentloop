@@ -13,6 +13,12 @@ trace, study, receipt, API and database schema versions.
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
 
+### Fixed
+
+- Acceptance-based optimization searches skip optional combination trials
+  that would use attempt slots needed for the frozen held-out pairs. Older
+  sessions retain their search schedule when replaying the attempt journal.
+
 ## [0.3.2] - 2026-12-08
 
 ### Added
