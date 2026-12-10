@@ -18,9 +18,20 @@ trace, study, receipt, API and database schema versions.
 - Export project-scoped optimization experience from native search reports and
   stored interventions. Snapshots preserve failed attempts and unknown metrics.
   See [the experience ledger](docs/EXPERIENCE_LEDGER.md).
+- Fit an inactive estimate of optimization acceptance and gain from grouped
+  experience snapshots, then score it on disjoint groups. See
+  [offline outcome models](docs/OUTCOME_MODELS.md).
 - An offline selector can rank host-approved actions from calibrated evidence,
   fall back to host order, and replay recorded decisions. See
   [intervention selection](docs/INTERVENTION_SELECTOR.md).
+
+### Fixed
+
+- Acceptance-based optimization searches skip optional combination trials
+  that would use attempt slots needed for the frozen held-out pairs. Older
+  sessions retain their search schedule when replaying the attempt journal.
+- Session plans use the evaluator's default repetitions and attempt limit when
+  those settings are omitted, so budget warnings match the actual held-out plan.
 
 ## [0.3.2] - 2026-12-08
 
