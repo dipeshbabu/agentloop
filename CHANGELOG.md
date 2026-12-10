@@ -24,6 +24,9 @@ trace, study, receipt, API and database schema versions.
 - Review allowlisted memoization cache sizes using the existing transformation
   checks. Each alternative requires its own independent validation. See
   [cache size proposals](docs/PASS_PROPOSALS.md).
+- An offline selector can rank host-approved actions from calibrated evidence,
+  fall back to host order, and replay recorded decisions. See
+  [intervention selection](docs/INTERVENTION_SELECTOR.md).
 
 ### Fixed
 
