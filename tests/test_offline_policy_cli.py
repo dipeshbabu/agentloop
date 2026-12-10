@@ -22,7 +22,7 @@ def _invoke(tmp_path):
     args = ["policy", "evaluate"]
     for label in ("protocol", "policy", "evidence"):
         args.extend([f"--{label}", str(tmp_path / f"{label}.json")])
-    return runner.invoke(app, args)
+    return runner.invoke(app, args, color=True, terminal_width=40)
 
 
 @pytest.mark.parametrize(
@@ -72,8 +72,9 @@ def test_cli_names_invalid_artifact_options(tmp_path, label, data, message):
     result = _invoke(tmp_path)
     assert result.exit_code == 2
     assert result.stdout == ""
-    assert f"--{label}" in result.stderr
+    assert result.stderr.startswith(f"Invalid value for --{label}. ")
     assert message in result.stderr
+    assert "\x1b[" not in result.stderr
 
 
 def test_cli_rejects_artifacts_larger_than_the_parser_limit(tmp_path):

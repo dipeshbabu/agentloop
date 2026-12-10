@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import typer
 
@@ -26,19 +26,24 @@ _LIMITS = ImportLimits()
 _EVALUATORS = {FIXTURE_SCHEMA: replay_fixture_policy, LOG_SCHEMA: evaluate_logged_policy}
 
 
+def _artifact_error(option: str, message: str) -> NoReturn:
+    typer.echo(f"Invalid value for {option}. {message}", err=True)
+    raise typer.Exit(2)
+
+
 def _read_artifact(path: Path, option: str) -> dict[str, Any]:
     try:
         if not path.is_file():
-            raise typer.BadParameter("Choose an existing regular JSON file.", param_hint=option)
+            _artifact_error(option, "Choose an existing regular JSON file.")
         with path.open("rb") as stream:
             data = stream.read(_LIMITS.max_json_bytes + 1)
         payload = parse_json_bytes(data, _LIMITS)
     except OSError:
-        raise typer.BadParameter("Could not read the JSON file.", param_hint=option) from None
+        _artifact_error(option, "Could not read the JSON file.")
     except ImportValidationError as error:
-        raise typer.BadParameter(str(error), param_hint=option) from None
+        _artifact_error(option, str(error))
     if not isinstance(payload, dict):
-        raise typer.BadParameter("Expected a JSON object.", param_hint=option)
+        _artifact_error(option, "Expected a JSON object.")
     return payload
 
 
@@ -56,9 +61,7 @@ def evaluate_command(
     observed = _read_artifact(evidence, "--evidence")
     schema = observed.get("schema")
     if not isinstance(schema, str) or schema not in _EVALUATORS:
-        raise typer.BadParameter(
-            f"Evidence schema must be {FIXTURE_SCHEMA} or {LOG_SCHEMA}.", param_hint="--evidence"
-        )
+        _artifact_error("--evidence", f"Evidence schema must be {FIXTURE_SCHEMA} or {LOG_SCHEMA}.")
     try:
         report = _EVALUATORS[schema](frozen, decision_table, observed)
     except OfflinePolicyError as error:
