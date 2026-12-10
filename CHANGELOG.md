@@ -21,6 +21,14 @@ trace, study, receipt, API and database schema versions.
 - `agentloop policy evaluate` reads local protocol, policy, and evidence JSON
   files and prints the offline report as JSON.
 
+### Fixed
+
+- Acceptance-based optimization searches skip optional combination trials
+  that would use attempt slots needed for the frozen held-out pairs. Older
+  sessions retain their search schedule when replaying the attempt journal.
+- Session plans use the evaluator's default repetitions and attempt limit when
+  those settings are omitted, so budget warnings match the actual held-out plan.
+
 ## [0.3.2] - 2026-12-08
 
 ### Added
