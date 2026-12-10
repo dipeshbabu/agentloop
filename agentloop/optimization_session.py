@@ -495,6 +495,7 @@ class Session:
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(result["trace_file"], kept)
                 result["trace_file"] = kept.relative_to(self.root).as_posix()
+                result["trace_sha256"] = _sha(kept.read_bytes())
             rows.append({"task": task_id, **result})
         if not any(row["status"] == "ok" for row in rows):
             raise SessionError("no baseline task completed; check the runner and the workload")
