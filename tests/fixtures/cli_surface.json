@@ -5497,5 +5497,62 @@
         "type": "path"
       }
     ]
+  },
+  {
+    "path": "policy",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Evaluate frozen policies on offline evidence.",
+    "params": []
+  },
+  {
+    "path": "policy evaluate",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Print a JSON evaluation report from three local artifact files.",
+    "params": [
+      {
+        "name": "protocol",
+        "kind": "TyperOption",
+        "opts": [
+          "--protocol"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "policy",
+        "kind": "TyperOption",
+        "opts": [
+          "--policy"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "evidence",
+        "kind": "TyperOption",
+        "opts": [
+          "--evidence"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      }
+    ]
   }
 ]

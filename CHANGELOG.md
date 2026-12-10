@@ -27,6 +27,8 @@ trace, study, receipt, API and database schema versions.
 - An offline selector can rank host-approved actions from calibrated evidence,
   fall back to host order, and replay recorded decisions. See
   [intervention selection](docs/INTERVENTION_SELECTOR.md).
+- `agentloop policy evaluate` reads local protocol, policy, and evidence JSON
+  files and prints the offline report as JSON.
 - Finding benchmarks can explain labeled errors and review allowlisted evidence
   prerequisites against the frozen corpus. See
   [finding benchmarks](docs/FINDING_BENCHMARKS.md).
