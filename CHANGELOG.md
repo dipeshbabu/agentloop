@@ -18,6 +18,9 @@ trace, study, receipt, API and database schema versions.
 - Export project-scoped optimization experience from native search reports and
   stored interventions. Snapshots preserve failed attempts and unknown metrics.
   See [the experience ledger](docs/EXPERIENCE_LEDGER.md).
+- Fit an inactive estimate of optimization acceptance and gain from grouped
+  experience snapshots, then score it on disjoint groups. See
+  [offline outcome models](docs/OUTCOME_MODELS.md).
 
 ### Fixed
 
