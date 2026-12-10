@@ -12,6 +12,8 @@ trace, study, receipt, API and database schema versions.
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
+- `agentloop policy evaluate` reads local protocol, policy, and evidence JSON
+  files and prints the offline report as JSON.
 
 ## [0.3.2] - 2026-12-08
 
