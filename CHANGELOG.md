@@ -15,6 +15,9 @@ trace, study, receipt, API and database schema versions.
 - Project-local workload context can freeze coarse baseline features and
   dry-run eligibility before a tuning attempt. See
   [workload context](docs/WORKLOAD_CONTEXT.md).
+- Export project-scoped optimization experience from native search reports and
+  stored interventions. Snapshots preserve failed attempts and unknown metrics.
+  See [the experience ledger](docs/EXPERIENCE_LEDGER.md).
 - `agentloop policy evaluate` reads local protocol, policy, and evidence JSON
   files and prints the offline report as JSON.
 
