@@ -47,12 +47,13 @@ applicability and authorization before running a candidate.
 For an optimization session, call `freeze_session_context(session, task_id,
 scope=scope, versions=versions, task_role="retrieval")` from the synchronous
 `Session.run` progress callback when it reports `Searching candidate
-combinations`. The adapter verifies the frozen source revision and candidate
-records, reads a tuning baseline from the session, and projects that task's
+combinations`. The adapter verifies the frozen source revision, the baseline
+capture checksum, and candidate records before projecting the tuning task's
 deduplicated candidate and shadow receipts in binding order. Session bindings
 retain findings that yielded no concrete receipt. The adapter rejects held-out
-tasks and sessions that have journaled a search attempt. Its return value can
-be used for observation or evaluation without changing the session's search.
+tasks, sessions that journaled a search attempt, and bindings with missing
+receipts. Start a new session if a legacy capture lacks a baseline checksum.
+Its return value supports observation and evaluation without changing the search.
 
 ## Features and eligibility
 
@@ -67,7 +68,8 @@ be used for observation or evaluation without changing the session's search.
 
 Counts, elapsed milliseconds and input tokens are rounded down to powers of two.
 Counts cap at 1,024. Elapsed milliseconds and input tokens cap at 1,048,576.
-Zero is distinct. These coarse aggregates describe the baseline. The snapshot
+Zero is distinct, and positive sub-millisecond durations use bucket 0.5.
+These coarse aggregates describe the baseline. The snapshot
 does one IR build, linear counting over the resulting
 operations and edges, and canonical checksum verification for up to 64 dry-run
 receipts. Large traces and receipts still carry their normal IR and parsing

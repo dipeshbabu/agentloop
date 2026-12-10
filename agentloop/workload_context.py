@@ -109,7 +109,7 @@ def _bucket(value: int, *, cap: int = _MAX_COUNT_BUCKET) -> int:
     return 0 if value <= 0 else 1 << min(value.bit_length() - 1, cap.bit_length() - 1)
 
 
-def _elapsed_bucket(trace: Any) -> int | None:
+def _elapsed_bucket(trace: Any) -> int | float | None:
     value = getattr(trace, "elapsed_ms", None)
     if (
         isinstance(value, bool)
@@ -118,6 +118,8 @@ def _elapsed_bucket(trace: Any) -> int | None:
         or (isinstance(value, float) and not math.isfinite(value))
     ):
         return None
+    if 0 < value < 1:
+        return 0.5
     return _bucket(int(value), cap=_MAX_MEASUREMENT_BUCKET)
 
 
@@ -295,6 +297,7 @@ def freeze_session_context(
     session's existing integrity checks and the frozen source revision apply.
     """
     from agentloop.optimization_session import _declare_effects
+    from agentloop.optimization_session import _sha as _session_sha
     from agentloop.tracer import AgentTrace
 
     status = session.verify()
@@ -316,14 +319,29 @@ def freeze_session_context(
     folder = (session.root / "baseline").resolve()
     if path != folder / f"{task_id}.json" or folder != session.root.resolve() / "baseline":
         raise WorkloadContextError("baseline trace is outside its session boundary")
-    trace = AgentTrace.from_json(path)
+    expected_sha256 = baseline.get("trace_sha256")
+    if not expected_sha256:
+        raise WorkloadContextError(
+            "baseline trace was captured without a checksum; start a new session"
+        )
+    try:
+        payload = path.read_bytes()
+    except OSError:
+        raise WorkloadContextError("baseline trace is unavailable") from None
+    if _session_sha(payload) != expected_sha256:
+        raise WorkloadContextError("baseline trace changed after capture")
+    trace = AgentTrace.from_dict(json.loads(payload))
     _declare_effects(trace, config.get("effects", {}))
     bound = {**session._candidates(), **session._candidates("shadow")}
     seen: set[str] = set()
     candidates = []
     for binding in data["bindings"]:
+        if task_id not in binding["tasks"] or binding["status"] not in {"proposed", "shadow"}:
+            continue
         name = binding.get("candidate")
-        if task_id in binding["tasks"] and name in bound and name not in seen:
+        if name not in bound:
+            raise WorkloadContextError("a bound candidate receipt is missing")
+        if name not in seen:
             seen.add(name)
             candidates.append(bound[name])
     return freeze_workload_context(

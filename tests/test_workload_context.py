@@ -239,6 +239,10 @@ def test_measurement_buckets_distinguish_ordinary_baselines_and_cap_outliers():
     measurements = _snapshot(scope, trace=trace).features(scope)["measurements"]
     assert measurements["elapsed_ms_bucket"] == 8_192
     assert measurements["input_tokens_bucket"] == 1_048_576
+    for value, bucket in [(0.0, 0), (0.01, 0.5)]:
+        trace.elapsed_ms = value
+        measurements = _snapshot(scope, trace=trace).features(scope)["measurements"]
+        assert measurements["elapsed_ms_bucket"] == bucket
 
 
 @pytest.mark.parametrize("phase", ["candidate", "outcome", "held_out"])
@@ -271,6 +275,15 @@ def test_session_projection_is_bound_to_tuning_and_presearch(tmp_path):
             snapshot("h1")
         with pytest.raises(WorkloadContextError, match="frozen session"):
             snapshot("t1", versions=VERSIONS)
+        receipt = next((session.root / "candidates").glob("*.json"))
+        backup = receipt.rename(receipt.with_suffix(".backup"))
+        with pytest.raises(WorkloadContextError, match="bound candidate receipt is missing"):
+            snapshot("t1")
+        backup.rename(receipt)
+        baseline = session.root / "baseline" / "t1.json"
+        baseline.write_bytes(baseline.read_bytes() + b"\n")
+        with pytest.raises(WorkloadContextError, match="baseline trace changed after capture"):
+            snapshot("t1")
         raise RuntimeError("halt preview after snapshot")
 
     with pytest.raises(RuntimeError, match="halt preview after snapshot"):
