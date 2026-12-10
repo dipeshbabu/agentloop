@@ -3,7 +3,7 @@
 The finding benchmark evaluates canonical detector output against a
 frozen, versioned corpus. It measures finding correctness separately from
 [savings calibration](CALIBRATION.md) and [judgment backend quality](JUDGMENT_BENCHMARKS.md).
-It does not execute judges, tune prompts or change detector thresholds.
+The benchmark uses saved evidence and leaves the detector configuration as it is.
 
 From a source checkout:
 
@@ -48,6 +48,7 @@ suite, not a permanently secret test set or a claim of generalization.
 | Metric | Unit and denominator |
 | --- | --- |
 | Precision | Correct exact findings / all findings on known-label cases; unavailable when none are emitted |
+| Recall | Correct exact findings / all independently labeled exact findings; unavailable when there are no positive labels |
 | False-positive rate | Known-negative cases with any finding / all known-negative cases |
 | Coverage | Cases emitting a finding / all planned cases |
 | Abstention rate | Successfully analyzed cases emitting nothing / all planned cases |
@@ -203,6 +204,51 @@ Corpus hash: `ab7f2530fa31085745ffe9aea710d13fde992934bae8e315d2d8227eb3ca050a`.
 
 The unscored finding is the reordered retrieval. The rule treats it as
 redundant, and the label leaves open whether the order mattered.
+
+## Offline detector review
+
+Add `--diagnostics` to a benchmark run to write `review.json` (schema `1.0`). Its
+case rows retain label provenance, exact false findings and misses, abstentions,
+unknown and ambiguous labels, and missing evidence. The strata group these by
+rule version, scenario, and missing evidence. Rule failures and missing analyses
+leave any positive labels unevaluated in this view. The release gate still treats
+these incomplete runs as failures. Transformation safety and numerical savings
+predictions require separate evidence from paired executions.
+
+The same command can assess one named emission prerequisite. For example, this
+public regression check asks whether to require at least two fingerprinted calls
+before emitting `unchanged_output`:
+
+```bash
+uv run python -m scripts.benchmark_findings examples/finding_benchmark_content_corpus.json \
+  --split evaluation --source-revision "$(git rev-parse HEAD)" \
+  --proposal unchanged-output-min-two --out runs/finding-review
+```
+
+The allowlist contains `unchanged-output-min-two`, `unchanged-output-min-three`,
+`repeated-result-min-two`, and `repeated-result-min-three`. The retrieval proposals
+count later calls with distinct inputs. Both rules must have the recorded version
+`1.0`. The prerequisite only filters emissions from the same native run. It
+cannot recover a finding the rule never emitted. Existing reports, labels,
+runtime rules and configuration stay intact. The reviewer gets before/after case
+rows, complete candidate findings, the proposed minimum, and each suppressed or
+unassessable emission. Stored artifacts from the existing benchmark remain valid.
+
+The evaluation path runs the strict gate with an identity comparison as a no-op
+control, then checks the proposal against that same baseline. A proposal only
+reports fewer labeled false positives when present known positives and negatives
+provide controls and no gate regression occurs. Filtering unknown findings alone
+does not improve labeled accuracy. The example loses a genuine positive, returns
+exit status 1, and retains the review. Incomplete or insufficient controls also
+return 1. The native report timing measures one shared run. A separate elapsed
+time covers offline filtering and bookkeeping, with no production overhead claim.
+
+Use development groups to decide which proposal to test, then freeze the
+proposal and assess it against a fresh independently labeled evaluation group.
+The `evaluation` split name and corpus hash record the declared split and
+snapshot. They cannot establish independence or prove that the labels were unseen.
+Published examples are regression checks. Additional held-out workloads are
+needed to establish whether a prerequisite improves field accuracy.
 
 ## Release gate and explicit review
 
