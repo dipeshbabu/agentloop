@@ -12,6 +12,7 @@ from agentloop.finding_benchmarks import (
     finding_benchmark_markdown,
     run_finding_benchmark,
 )
+from agentloop.finding_review import FINDING_REVIEW_PROPOSALS, review_finding_benchmark
 
 
 def main():
@@ -22,6 +23,12 @@ def main():
     parser.add_argument("--baseline", type=Path)
     parser.add_argument(
         "--review-ref", help="Explicit review of a labeled regression, retained in gate JSON"
+    )
+    parser.add_argument(
+        "--diagnostics", action="store_true", help="Explain labeled detector errors"
+    )
+    parser.add_argument(
+        "--proposal", choices=FINDING_REVIEW_PROPOSALS, help="Review one offline prerequisite"
     )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -35,6 +42,12 @@ def main():
     if args.baseline:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
         gate = compare_finding_benchmarks(protocol, baseline, result, review_ref=args.review_ref)
+    review = None
+    if args.diagnostics or args.proposal:
+        try:
+            review = review_finding_benchmark(protocol, result, proposal=args.proposal)
+        except ValueError as error:
+            parser.error(str(error))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     (args.out / "report.md").write_text(
@@ -42,7 +55,14 @@ def main():
     )
     if gate:
         (args.out / "gate.json").write_text(json.dumps(gate, indent=2) + "\n", encoding="utf-8")
+    if review is not None:
+        (args.out / "review.json").write_text(json.dumps(review, indent=2) + "\n", encoding="utf-8")
     print(f"{len(result['rows'])} planned cases; report: {args.out / 'report.md'}")
+    if args.proposal:
+        status = review["proposal"]["status"]
+        print(f"Offline proposal: {status}; evidence: {args.out / 'review.json'}")
+        if status in {"regressed", "incomplete", "insufficient_controls"}:
+            return 1
     return 1 if gate and not gate["passed"] else 0
 
 

@@ -216,12 +216,17 @@ def _score(case, row):
         observations = finding.get("observations") or {}
         scored.append(
             {
+                "family": signature[0],
+                "spans": list(signature[1]),
                 "confidence": finding["confidence"],
                 "basis": observations.get("basis", "deterministic_rule"),
                 "correct": correct,
             }
         )
-    return scored, len(expected - matched)
+    missed = [
+        {"family": family, "spans": list(spans)} for family, spans in sorted(expected - matched)
+    ]
+    return scored, missed
 
 
 def _aggregate(pairs):
@@ -267,7 +272,7 @@ def _aggregate(pairs):
             row["findings"]
         )
         scored, missed = _score(case, row)
-        counts["missed_opportunities"] += missed
+        counts["missed_opportunities"] += len(missed)
         for finding in scored:
             key = (
                 "unscored_findings"
@@ -287,6 +292,10 @@ def _aggregate(pairs):
         "precision": _ratio(
             counts["true_positive_findings"],
             counts["true_positive_findings"] + counts["false_positive_findings"],
+        ),
+        "recall": _ratio(
+            counts["true_positive_findings"],
+            counts["true_positive_findings"] + counts["missed_opportunities"],
         ),
         "false_positive_rate": _ratio(
             counts["negative_cases_with_findings"], counts["negative_cases"]
