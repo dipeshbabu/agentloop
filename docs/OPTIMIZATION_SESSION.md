@@ -144,6 +144,8 @@ session's process, as your code, like the runner. The
 4. **Searches** candidate combinations on the tuning tasks, each in its own
    worktree, then runs repeated, counterbalanced pairs on the held-out tasks.
    Two candidates that edit the same file are never combined.
+   Python hosts can inspect [pre-action workload context](WORKLOAD_CONTEXT.md)
+   for a tuning task before search begins.
 5. **Reports.** `report.json` and `report.md` hold:
    - the verdict and its reasons;
    - every binding;

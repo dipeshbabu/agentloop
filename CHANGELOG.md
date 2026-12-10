@@ -12,6 +12,12 @@ trace, study, receipt, API and database schema versions.
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
+- Project-local workload context can freeze coarse baseline features and
+  dry-run eligibility before a tuning attempt. See
+  [workload context](docs/WORKLOAD_CONTEXT.md).
+- Export project-scoped optimization experience from native search reports and
+  stored interventions. Snapshots preserve failed attempts and unknown metrics.
+  See [the experience ledger](docs/EXPERIENCE_LEDGER.md).
 - An offline selector can rank host-approved actions from calibrated evidence,
   fall back to host order, and replay recorded decisions. See
   [intervention selection](docs/INTERVENTION_SELECTOR.md).
