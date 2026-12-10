@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import copy
+from math import ulp
+from types import MappingProxyType
 
 import pytest
 
+from agentloop.experiment_types import fingerprint
 from agentloop.offline_policy import (
     FIXTURE_SCHEMA,
     LOG_SCHEMA,
@@ -93,6 +96,77 @@ def test_known_biased_log_uses_inverse_propensities_and_reports_clipping():
         {"weight_limit": 2.0, "estimate": 1.5, "effective_sample_size": 2.0},
         {"weight_limit": 5.0, "estimate": 3.0, "effective_sample_size": 2.0},
     ]
+
+
+@pytest.mark.parametrize(
+    ("evaluate", "build", "table"),
+    [
+        (replay_fixture_policy, fixture, "outcomes"),
+        (evaluate_logged_policy, logged, "propensities"),
+    ],
+)
+def test_read_only_evidence_mappings_preserve_the_json_evidence_hash(evaluate, build, table):
+    protocol, policy = protocol_and_policy()
+    evidence = build(protocol)
+    readonly = MappingProxyType(
+        {
+            **evidence,
+            "rows": [
+                MappingProxyType({**row, table: MappingProxyType(row[table])})
+                for row in evidence["rows"]
+            ],
+        }
+    )
+    original = evaluate(protocol, policy, evidence)
+    assert original["evidence_hash"] == fingerprint(evidence)
+    assert evaluate(MappingProxyType(protocol), MappingProxyType(policy), readonly) == original
+
+
+def test_logged_smallest_positive_mean_remains_positive():
+    protocol, policy = protocol_and_policy()
+    evidence = logged(protocol)
+    smallest = ulp(0.0)
+    for row in evidence["rows"]:
+        row.update(
+            selected_action="candidate",
+            propensities={"candidate": 1, "incumbent": 0},
+            observed_value=smallest,
+        )
+    result = evaluate_logged_policy(protocol, policy, evidence)
+    assert result["status"] == "estimated" and result["estimate"] == smallest
+    assert all(row["estimate"] == smallest for row in result["clipping_sensitivity"])
+
+
+@pytest.mark.parametrize(
+    ("values", "expected_status", "expected_estimate", "expected_clipped"),
+    [
+        ((1e308, 1e308, -1e308, -1e308), "estimated", 0, 0),
+        ((1e308, 4 * ulp(0.0), -1e308, 0), "estimated", 4 * ulp(0.0), ulp(0.0)),
+        ((1e308,) * 4, "unsupported", None, 1e308),
+    ],
+)
+def test_logged_large_terms_are_checked_after_cancellation(
+    values, expected_status, expected_estimate, expected_clipped
+):
+    protocol, policy = protocol_and_policy(clips=(1, 5))
+    evidence = logged(protocol)
+    for row, value in zip(evidence["rows"], values, strict=True):
+        row.update(selected_action="candidate", observed_value=value)
+    result = evaluate_logged_policy(protocol, policy, evidence)
+    assert result["status"] == expected_status and result["estimate"] == expected_estimate
+    assert result["effective_sample_size"] == 4
+    assert result["clipping_sensitivity"][0]["estimate"] == expected_clipped
+    assert result["clipping_sensitivity"][1]["estimate"] == expected_estimate
+
+
+def test_fixture_mean_preserves_small_finite_remainder_after_cancellation():
+    protocol, policy = protocol_and_policy()
+    evidence = fixture(protocol)
+    smallest = ulp(0.0)
+    for row, value in zip(evidence["rows"], (1e308, 4 * smallest, -1e308, 0), strict=True):
+        row["outcomes"]["candidate"] = value
+    result = replay_fixture_policy(protocol, policy, evidence)
+    assert result["status"] == "estimated" and result["estimate"] == smallest
 
 
 def test_deterministic_incumbent_abstains_on_untried_actions():

@@ -13,6 +13,11 @@ trace, study, receipt, API and database schema versions.
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
 
+### Fixed
+
+- Offline policy evaluation accepts read-only evidence mappings and preserves
+  finite results when weighted outcomes are extremely small or cancel out.
+
 ## [0.3.2] - 2026-12-08
 
 ### Added
