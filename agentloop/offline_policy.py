@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
+from fractions import Fraction
+from statistics import mean
 from typing import Any
 
 from agentloop.experiment_types import fingerprint
@@ -152,11 +154,23 @@ def _rows(protocol, policy, evidence, schema, row_fields):
 
 
 def _report(protocol, policy, evidence, method, **results):
+    # Evidence has already passed the row schema. Its only nested mappings are
+    # the rows and their scalar outcome or probability tables.
+    plain_evidence = {
+        **evidence,
+        "rows": [
+            {
+                key: dict(value) if isinstance(value, Mapping) else value
+                for key, value in row.items()
+            }
+            for row in evidence["rows"]
+        ],
+    }
     return {
         "schema": REPORT_SCHEMA,
         "protocol_hash": protocol["protocol_hash"],
         "policy_hash": policy["policy_hash"],
-        "evidence_hash": fingerprint(evidence),
+        "evidence_hash": fingerprint(plain_evidence),
         "metric": protocol["metric"],
         "method": method,
         "promotion_evidence": False,
@@ -178,19 +192,13 @@ def replay_fixture_policy(protocol: Mapping, policy: Mapping, evidence: Mapping)
                 _number(value, "fixture outcome")
         if outcomes[chosen] is not None:
             values.append(_number(outcomes[chosen], "fixture outcome"))
-    estimate = None
-    if not missing:
-        scale = max(abs(value) for value in values)
-        estimate = (
-            scale * (math.fsum(value / scale for value in values) / len(values)) if scale else 0.0
-        )
     return _report(
         protocol,
         policy,
         evidence,
         "fixture_replay",
         status="unsupported" if missing else "estimated",
-        estimate=estimate,
+        estimate=None if missing else mean(values),
         planned_cases=len(evidence["rows"]),
         incomplete_cases=missing,
     )
@@ -210,6 +218,21 @@ def _distribution(probabilities, eligible, selected):
     return values
 
 
+def _weighted_mean(pairs, total):
+    # Both float ratios have power-of-two denominators. Align the products with
+    # shifts and round only once, after summing and dividing by the case count.
+    numerator = denominator_power = 0
+    for weight, outcome in pairs:
+        weight_num, weight_den = weight.as_integer_ratio()
+        outcome_num, outcome_den = outcome.as_integer_ratio()
+        term_power = weight_den.bit_length() + outcome_den.bit_length() - 2
+        if term_power > denominator_power:
+            numerator <<= term_power - denominator_power
+            denominator_power = term_power
+        numerator += (weight_num * outcome_num) << (denominator_power - term_power)
+    return float(Fraction(numerator, total << denominator_power))
+
+
 def _weighted(samples, total, clip=None):
     pairs = [
         (min(weight, clip) if clip is not None else weight, value) for weight, value in samples
@@ -220,10 +243,10 @@ def _weighted(samples, total, clip=None):
     scaled = [weight / largest for weight, _ in pairs]
     ess = math.fsum(scaled) ** 2 / math.fsum(weight * weight for weight in scaled)
     try:
-        value = math.fsum(weight / total * outcome for weight, outcome in pairs)
-    except (OverflowError, ValueError):
-        value = float("inf")
-    return {"estimate": value if math.isfinite(value) else None, "effective_sample_size": ess}
+        value = _weighted_mean(pairs, total)
+    except OverflowError:
+        value = None
+    return {"estimate": value, "effective_sample_size": ess}
 
 
 def evaluate_logged_policy(protocol: Mapping, policy: Mapping, evidence: Mapping) -> dict[str, Any]:
