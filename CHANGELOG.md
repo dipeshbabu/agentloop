@@ -12,6 +12,9 @@ trace, study, receipt, API and database schema versions.
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
+- An offline selector can rank host-approved actions from calibrated evidence,
+  fall back to host order, and replay recorded decisions. See
+  [intervention selection](docs/INTERVENTION_SELECTOR.md).
 
 ## [0.3.2] - 2026-12-08
 
