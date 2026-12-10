@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 
 from agentloop.execution_ir import EFFECTS_KEY
+from agentloop.experiment_types import fingerprint
+from agentloop.pass_proposals import MAX_ALTERNATIVES, review_cache_sizes
 from agentloop.tracer import trace_agent
 from agentloop.transformations import (
     MEMOIZE,
@@ -227,6 +229,90 @@ def test_memoize_abstains_without_trace_or_span(repo):
     assert propose(registry, MEMOIZE.pass_id, {"span_id": "x"}, repo=repo, trace=trace)[
         "reasons"
     ] == ["span 'x' is not in the trace"]
+
+
+def test_review_cache_sizes_keeps_the_source_and_reports_mutually_exclusive_alternatives(repo):
+    trace, span = traced(repo, "price", PURE)
+    request = memo(span)
+    before = git(repo, "status", "--porcelain")
+    review = review_cache_sizes(request, allowed_maxsizes=[128, 64], repo=repo, trace=trace)
+    assert review == review_cache_sizes(request, allowed_maxsizes=[64, 128], repo=repo, trace=trace)
+    assert review["state"] == "inactive"
+    assert review["review_sha256"] == fingerprint(
+        {key: value for key, value in review.items() if key != "review_sha256"}
+    )
+    assert review["pass_contract"] == MEMOIZE.contract()
+    assert review["reference"]["maxsize"] == request["cache"]["maxsize"] == 256
+    assert [row["maxsize"] for row in review["alternatives"]] == [64, 128]
+    assert all(row["source"] == review["reference"]["source"] for row in review["alternatives"])
+    assert all(row["status"] == "proposed" for row in review["alternatives"])
+    assert len(review["conflicts"]) == 3
+    before_hash = review["reference"]["source"]["file_sha256"]
+    assert (
+        before_hash
+        == propose(default_registry(), MEMOIZE.pass_id, request, repo=repo, trace=trace)["changes"][
+            0
+        ]["before_sha256"]
+    )
+    assert review["validation"] == {
+        "status": "requires_independent_validation",
+        "quality_verified": None,
+        "latency_change_ms": None,
+        "peak_memory_change_bytes": None,
+    }
+    assert git(repo, "status", "--porcelain") == before
+
+
+@pytest.mark.parametrize(
+    "sizes",
+    [
+        [],
+        [True],
+        [1.5],
+        [None],
+        [0],
+        [1_000_001],
+        [8, 8],
+        [256],
+        [512],
+        list(range(1, MAX_ALTERNATIVES + 2)),
+    ],
+)
+def test_review_cache_sizes_rejects_unbounded_duplicate_or_larger_values(repo, sizes):
+    trace, span = traced(repo, "price", PURE)
+    with pytest.raises(TransformationError, match="size"):
+        review_cache_sizes(memo(span), allowed_maxsizes=sizes, repo=repo, trace=trace)
+
+
+@pytest.mark.parametrize(
+    ("effect", "source_change", "reason"),
+    [
+        (None, None, "effect 'none'"),
+        (PURE, ("def price(item)", "def price(item: list)"), "unhashable"),
+        (PURE, ("def price(item)", "def price(item) -> list"), "mutable"),
+    ],
+)
+def test_review_cache_sizes_preserves_pass_abstentions(repo, effect, source_change, reason):
+    if source_change:
+        (repo / "agent/pricing.py").write_text(MODULE.replace(*source_change), encoding="utf-8")
+    trace, span = traced(repo, "price", effect)
+    review = review_cache_sizes(memo(span), allowed_maxsizes=[64], repo=repo, trace=trace)
+    assert review["reference"]["status"] == "abstained"
+    assert any(reason in value for value in review["reference"]["reasons"])
+    assert review["alternatives"] == []
+    assert review["allowed_maxsizes"] == [64]
+    assert review["conflicts"] == []
+    assert review["validation"]["status"] == "blocked_by_reference"
+
+
+def test_review_cache_sizes_abstains_when_the_trace_cannot_resolve_the_source(repo):
+    trace, span = traced(repo, "price", PURE)
+    (repo / "agent/pricing.py").write_text(MODULE + "\n# changed after tracing", encoding="utf-8")
+    review = review_cache_sizes(memo(span), allowed_maxsizes=[64], repo=repo, trace=trace)
+    assert review["reference"]["status"] == "abstained"
+    assert any("stale" in reason for reason in review["reference"]["reasons"])
+    assert review["reference"]["source"] is None
+    assert review["alternatives"] == []
 
 
 def test_receipts_are_deterministic_and_location_independent(repo, tmp_path):
