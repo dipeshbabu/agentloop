@@ -263,7 +263,7 @@ def _runner_argv(runner: list[str]) -> list[str]:
 #: The fields an approval covers: what will run, on what, with what limits, and where.
 PLAN_FIELDS = (
     "config_sha256", "repo", "source_revision", "workload_sha256", "runner_sha256",
-    "pass_versions", "manifest_sha256", "scorers", "out",
+    "pass_versions", "manifest_sha256", "scorers", "out", "reserve_held_out_attempts",
 )  # fmt: skip
 
 
@@ -294,6 +294,7 @@ def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
         "manifest": manifest,
         "manifest_sha256": _sha(manifest),
         "out": str(root),
+        "reserve_held_out_attempts": True,
     }
     declared = _scorer_files(config.get("scorers", {}), Path(config_path).resolve().parent)
     if declared:  # only sessions with host scorers carry them, so older plan ids still hold
@@ -608,6 +609,8 @@ class Session:
             budget=SearchBudget(**config.get("budget", {})),
             acceptance=AcceptanceContract(**config["acceptance"]),
             seed=config.get("seed", 0),
+            # Recorded attempts must follow the policy in use when the session was frozen.
+            reserve_held_out_attempts=frozen.get("reserve_held_out_attempts", False),
         )
         tasks = {task["id"]: task for task in frozen["workload"]["tasks"]}
         journal = self._journal()
