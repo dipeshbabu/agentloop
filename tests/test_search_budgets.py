@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from agentloop.acceptance import AcceptanceContract
 from agentloop.optimization_search import (
     AttemptFailedError,
     Evaluator,
@@ -223,6 +224,73 @@ def test_the_report_states_planned_attempts_and_a_complete_search_has_no_stop():
     assert report["budget"]["stop_reason"] is None and report["budget"]["cost"] is None
     assert report["schema"] == "agentloop.optimization_search/v2"
     assert report["decision"]["status"] == "recommend_for_review"
+
+
+@pytest.mark.parametrize(("limit", "combination_attempts"), [(14, 0), (15, 0), (16, 2)])
+def test_optional_combinations_reserve_every_frozen_held_out_pair(limit, combination_attempts):
+    contract = AcceptanceContract(5, min_quality=0.8, min_tasks=2, repetitions=2)
+    report = run_search(spec(SearchBudget(max_attempts=limit), acceptance=contract), good)
+
+    phases = [attempt["phase"] for attempt in report["attempts"]]
+    assert report["stop_reason"] is None
+    assert (
+        phases
+        == ["baseline"] * 2
+        + ["single"] * 4
+        + ["combination"] * combination_attempts
+        + ["held_out"] * 8
+    )
+    assert report["specification"]["reserve_held_out_attempts"] is True
+    assert report["planned_attempts"]["held_out"] == 8
+    assert report["held_out"]["pairs"] == 4
+    assert report["decision"]["status"] == "recommend_for_review"
+    if combination_attempts:
+        assert "skipped_combination" not in report
+    else:
+        assert report["skipped_combination"] == {
+            "interventions": ["parallel", "reuse"],
+            "reason": "reserved_held_out_attempts",
+        }
+
+
+def test_combination_upper_bound_includes_rejected_optional_combinations():
+    search = spec(
+        SearchBudget(),
+        interventions=[Intervention(name) for name in ("first", "second", "third")],
+        max_combination_size=2,
+    )
+    report = run_search(search, lambda combo, case: good(combo[:1], case))
+    combination_attempts = [row for row in report["attempts"] if row["phase"] == "combination"]
+    assert len(combination_attempts) == report["planned_attempts"]["combination_at_most"] == 4
+
+
+def test_reserving_attempts_keeps_held_out_rejection_and_cancellation():
+    contract = AcceptanceContract(5, min_quality=0.8, min_tasks=2, repetitions=2)
+    search = spec(SearchBudget(max_attempts=14), acceptance=contract)
+
+    def wrong(combo, case):
+        metrics = good(combo, case)
+        if combo and case.startswith("h"):
+            metrics["quality"] = 0
+        return metrics
+
+    rejected = run_search(search, wrong)
+    assert rejected["held_out"]["pairs"] == 4
+    assert rejected["decision"]["status"] == "rejected"
+
+    cancel = threading.Event()
+
+    def stop_in_holdout(combo, case):
+        if case.startswith("h"):
+            cancel.set()
+        return good(combo, case)
+
+    interrupted = run_search(search, stop_in_holdout, cancel=cancel)
+    assert interrupted["stop_reason"] == "cancelled"
+    assert interrupted["decision"]["status"] == "incomplete"
+    assert interrupted["held_out"]["pairs"] == 0
+    assert interrupted["attempts"][-1]["status"] == "interrupted"
+    assert interrupted["attempts"][-1]["phase"] == "held_out"
 
 
 def test_evaluator_declarations_are_validated():
