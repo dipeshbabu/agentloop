@@ -31,6 +31,8 @@ trace, study, receipt, API and database schema versions.
   sessions retain their search schedule when replaying the attempt journal.
 - Session plans use the evaluator's default repetitions and attempt limit when
   those settings are omitted, so budget warnings match the actual held-out plan.
+- Offline policy evaluation accepts read-only evidence mappings and preserves
+  finite results when weighted outcomes are extremely small or cancel out.
 
 ## [0.3.2] - 2026-12-08
 
