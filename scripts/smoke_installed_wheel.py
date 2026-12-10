@@ -31,6 +31,60 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def smoke_offline_policy(work: Path) -> None:
+    from agentloop.offline_policy import (
+        FIXTURE_SCHEMA,
+        freeze_offline_policy,
+        freeze_offline_protocol,
+    )
+
+    protocol = freeze_offline_protocol(
+        project="wheel-smoke",
+        splits={"fit": {}, "validation": {}, "evaluation": {"group": ["case"]}},
+        metric="gain_ms",
+        scorer_sha256="0" * 64,
+    )
+    policy = freeze_offline_policy(protocol, policy_id="wheel-smoke", decisions={"case": "reuse"})
+    evidence = {
+        "schema": FIXTURE_SCHEMA,
+        "protocol_hash": protocol["protocol_hash"],
+        "rows": [
+            {
+                "case_id": "case",
+                "group_id": "group",
+                "eligible_actions": ["reuse"],
+                "outcomes": {"reuse": 3},
+            }
+        ],
+    }
+    for label, payload in {"protocol": protocol, "policy": policy, "evidence": evidence}.items():
+        (work / f"policy-{label}.json").write_text(json.dumps(payload), encoding="utf-8")
+    launcher = Path(sys.executable).with_name("agentloop.exe" if os.name == "nt" else "agentloop")
+    result = subprocess.run(  # nosec B603 - fixed installed launcher and synthetic artifact names
+        [
+            str(launcher),
+            "policy",
+            "evaluate",
+            "--protocol",
+            "policy-protocol.json",
+            "--policy",
+            "policy-policy.json",
+            "--evidence",
+            "policy-evidence.json",
+        ],
+        cwd=work,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=30,
+        check=True,
+    )
+    report = json.loads(result.stdout)
+    require(
+        report["estimate"] == 3, "Offline policy fixture must evaluate through the installed CLI"
+    )
+    require(report["promotion_evidence"] is False, "Offline report must stay inactive")
+
+
 def smoke(expected_version: str) -> None:
     require(sys.flags.isolated == 1, "Run this check with python -I")
     require(
@@ -89,6 +143,7 @@ def smoke(expected_version: str) -> None:
         def cli(*args: str) -> None:
             run("-c", "from agentloop.entrypoint import app; app()", *args)
 
+        smoke_offline_policy(work)
         run(str(Path(__file__).resolve().parent / "smoke_guided_wheel.py"))
         # The coding-agent runners ship in the wheel and start without a checkout.
         for runner in ("agentloop.runners.codex", "agentloop.runners.claude_code"):
@@ -175,7 +230,9 @@ def smoke(expected_version: str) -> None:
         require(len(rejected) == 1, "Expected one retained rejected intervention")
         require(rejected[0]["measured"]["quality"]["passed"] is False, "Quality failure missing")
         require(rejected[0]["measured"]["deltas"]["cost_usd_delta"] is None, "Unknown cost missing")
-    print(f"Installed wheel {expected_version}: quickstart, HTML, study, and ledger smoke passed")
+    print(
+        f"Installed wheel {expected_version}: quickstart, HTML, study, ledger, and policy smoke passed"
+    )
 
 
 if __name__ == "__main__":

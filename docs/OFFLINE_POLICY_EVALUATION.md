@@ -5,6 +5,23 @@ observed fixture matrix or a log with known action probabilities. The report
 keeps coverage and unsupported cases visible. Use prospective matched-budget
 trials with independent scorers to evaluate a policy for promotion.
 
+## Evaluate from the command line
+
+Save the frozen protocol, frozen policy, and evidence objects as three UTF-8
+JSON files. The `schema` in the evidence file chooses fixture replay or logged
+evaluation. The Python example below writes the three files.
+
+```sh
+agentloop policy evaluate --protocol protocol.json --policy policy.json --evidence evidence.json
+```
+
+The command prints one JSON report to stdout. Each artifact may contain up to
+8 MiB. Errors identify the invalid file option or the incompatible artifact
+and exit with status 2. Insufficient evidence produces a valid report with
+`"status": "unsupported"` and a null `estimate`. Read that status before using
+the result. The command evaluates the supplied artifacts locally and leaves
+them intact.
+
 ## Freeze the evaluation
 
 `freeze_offline_protocol` creates `agentloop.offline_policy_protocol/v1`.
@@ -16,6 +33,7 @@ Keep raw inputs and outputs in their original project artifacts.
 
 ```python
 import hashlib
+import json
 from pathlib import Path
 
 from agentloop.offline_policy import (
@@ -63,6 +81,9 @@ log = {
 report = evaluate_logged_policy(protocol, policy, log)
 assert report["estimate"] == 4.0
 assert report["effective_sample_size"] == 2.0
+
+for name, artifact in {"protocol": protocol, "policy": policy, "evidence": log}.items():
+    Path(f"{name}.json").write_text(json.dumps(artifact, indent=2), encoding="utf-8")
 ```
 
 Freeze a comparator's decision table with the same protocol before viewing
