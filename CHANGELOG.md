@@ -21,6 +21,9 @@ trace, study, receipt, API and database schema versions.
 - Fit an inactive estimate of optimization acceptance and gain from grouped
   experience snapshots, then score it on disjoint groups. See
   [offline outcome models](docs/OUTCOME_MODELS.md).
+- Review allowlisted memoization cache sizes using the existing transformation
+  checks. Each alternative requires its own independent validation. See
+  [cache size proposals](docs/PASS_PROPOSALS.md).
 - `agentloop policy evaluate` reads local protocol, policy, and evidence JSON
   files and prints the offline report as JSON.
 
