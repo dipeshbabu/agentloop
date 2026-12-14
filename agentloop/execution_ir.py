@@ -78,7 +78,7 @@ def _unknown() -> dict[str, Any]:
 def _state_keys(value: Any) -> list[str] | None:
     if not isinstance(value, list) or len(value) > _MAX_KEYS:
         return None
-    if not all(isinstance(item, str) and _STATE_KEY.match(item) for item in value):
+    if not all(isinstance(item, str) and _STATE_KEY.fullmatch(item) for item in value):
         return None
     return sorted(set(value))
 
@@ -105,6 +105,8 @@ def _declared_effects(metadata: Mapping[str, Any]) -> tuple[dict[str, Any], list
         return props, problems
     if not isinstance(raw, Mapping):
         return props, [f"{EFFECTS_KEY} must be an object"]
+    if any(not isinstance(key, str) for key in raw):
+        return props, [f"{EFFECTS_KEY} field names must be strings"]
     source = EFFECTS_KEY
     effect = raw.get("effect")
     if effect is not None:
@@ -139,7 +141,7 @@ def _declared_effects(metadata: Mapping[str, Any]) -> tuple[dict[str, Any], list
     for key in ("authorization_scope", "freshness_scope"):
         if key in raw:
             value = raw[key]
-            if isinstance(value, str) and _SCOPE.match(value):
+            if isinstance(value, str) and _SCOPE.fullmatch(value):
                 props[key] = _known(value, "declared", source)
             else:
                 problems.append(f"{key} must be short text")
@@ -457,18 +459,24 @@ def _state_relations(
             writers.setdefault(key, []).append(operation["id"])
     edges: list[dict[str, Any]] = []
     for key, writing in writers.items():
+        reading = set(readers.get(key, ()))
         for writer in writing:
-            for other in [*readers.get(key, []), *writing]:
-                if other != writer and order[writer] < order[other]:
-                    edges.append(
-                        {
-                            "source": writer,
-                            "target": other,
-                            "kind": "state",
-                            "basis": "declared",
-                            "key": key,
-                        }
-                    )
+            for other in [*reading, *writing]:
+                if order[writer] < order[other]:
+                    source, target = writer, other
+                elif other in reading and order[other] < order[writer]:
+                    source, target = other, writer
+                else:
+                    continue
+                edges.append(
+                    {
+                        "source": source,
+                        "target": target,
+                        "kind": "state",
+                        "basis": "declared",
+                        "key": key,
+                    }
+                )
     conflicts = []
     for key, writing in sorted(writers.items()):
         unique = sorted(set(writing), key=order.__getitem__)

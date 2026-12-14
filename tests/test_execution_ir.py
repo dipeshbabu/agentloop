@@ -188,6 +188,64 @@ def test_shared_state_orders_writer_before_reader():
     assert independence(document, "read", "other")["independent"] is True
 
 
+def test_a_state_write_separates_reads_of_the_old_and_new_values():
+    document = build_execution_ir(
+        trace_of(
+            event(
+                "before",
+                "read",
+                0,
+                1,
+                metadata={"depends_on": [], **effects(effect="read", reads=["cart"])},
+            ),
+            event(
+                "update",
+                "save",
+                1,
+                2,
+                metadata={"depends_on": [], **effects(effect="write", writes=["cart"])},
+            ),
+            event(
+                "after",
+                "read",
+                2,
+                3,
+                metadata={"depends_on": [], **effects(effect="read", reads=["cart"])},
+            ),
+            event(
+                "other",
+                "read",
+                3,
+                4,
+                metadata={"depends_on": [], **effects(effect="read", reads=["catalog"])},
+            ),
+        )
+    )
+    state = [(edge["source"], edge["target"], edge["key"]) for edge in document["edges"]]
+    assert state == [("before", "update", "cart"), ("update", "after", "cart")]
+    assert independence(document, "before", "after")["independent"] is False
+    assert independence(document, "before", "other")["independent"] is True
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {1: "bad", "unknown": "bad"},
+        {"effect": "read", "reads": ["cart\n"], "authorization_scope": "user\n"},
+    ],
+)
+def test_invalid_state_and_scope_declarations_abstain(invalid):
+    document = build_execution_ir(
+        trace_of(
+            event("a", "read", 0, 1, metadata={"depends_on": [], EFFECTS_KEY: invalid}),
+            event("b", "read", 1, 2, metadata={"depends_on": [], **effects(effect="read")}),
+        )
+    )
+    assert {problem["operation"] for problem in document["unsupported"]} == {"a"}
+    result = independence(document, "a", "b")
+    assert result["independent"] is False and result["abstained"] is True
+
+
 def test_conflicting_writes_are_reported_and_block():
     document = build_execution_ir(FIXTURES["conflicting_writes"]())
     assert document["conflicts"] == [{"key": "price", "operations": ["a", "b"]}]
