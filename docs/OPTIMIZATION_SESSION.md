@@ -129,6 +129,35 @@ F1 or a coding task's hidden tests, declare a scorer module. It runs in the
 session's process, as your code, like the runner. The
 [December 2026 benchmark](OPTIMIZATION_BENCHMARK_2026_12.md) uses it this way.
 
+### Workflow checks
+
+To verify an effect alongside the answer, set the task scorer to
+`{"type": "custom", "callable": "graders:score", "checks_version": 1}`. Put
+the required names in the frozen acceptance contract's `required_checks`.
+The versioned callback receives `output`, `task`, and the `Path` of the
+temporary runner checkout. Existing custom scorers still receive two
+arguments.
+
+```python
+def score(output, task, checkout):
+    ledger = checkout / "fixture-ledger.txt"
+    single_write = None
+    if ledger.is_file():
+        single_write = ledger.read_text(encoding="utf-8").splitlines() == ["write"]
+    return {
+        "score": float(output == task["expected"]),
+        "checks": {"single_write": single_write},
+    }
+```
+
+This example assumes a synthetic fixture writes one ledger entry per task and
+resets the file before each run. A failed required check rejects the candidate.
+A missing or null required check prevents acceptance. The runner owns the
+`completed` check. Named results come from the hash-checked host scorer and
+appear with each attempt in `search.json`. Use an observation source the
+candidate cannot control when judging an untrusted runner. A temporary
+checkout alone provides no isolation from local state or external services.
+
 ## What it does
 
 1. **Freezes** the config, source revision, workload, runner and pass versions
