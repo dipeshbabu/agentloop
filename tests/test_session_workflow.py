@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import py_compile
 import shutil
 import sys
 import threading
@@ -15,7 +17,7 @@ from agentloop.mcp_server import Server
 from agentloop.optimization_session import Session, SessionError, run_session
 from agentloop.session_workflow import init_config, plan_session, review_session, session_status
 from scripts.smoke_session_workflow import run_flow
-from tests.session_fixture import build, git, verifying
+from tests.session_fixture import RUNNER, build, git, verifying
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
 
@@ -316,6 +318,89 @@ def test_a_host_scorer_changed_after_freezing_is_refused(tmp_path):
     )
     with pytest.raises(SessionError, match="changed after the session was frozen"):
         optimization_session._host_score(frozen, "x", task)
+
+
+def test_host_scorer_executes_verified_source_instead_of_stale_bytecode(tmp_path):
+    path = tmp_path / "graders.py"
+    path.write_text("def score(output, task):\n    return 0.25\n", encoding="utf-8")
+    stat = path.stat()
+    py_compile.compile(str(path), doraise=True)
+    path.write_text("def score(output, task):\n    return 0.75\n", encoding="utf-8")
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    frozen = {"scorers": {"graders": {
+        "path": str(path), "sha256": optimization_session._sha(path.read_bytes()),
+    }}}  # fmt: skip
+    task = {"id": "t", "scorer": {"type": "custom", "callable": "graders:score"}}
+    assert optimization_session._host_score(frozen, None, task)["score"] == 0.75
+
+
+@pytest.mark.parametrize(
+    ("variant", "expected_check", "verdict"),
+    [
+        ("safe", True, "recommend_for_review"),
+        ("duplicate", False, "rejected"),
+        ("missing", None, "indeterminate"),
+    ],
+)
+def test_session_judges_host_observed_effects_even_when_answers_match(
+    tmp_path, variant, expected_check, verdict
+):
+    runner = RUNNER.replace("import sys", "import sys\nfrom pathlib import Path").replace(
+        'with trace_agent("capitals") as trace:',
+        f"""lookup = agent.lookup
+while not hasattr(lookup, "cache_info") and hasattr(lookup, "__wrapped__"):
+    lookup = lookup.__wrapped__
+candidate = hasattr(lookup, "cache_info")
+ledger = Path("fixture-ledger.txt")
+if candidate and {variant!r} == "missing":
+    ledger.unlink(missing_ok=True)
+else:
+    count = 2 if candidate and {variant!r} == "duplicate" else 1
+    ledger.write_text("write\\n" * count, encoding="utf-8")
+with trace_agent("capitals") as trace:
+    trace.metadata["checks"] = {{"single_write": True}}""",
+    )
+    config = build(
+        tmp_path,
+        files={"stateful_runner.py": runner},
+        runner=["{python}", "stateful_runner.py"],
+        held_out=["h1", "h2"],
+        acceptance={
+            "min_improvement_pct": 5,
+            "min_quality": 1,
+            "min_tasks": 2,
+            "repetitions": 1,
+            "required_checks": ["single_write"],
+        },
+        scorers={"graders": "graders.py"},
+    )
+    (tmp_path / "graders.py").write_text(
+        """def score(output, task, checkout):
+    ledger = checkout / "fixture-ledger.txt"
+    lines = ledger.read_text(encoding="utf-8").splitlines() if ledger.exists() else None
+    return {"score": float(output == task["expected"]),
+            "checks": {"single_write": None if lines is None else lines == ["write"]}}
+""",
+        encoding="utf-8",
+    )
+    workload_path = tmp_path / "tasks.json"
+    workload = json.loads(workload_path.read_text(encoding="utf-8"))
+    for task in workload["tasks"]:
+        task["scorer"] = {"type": "custom", "callable": "graders:score", "checks_version": 1}
+    workload_path.write_text(json.dumps(workload), encoding="utf-8")
+
+    out = tmp_path / "out"
+    report = run_session(config, out)
+    assert report["verdict"] == verdict
+    assert review_session(out)["verified_improvement"] is (verdict == "recommend_for_review")
+    search = json.loads((out / "search.json").read_text(encoding="utf-8"))
+    held_out = [row for row in search["attempts"] if row["phase"] == "held_out"]
+    assert len(held_out) == 4
+    assert all(row["metrics"]["quality"] == 1 for row in held_out)
+    assert all(
+        row["checks"].get("single_write") is (expected_check if row["interventions"] else True)
+        for row in held_out
+    )
 
 
 # Regressions -------------------------------------------------------------------------------
