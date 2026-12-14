@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import threading
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -18,6 +17,7 @@ from agentloop.pass_proposals import review_cache_sizes
 from agentloop.tracer import AgentTrace
 from tests.session_fixture import (
     AGENT,
+    RUNNER,
     VERIFY_STAGE,
     build,
     git,
@@ -126,7 +126,7 @@ def test_the_frozen_session_verdict_applies_only_to_the_tested_cache_size(finish
 # Tampering ------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("target", ["candidate", "journal", "config"])
+@pytest.mark.parametrize("target", ["candidate", "journal", "dispatch", "config"])
 def test_tampering_is_detected(finished, tmp_path, target):
     root, _ = finished
     copy = tmp_path / "out"
@@ -141,6 +141,11 @@ def test_tampering_is_detected(finished, tmp_path, target):
         lines = path.read_text(encoding="utf-8").splitlines()
         lines[3] = lines[3].replace('"quality":1.0', '"quality":0.5')
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    elif target == "dispatch":
+        path = copy / "dispatch.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["key"]["case"] = "changed"
+        path.write_text(json.dumps(data), encoding="utf-8")
     else:
         path = copy / "session.json"
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -155,19 +160,19 @@ def test_tampering_is_detected(finished, tmp_path, target):
 # Resume ---------------------------------------------------------------------------------
 
 
-def test_an_interrupted_session_resumes_without_rerunning_recorded_attempts(tmp_path):
+def test_an_interrupted_session_resumes_without_rerunning_recorded_attempts(tmp_path, monkeypatch):
     config = build(tmp_path)
     out = tmp_path / "out"
     cancel = threading.Event()
 
-    def stop_after_attempts():
-        journal = out / "journal.jsonl"
-        while not cancel.is_set():
-            if journal.exists() and len(journal.read_text(encoding="utf-8").splitlines()) >= 8:
-                cancel.set()
-            time.sleep(0.02)
+    append = Session._append
 
-    threading.Thread(target=stop_after_attempts, daemon=True).start()
+    def stop_after_attempts(session, record, entries):
+        append(session, record, entries)
+        if len(entries) == 8:
+            cancel.set()
+
+    monkeypatch.setattr(Session, "_append", stop_after_attempts)
     first = run_session(config, out, cancel=cancel)
     assert first["status"] == "interrupted"
     before = (out / "journal.jsonl").read_text(encoding="utf-8").splitlines()
@@ -191,6 +196,7 @@ def test_older_session_replays_its_recorded_optional_combination(tmp_path, monke
     state = session.data()
     frozen = state["frozen"]
     del frozen["reserve_held_out_attempts"]
+    del frozen["dispatch_accounting"]
     frozen["plan_id"] = optimization_session._sha(
         {key: frozen[key] for key in optimization_session.PLAN_FIELDS if key in frozen}
     )
@@ -233,6 +239,131 @@ def test_older_session_replays_its_recorded_optional_combination(tmp_path, monke
     assert session._journal()[: len(previous)] == previous
     assert resumed["stop_reason"] == "attempt_budget_exhausted"
     assert "reserve_held_out_attempts" not in resumed["specification"]
+
+
+@pytest.mark.parametrize(
+    ("interruption", "phase", "has_cost_limit"),
+    [
+        (KeyboardInterrupt, "held_out", False),
+        (SystemExit, "held_out", True),
+        (SystemExit, "combination", False),
+    ],
+)
+def test_reserved_dispatch_is_never_retried_after_interruption(
+    tmp_path, monkeypatch, interruption, phase, has_cost_limit
+):
+    limit = 36 if phase == "combination" else 30
+    budget = {"max_attempts": limit}
+    if has_cost_limit:
+        budget["max_cost_usd"] = 1.0
+    session = Session.create(build(tmp_path, budget=budget), tmp_path / "out")
+    names = ("c1", "c2") if phase == "combination" else ("c1",)
+    candidates = {
+        name: {"receipt_sha256": name, "changes": [{"path": f"{name}.py"}]} for name in names
+    }
+    monkeypatch.setattr(
+        session, "_candidates", lambda _folder=None: candidates if not _folder else {}
+    )
+    # verify() checks candidate integrity, so give the fake receipts valid hashes.
+    for candidate in candidates.values():
+        candidate["_session_sha256"] = optimization_session._sha(candidate)
+
+    dispatches = []
+    stop_index = 10 if phase == "combination" else 6
+
+    def run_task(combo, task, **_kwargs):
+        index = len(dispatches)
+        key = {"interventions": list(combo), "case": task["id"]}
+        dispatch = json.loads(session.dispatch_path.read_text(encoding="utf-8"))
+        assert dispatch["index"] == index and dispatch["key"] == key
+        dispatches.append(key)
+        if index == stop_index:
+            raise interruption
+        return {
+            "status": "ok",
+            "result": {"quality": 1, "runtime_ms": 100 - 30 * len(combo), "cost_usd": 0.01},
+        }
+
+    workspace = SimpleNamespace(run_task=run_task)
+    if interruption is SystemExit:
+        with pytest.raises(SystemExit):
+            session._search(workspace, None)
+        assert len(session._journal()) == stop_index
+    else:
+        assert session._search(workspace, None)["stop_reason"] == "interrupted"
+        assert len(session._journal()) == stop_index + 1
+    assert session.verify()["attempts"] == len(dispatches) == stop_index + 1
+
+    resumed = session._search(workspace, None)
+    journal = session._journal()
+    assert [row["key"] for row in journal] == dispatches
+    assert journal[stop_index]["status"] == "interrupted"
+    assert journal[stop_index]["result"]["cost_usd"] is None
+    assert resumed["attempts"][stop_index]["phase"] == phase
+    assert resumed["budget"]["attempts"]["used"] == len(dispatches)
+    if has_cost_limit:
+        assert resumed["stop_reason"] == "cost_unknown"
+        assert resumed["budget"]["cost"]["upper_bound_usd"] is None
+        assert len(dispatches) == stop_index + 1
+    else:
+        assert len(dispatches) == limit
+    if phase == "held_out":
+        assert resumed["decision"]["status"] in {"rejected", "indeterminate", "incomplete"}
+    else:
+        assert len(resumed["decision"]["recommendation"]) == 1
+
+
+def test_a_second_writer_cannot_run_the_same_session(tmp_path):
+    session = Session.create(build(tmp_path), tmp_path / "out")
+    with optimization_session._session_lock(session.root):
+        with pytest.raises(SessionError, match="session is already running"):
+            session.run()
+    assert session.verify()["attempts"] == 0
+
+
+def test_native_cancelled_dispatch_still_counts_on_resume(tmp_path):
+    calls = tmp_path / "runner-invocations.txt"
+    runner = RUNNER.replace("import sys", "import sys\nimport time\nfrom pathlib import Path")
+    runner = runner.replace(
+        "with trace_agent",
+        f"""calls = Path({str(calls)!r})
+previous = calls.read_text().splitlines() if calls.exists() else []
+with calls.open("a") as stream:
+    stream.write(request["task_id"] + "\\n")
+if request["task_id"] == "h1" and "h1" not in previous:
+    time.sleep(30)
+with trace_agent""",
+    )
+    config = build(
+        tmp_path,
+        files={"tracked_runner.py": runner},
+        runner=["{python}", "tracked_runner.py"],
+        budget={"max_attempts": 7},
+    )
+    out = tmp_path / "out"
+    cancel = threading.Event()
+
+    def stop_after_launch():
+        while not cancel.wait(0.02):
+            if calls.exists() and "h1" in calls.read_text().splitlines():
+                cancel.set()
+
+    observer = threading.Thread(target=stop_after_launch, daemon=True)
+    observer.start()
+    try:
+        first = run_session(config, out, cancel=cancel)
+    finally:
+        cancel.set()
+        observer.join(timeout=2)
+    assert first["status"] == "interrupted"
+    before = calls.read_text().splitlines()
+    assert len(before) == 3 + 7  # initial diagnostic captures plus the search budget
+    assert before[-1] == "h1"
+
+    resumed = run_session(None, out, resume=True)
+    assert resumed["verdict"] == "incomplete"
+    assert resumed["budget"]["attempts"] == {"limit": 7, "used": 7}
+    assert calls.read_text().splitlines() == before
 
 
 def test_a_moved_source_revision_refuses_to_resume(tmp_path):

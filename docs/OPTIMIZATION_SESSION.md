@@ -211,25 +211,34 @@ session never makes that decision.
 
 ## Interrupting and resuming
 
-Every attempt is appended to `journal.jsonl`. Each entry includes the hash of
-the one before, so an edited or reordered journal is detected. Press Ctrl+C,
-or let the process stop, then:
+Search outcomes are appended to `journal.jsonl`. Each entry includes the hash
+of the one before. New sessions also record the current attempt in
+`dispatch.json` before calling the runner. Press Ctrl+C, or let the process
+stop, then:
 
 ```bash
 agentloop session status runs/session-1          # shows the plan id
 agentloop session resume runs/session-1 --approve PLAN_ID
 ```
 
-The search replays the recorded attempts in order, without running them again,
-and runs only what's left. New plans reserve the attempt slots needed for
-held-out pairs before testing optional combinations. Older sessions keep
-their frozen search schedule, so existing journal entries replay in order.
-The time budget restarts with each run. Resuming
+The search replays recorded outcomes in order and spends attempt slots only
+on new work. A reservation left without an outcome consumes its original slot
+and becomes interrupted evidence with unknown cost. With a configured cost
+limit, an unknown charge stops further work. With either budget, a held-out
+pair that lacks a required result cannot support a recommendation. A reservation
+can consume a slot even if the host stops before the runner starts. Only one
+writer can run a session at a time.
+
+New plans reserve the attempt slots needed for held-out pairs before testing
+optional combinations. Older sessions retain their frozen schedule and
+result-only journal. Start a new session for write-ahead accounting. The
+initial diagnostic baseline and elapsed-time budget still follow their
+existing behavior. Resuming
 refuses when:
 
 - the frozen config, workload or manifest was edited;
 - a candidate file was changed;
-- the journal was changed;
+- the journal or current dispatch record was changed;
 - a recorded trace no longer matches its digest;
 - the checkout moved to another commit.
 
