@@ -289,6 +289,6 @@ def test_session_projection_is_bound_to_tuning_and_presearch(tmp_path):
     with pytest.raises(RuntimeError, match="halt preview after snapshot"):
         session.run(progress=stop_before_search)
     assert session.verify()["attempts"] == 0
-    session._append({"phase": "tuning"})
+    session._reserve(session.data()["frozen"], [], {"interventions": [], "case": "t1"})
     with pytest.raises(WorkloadContextError, match="first search attempt"):
         snapshot("t1")

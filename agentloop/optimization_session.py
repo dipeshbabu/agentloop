@@ -22,12 +22,11 @@ evaluate callback. A session does that from one host config:
    uncertainty, every diff, receipts and how to apply or undo a change.
    Nothing is ever applied to the checkout.
 
-Every attempt is appended to ``journal.jsonl``, each entry chained to the hash
-of the one before. An interrupted session resumes from its directory: the
-journal replays recorded attempts in order, so the search takes the same path
-without running them again, and only new attempts execute. Resuming refuses a
-changed config, a moved or edited source revision, tampered candidates or a
-broken journal.
+New sessions reserve each search attempt before dispatch and keep its
+outcome in ``journal.jsonl``. On resume, recorded outcomes are replayed in
+order. A reservation without an outcome becomes an interrupted attempt with
+unknown cost. Resuming refuses a changed config, a moved or edited source
+revision, tampered candidates, or a broken journal.
 
 The runner runs on this machine as this user, in temporary worktrees: they
 are not a sandbox. Like ``execute_candidate``, it gets a minimal environment
@@ -46,7 +45,8 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -59,12 +59,15 @@ from agentloop.optimization_search import (
     Objective,
     SearchBudget,
     SearchSpec,
+    _AttemptIntegrityError,
     run_search,
 )
 
 CONFIG_SCHEMA = "agentloop.session_config/v1"
 SESSION_SCHEMA = "agentloop.optimization_session/v1"
 STATES = ("frozen", "baseline_captured", "candidates_bound", "searched", "reported")
+DISPATCH_ACCOUNTING = "write_ahead/v1"
+_JOURNAL_START = "0" * 64
 OBJECTIVES = {"runtime_ms", "cost_usd"}
 _CONFIG_KEYS = {
     "schema", "repo", "workload", "tuning", "held_out", "runner", "objective", "effects",
@@ -75,6 +78,10 @@ _SCORER_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
 class SessionError(ValueError):
     """The session can't start or continue; nothing further was run."""
+
+
+class _SessionJournalError(SessionError, _AttemptIntegrityError):
+    """The search must stop before evaluating any more attempts."""
 
 
 # Small helpers --------------------------------------------------------------------------
@@ -110,6 +117,44 @@ def _read(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise SessionError(f"cannot read {path.name} ({type(error).__name__})") from None
+
+
+@contextmanager
+def _session_lock(root: Path) -> Iterator[None]:
+    """Serialize session writers with a lock released when the process exits."""
+    try:
+        stream = (root / "session.lock").open("a+b")
+    except OSError as error:
+        raise SessionError(f"cannot open the session lock ({type(error).__name__})") from None
+    with stream:
+        try:
+            stream.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SessionError(
+                "the session is already running or its lock is unavailable"
+            ) from None
+        yield
+
+
+def _dispatch_record(
+    plan_id: str, index: int, key: Mapping[str, Any] | None, previous: str
+) -> dict[str, Any]:
+    body = {"plan_id": plan_id, "index": index, "key": key, "previous_sha256": previous}
+    return {**body, "sha256": _sha(body)}
+
+
+def _interrupted_attempt(key: Mapping[str, Any], cost: float | None = None) -> dict[str, Any]:
+    reason = "the reserved runner attempt was interrupted before its outcome was recorded"
+    result = {"status": "failed", "reason": reason, "cost_usd": cost}
+    return {"key": key, "result": result, "status": "interrupted"}
 
 
 def _git(args: list[str], cwd: Path) -> str:
@@ -290,6 +335,7 @@ def _runner_argv(runner: list[str]) -> list[str]:
 PLAN_FIELDS = (
     "config_sha256", "repo", "source_revision", "workload_sha256", "runner_sha256",
     "pass_versions", "manifest_sha256", "scorers", "out", "reserve_held_out_attempts",
+    "dispatch_accounting",
 )  # fmt: skip
 
 
@@ -321,6 +367,7 @@ def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
         "manifest_sha256": _sha(manifest),
         "out": str(root),
         "reserve_held_out_attempts": True,
+        "dispatch_accounting": DISPATCH_ACCOUNTING,
     }
     declared = _scorer_files(config.get("scorers", {}), Path(config_path).resolve().parent)
     if declared:  # only sessions with host scorers carry them, so older plan ids still hold
@@ -339,6 +386,7 @@ class Session:
         self.root = root
         self.state_path = root / "session.json"
         self.journal_path = root / "journal.jsonl"
+        self.dispatch_path = root / "dispatch.json"
 
     # Freezing ----------------------------------------------------------------------
 
@@ -352,7 +400,7 @@ class Session:
     ) -> Session:
         """Freeze a new session. With ``approval``, it must be the current plan's id."""
         root = Path(root).resolve()
-        if root.exists() and any(root.iterdir()):
+        if root.exists() and any(path.name != "session.lock" for path in root.iterdir()):
             raise SessionError(f"{root} is not empty; resume it, or choose a new directory")
         frozen = _freeze(config_path, root)
         if approval is not None and approval != frozen["plan_id"]:
@@ -363,8 +411,14 @@ class Session:
             )
         root.mkdir(parents=True, exist_ok=True)
         session = cls(root)
-        _write_atomic(session.state_path, {"frozen": frozen, "state": "frozen", "history": []})
-        session.journal_path.touch()
+        with _session_lock(root):
+            if any(path.name != "session.lock" for path in root.iterdir()):
+                raise SessionError(f"{root} is not empty; resume it, or choose a new directory")
+            session.journal_path.touch()
+            _write_atomic(
+                session.dispatch_path, _dispatch_record(frozen["plan_id"], -1, None, _JOURNAL_START)
+            )
+            _write_atomic(session.state_path, {"frozen": frozen, "state": "frozen", "history": []})
         return session
 
     @classmethod
@@ -414,14 +468,15 @@ class Session:
             raise SessionError(
                 "the checkout moved from the frozen source revision; start a new session"
             )
-        entries = self._journal()
+        entries, pending = self._search_records(frozen)
         for name, candidate in {**self._candidates(), **self._candidates("shadow")}.items():
             if _sha(_strip(candidate)) != candidate.get("_session_sha256"):
                 raise SessionError(f"candidate {name} was changed after it was proposed")
-        return {"state": data["state"], "attempts": len(entries)}
+        return {"state": data["state"], "attempts": len(entries) + (pending is not None)}
 
     def _journal(self) -> list[dict[str, Any]]:
-        entries, previous = [], "0" * 64
+        entries: list[dict[str, Any]] = []
+        previous = _JOURNAL_START
         text = self.journal_path.read_text(encoding="utf-8") if self.journal_path.exists() else ""
         for number, line in enumerate(text.splitlines(), start=1):
             if not line.strip():
@@ -430,25 +485,86 @@ class Session:
                 entry = json.loads(line)
             except ValueError:
                 raise SessionError(f"journal line {number} is not JSON") from None
+            if not isinstance(entry, dict):
+                raise SessionError(f"journal line {number} is not an object")
             body = {key: value for key, value in entry.items() if key != "entry_sha256"}
-            if body.get("previous_sha256") != previous or _sha(body) != entry.get("entry_sha256"):
+            if (
+                body.get("index") != len(entries)
+                or body.get("previous_sha256") != previous
+                or _sha(body) != entry.get("entry_sha256")
+            ):
                 raise SessionError(f"journal line {number} was changed or reordered")
             previous = entry["entry_sha256"]
             entries.append(entry)
         return entries
 
-    def _append(self, record: dict[str, Any]) -> None:
-        entries = self._journal()
+    def _append(self, record: dict[str, Any], entries: list[dict[str, Any]]) -> None:
         body = {
             **record,
             "index": len(entries),
-            "previous_sha256": entries[-1]["entry_sha256"] if entries else "0" * 64,
+            "previous_sha256": entries[-1]["entry_sha256"] if entries else _JOURNAL_START,
         }
-        line = _canonical({**body, "entry_sha256": _sha(body)})
-        with self.journal_path.open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(line + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
+        entry = {**body, "entry_sha256": _sha(body)}
+        try:
+            with self.journal_path.open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write(_canonical(entry) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        except OSError as error:
+            raise _SessionJournalError(
+                f"cannot save the attempt outcome ({type(error).__name__})"
+            ) from None
+        entries.append(entry)
+
+    def _reserve(
+        self, frozen: Mapping[str, Any], entries: list[dict[str, Any]], key: Mapping[str, Any]
+    ) -> None:
+        previous = entries[-1]["entry_sha256"] if entries else _JOURNAL_START
+        try:
+            _write_atomic(
+                self.dispatch_path, _dispatch_record(frozen["plan_id"], len(entries), key, previous)
+            )
+        except OSError as error:
+            raise _SessionJournalError(
+                f"cannot reserve the search attempt ({type(error).__name__})"
+            ) from None
+
+    def _search_records(
+        self, frozen: Mapping[str, Any]
+    ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+        accounting = frozen.get("dispatch_accounting")
+        if accounting is None:
+            return self._journal(), None
+        if accounting != DISPATCH_ACCOUNTING:
+            raise SessionError("unsupported session dispatch accounting")
+        if not self.journal_path.is_file():
+            raise SessionError("the search attempt journal is missing")
+        # A status reader can overlap a writer. Read the journal between two
+        # matching dispatch snapshots before judging their relationship.
+        for _ in range(3):
+            dispatch = _read(self.dispatch_path)
+            entries = self._journal()
+            if dispatch == _read(self.dispatch_path):
+                break
+        else:
+            raise SessionError("the search journal changed while reading it; retry status")
+        if not isinstance(dispatch, dict):
+            raise SessionError("the search dispatch record is invalid")
+        index = dispatch.get("index")
+        key = dispatch.get("key")
+        if type(index) is int and index == len(entries) and isinstance(key, dict):
+            previous = entries[-1]["entry_sha256"] if entries else _JOURNAL_START
+            if dispatch == _dispatch_record(frozen["plan_id"], index, key, previous):
+                return entries, key
+        if type(index) is int and index == len(entries) - 1:
+            last: dict[str, Any] = (
+                entries[-1] if entries else {"key": None, "previous_sha256": _JOURNAL_START}
+            )
+            if dispatch == _dispatch_record(
+                frozen["plan_id"], index, last.get("key"), last["previous_sha256"]
+            ):
+                return entries, None
+        raise SessionError("the search dispatch record changed or does not match the journal")
 
     def _candidates(self, folder: str = "candidates") -> dict[str, dict[str, Any]]:
         path = self.root / folder
@@ -465,6 +581,16 @@ class Session:
         progress: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         """Advance the session as far as it goes; returns the report when it gets there."""
+        with _session_lock(self.root):
+            self.verify(check_revision=self.data()["state"] != "reported")
+            return self._run(cancel=cancel, progress=progress)
+
+    def _run(
+        self,
+        *,
+        cancel: threading.Event | None,
+        progress: Callable[[str], None] | None,
+    ) -> dict[str, Any]:
         notify = progress or (lambda message: None)
         data = self.data()
         frozen = data["frozen"]
@@ -603,8 +729,12 @@ class Session:
         data = self.data()
         frozen = data["frozen"]
         config = frozen["config"]
+        journal, pending = self._search_records(frozen)
+        durable = frozen.get("dispatch_accounting") == DISPATCH_ACCOUNTING
         candidates = self._candidates()
         if not candidates:
+            if journal or pending is not None:
+                raise SessionError("candidate receipts are missing from a started search")
             return {"stop_reason": None, "decision": {"status": "no_candidates",
                     "reason": "no finding produced an eligible candidate",
                     "recommendation": None}, "attempts": []}  # fmt: skip
@@ -639,43 +769,80 @@ class Session:
             reserve_held_out_attempts=frozen.get("reserve_held_out_attempts", False),
         )
         tasks = {task["id"]: task for task in frozen["workload"]["tasks"]}
-        journal = self._journal()
-        position = {"next": 0}
+        if len(journal) + (pending is not None) > spec.budget.max_attempts:
+            raise SessionError("the search journal exceeds the frozen attempt budget")
+        if pending is not None:
+            self._append(_interrupted_attempt(pending), journal)
+        recorded_count = len(journal)
+        position = 0
 
         def run(combo: tuple[str, ...], case: str, context: AttemptContext) -> Mapping[str, Any]:
-            index = position["next"]
-            position["next"] += 1
+            nonlocal position
+            index = position
+            position += 1
             key = {"interventions": list(combo), "case": case}
-            if index < len(journal):
+            if index < recorded_count:
                 recorded = journal[index]
                 if recorded["key"] != key:
-                    raise SessionError(
+                    raise _SessionJournalError(
                         f"journal entry {index} was {recorded['key']}, but the search asked for "
                         f"{key}; the session can't be resumed"
                     )
                 if recorded.get("trace_file"):
                     trace = self.root / recorded["trace_file"]
-                    if not trace.is_file() or _sha(trace.read_bytes()) != recorded["trace_sha256"]:
-                        raise SessionError(f"the trace of journal entry {index} changed")
+                    try:
+                        digest = _sha(trace.read_bytes())
+                    except OSError:
+                        digest = None
+                    if digest is None or digest != recorded["trace_sha256"]:
+                        raise _SessionJournalError(f"the trace of journal entry {index} changed")
                 return _replayed(recorded["result"])
             if context.cancel.is_set():
                 raise KeyboardInterrupt
-            outcome = workspace.run_task(
-                combo, tasks[case], cancel=context.cancel,
-                timeout=min(config.get("timeout_s", 120), max(context.remaining_s(), 0.01)),
-                label=f"attempt {index}", candidates=candidates,
-            )  # fmt: skip
+            if durable:
+                self._reserve(frozen, journal, key)
+            try:
+                outcome = workspace.run_task(
+                    combo,
+                    tasks[case],
+                    cancel=context.cancel,
+                    timeout=min(config.get("timeout_s", 120), max(context.remaining_s(), 0.01)),
+                    label=f"attempt {index}",
+                    candidates=candidates,
+                )
+            except KeyboardInterrupt:
+                if durable:
+                    self._append(_interrupted_attempt(key), journal)
+                raise
+            except Exception as error:  # noqa: BLE001 - preserve unexpected runner failures
+                if not durable:
+                    raise
+                reason = f"{type(error).__name__}: {error}"[:500]
+                outcome = {
+                    "status": "failed",
+                    "result": {"status": "failed", "reason": reason, "cost_usd": None},
+                }
             record = {"key": key, "result": outcome["result"], "status": outcome["status"]}
+            if durable and context.cancel.is_set():
+                record = _interrupted_attempt(key, outcome["result"].get("cost_usd"))
             if outcome.get("trace_file"):
                 kept = self.root / "attempts" / f"{index:05d}.json"
-                kept.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(outcome["trace_file"], kept)
+                try:
+                    kept.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(outcome["trace_file"], kept)
+                    record["trace_sha256"] = _sha(kept.read_bytes())
+                except OSError as error:
+                    raise _SessionJournalError(
+                        f"cannot save the trace for attempt {index} ({type(error).__name__})"
+                    ) from None
                 record["trace_file"] = kept.relative_to(self.root).as_posix()
-                record["trace_sha256"] = _sha(kept.read_bytes())
-            self._append(record)
-            return _replayed(outcome["result"])
+            self._append(record, journal)
+            return _replayed(record["result"])
 
-        return run_search(spec, Evaluator(run=run, enforces_deadline=True), cancel=cancel)
+        report = run_search(spec, Evaluator(run=run, enforces_deadline=True), cancel=cancel)
+        if report["stop_reason"] is None and position < recorded_count:
+            raise SessionError("the search finished before replaying all journal entries")
+        return report
 
     # Report ------------------------------------------------------------------------
 

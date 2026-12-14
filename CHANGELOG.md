@@ -48,6 +48,9 @@ trace, study, receipt, API and database schema versions.
   abstains on malformed state and scope declarations.
 - Session scorers execute the exact source bytes verified against the approved
   plan, including when a local bytecode cache exists.
+- New optimization sessions reserve and persist search attempts before running
+  them. Interrupted dispatches consume their original slot and replay as
+  incomplete evidence, with unknown spend kept visible.
 
 ## [0.3.2] - 2026-12-08
 

@@ -94,6 +94,10 @@ class SearchError(ValueError):
     """The search specification is invalid; nothing was evaluated."""
 
 
+class _AttemptIntegrityError(ValueError):
+    """The evaluator cannot safely record or replay an attempt."""
+
+
 def _name(value: Any, label: str) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > 128:
         raise SearchError(f"{label} must be nonempty text of at most 128 characters")
@@ -383,6 +387,8 @@ class _Runner:
         except AttemptFailedError as error:
             record.update(status="failed", reason=str(error)[:500])
             reported_cost = error.cost_usd
+        except _AttemptIntegrityError:
+            raise
         except Exception as error:  # noqa: BLE001 - every failure is retained as evidence
             record.update(status="failed", reason=f"{type(error).__name__}: {error}"[:500])
         else:
