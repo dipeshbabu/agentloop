@@ -80,11 +80,14 @@ under `unsupported`.
 | --- | --- | --- |
 | `contains` | observed | The parent span contains the child span |
 | `data` | declared | The target declares `depends_on` the source, as plain metadata or in its `agentloop.stage` declaration |
-| `state` | declared | The source writes a state key that the target later reads or writes |
+| `state` | declared | The source and target touch the same declared state key in recorded order, and at least one writes |
 | `sequence` | inferred | Root spans ran one after another and nothing was declared. This is order only, not causation. |
 
 An operation that declares its dependencies, even as an empty list, gets no
 inferred `sequence` edges into it.
+An earlier read of a state key must stay before the write that replaces its
+value. A later read of the same key depends on that write. These relationships
+use exact declared keys. Distinct keys can still refer to the same resource.
 
 ## Missing, invalid and unsupported evidence
 
