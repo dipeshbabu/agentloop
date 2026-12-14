@@ -32,6 +32,8 @@ trace, study, receipt, API and database schema versions.
 - Finding benchmarks can explain labeled errors and review allowlisted evidence
   prerequisites against the frozen corpus. See
   [finding benchmarks](docs/FINDING_BENCHMARKS.md).
+- Opt-in host scorers can supply required workflow checks from synthetic state
+  fixtures and other host-owned observations during an optimization session.
 
 ### Fixed
 
@@ -42,6 +44,8 @@ trace, study, receipt, API and database schema versions.
   those settings are omitted, so budget warnings match the actual held-out plan.
 - Offline policy evaluation accepts read-only evidence mappings and preserves
   finite results when weighted outcomes are extremely small or cancel out.
+- Session scorers execute the exact source bytes verified against the approved
+  plan, including when a local bytecode cache exists.
 
 ## [0.3.2] - 2026-12-08
 

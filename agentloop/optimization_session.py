@@ -217,12 +217,16 @@ def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
             if (
                 module not in scorers
                 or not function.isidentifier()
-                or set(scorer) - {"type", "callable"}
+                or set(scorer) - {"type", "callable", "checks_version"}
             ):
                 raise ValueError(
                     f"task {task.get('id')!r} uses a custom scorer that isn't a declared "
                     "'module:function'"
                 )
+            if "checks_version" in scorer and (
+                type(scorer["checks_version"]) is not int or scorer["checks_version"] != 1
+            ):
+                raise ValueError(f"task {task.get('id')!r} uses an unsupported checks_version")
             custom[index] = dict(scorer)
             task["scorer"] = {"type": "exact_match"}  # validated as built-in, restored below
     workload = validate_workload(checked)
@@ -231,7 +235,9 @@ def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
     return workload
 
 
-def _host_score(frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any]) -> dict:
+def _host_score(
+    frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any], *, checkout: Path | None = None
+) -> dict:
     """Run a declared host scorer, after checking its file is the frozen one."""
     module_name, _, function = task["scorer"]["callable"].partition(":")
     declared = frozen["scorers"][module_name]
@@ -243,13 +249,33 @@ def _host_score(frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any])
     if spec is None or spec.loader is None:
         raise SessionError(f"cannot load scorer module {module_name}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    raw = getattr(module, function)(output, dict(task))
+    # Execute the source bytes already checked against the frozen plan.
+    exec(compile(data, str(path), "exec"), module.__dict__)  # nosec B102 - trusted host scorer
+    scorer = getattr(module, function)
+    uses_checks = task["scorer"].get("checks_version") == 1
+    if uses_checks and checkout is None:
+        raise SessionError("workflow checks need the runner checkout")
+    raw = scorer(output, dict(task), checkout) if uses_checks else scorer(output, dict(task))
     score = raw.get("score") if isinstance(raw, dict) else raw
     if isinstance(score, bool) or not isinstance(score, int | float) or not 0 <= score <= 1:
         raise SessionError(f"scorer {module_name}:{function} must return a score from 0 to 1")
-    return {"score": float(score), "passed": score >= 1.0,
-            "detail": str(raw.get("detail", "")) if isinstance(raw, dict) else ""}  # fmt: skip
+    result: dict[str, Any] = {"score": float(score), "passed": score >= 1.0,
+                             "detail": str(raw.get("detail", "")) if isinstance(raw, dict) else ""}  # fmt: skip
+    if uses_checks:
+        checks = raw.get("checks", {}) if isinstance(raw, dict) else {}
+        if not isinstance(checks, dict) or not all(
+            isinstance(name, str)
+            and name.strip()
+            and name != "completed"
+            and (passed is None or type(passed) is bool)
+            for name, passed in checks.items()
+        ):
+            raise SessionError(
+                "workflow checks must map nonempty names to true, false or null; "
+                "'completed' is reserved for the runner"
+            )
+        result["checks"] = {name: passed for name, passed in checks.items() if passed is not None}
+    return result
 
 
 def _runner_argv(runner: list[str]) -> list[str]:
@@ -1006,7 +1032,7 @@ class _Workspaces:
         report = trace.report()
         scorer = task.get("scorer", {"type": "exact_match"})
         if scorer.get("type") == "custom":
-            quality = _host_score(self.frozen, _trace_output(trace), task)
+            quality = _host_score(self.frozen, _trace_output(trace), task, checkout=tree)
         else:
             quality = score_output(_trace_output(trace), task, scorer)
         cost = report.get("estimated_cost_usd") if report.get("cost_status") == "complete" else None
@@ -1014,7 +1040,7 @@ class _Workspaces:
             "quality": float(quality["score"]),
             "runtime_ms": trace.elapsed_ms,
             "cost_usd": cost,
-            "checks": {"completed": True},
+            "checks": {"completed": True, **quality.get("checks", {})},
         }
         return {"status": "ok", "result": result, "trace_file": str(trace_file)}
 
