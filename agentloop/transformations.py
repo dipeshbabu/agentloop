@@ -52,6 +52,7 @@ from agentloop.source_provenance import (
 )
 
 if TYPE_CHECKING:
+    from agentloop.bounded_proofs import BoundedProof
     from agentloop.resource_effects import ResourceGuard
 
 SCHEMA = "agentloop.transformation/v1"
@@ -610,6 +611,45 @@ def _resource_obligations(
     return resource_obligations(guard, trace, spans, mode)
 
 
+def _guard_proposal(
+    spec: PassSpec,
+    request: Mapping[str, Any],
+    body: dict[str, Any],
+    trace: Any,
+    effect_contract: ResourceGuard | None,
+    bounded_proof: BoundedProof | None,
+) -> dict[str, Any]:
+    from agentloop.resource_effects import ResourceEffectError
+
+    evidence = dict(body.get("evidence", {}))
+    effects = None
+    reasons = []
+    if effect_contract is not None:
+        try:
+            effects = _resource_obligations(effect_contract, spec.pass_id, trace, request, body)
+        except ResourceEffectError as error:
+            reasons.append(str(error))
+        except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
+            reasons.append("invalid resource evidence structure")
+        if effects is not None:
+            evidence["resource_effects"] = effects
+            reasons.extend(effects["reasons"])
+    if bounded_proof is not None:
+        from agentloop.bounded_proofs import _prove_candidate
+
+        pre_proof = _receipt(
+            spec, request, {key: value for key, value in body.items() if key != "_after"}
+        )
+        proof = _prove_candidate(pre_proof, trace, effect_contract, effects, bounded_proof)
+        evidence["bounded_proof"] = proof
+        if proof["status"] != "proved":
+            reasons.append(proof["reason"])
+    if reasons:
+        body = _abstain(reasons)
+    body["evidence"] = evidence
+    return body
+
+
 def propose(
     registry: PassRegistry,
     pass_id: str,
@@ -619,6 +659,7 @@ def propose(
     trace: Any = None,
     multi_run_ir: Mapping[str, Any] | None = None,
     effect_contract: ResourceGuard | None = None,
+    bounded_proof: BoundedProof | None = None,
 ) -> dict[str, Any]:
     """Dry run: return a candidate or an abstention. Never writes to ``repo``."""
     if not isinstance(request, Mapping):
@@ -662,20 +703,10 @@ def propose(
             body["evidence"] = {"multi_run_flow": obligations}
             return _receipt(spec, request, body)
     body = spec.propose(root, request, trace)
-    if effect_contract is not None and body["status"] == "proposed":
-        from agentloop.resource_effects import ResourceEffectError
-
-        try:
-            effects = _resource_obligations(effect_contract, pass_id, trace, request, body)
-        except ResourceEffectError as error:
-            return _receipt(spec, request, _abstain([str(error)]))
-        except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
-            return _receipt(spec, request, _abstain(["invalid resource evidence structure"]))
-        if not effects["eligible"]:
-            body = _abstain(effects["reasons"])
-        body["evidence"] = {**body.get("evidence", {}), "resource_effects": effects}
     if obligations is not None:
         body["evidence"] = {**body.get("evidence", {}), "multi_run_flow": obligations}
+    if body["status"] == "proposed" and (effect_contract is not None or bounded_proof is not None):
+        body = _guard_proposal(spec, request, body, trace, effect_contract, bounded_proof)
     after = body.pop("_after", {})
     candidate = _receipt(spec, request, body)
     if after:
@@ -794,6 +825,7 @@ def execute_candidate(
     trace: Any = None,
     multi_run_ir: Mapping[str, Any] | None = None,
     effect_contract: ResourceGuard | None = None,
+    bounded_proof: BoundedProof | None = None,
     cancel: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
     inherit_env: bool = False,
@@ -849,6 +881,8 @@ def execute_candidate(
         raise TransformationError("candidate replay requires the current resource effect guard")
     if "multi_run_flow" in evidence and multi_run_ir is None:
         raise TransformationError("candidate replay requires the original multi-run evidence")
+    if "bounded_proof" in evidence and bounded_proof is None:
+        raise TransformationError("candidate replay requires the original bounded proof model")
     if (
         not isinstance(validation, Sequence)
         or isinstance(validation, str)
@@ -893,10 +927,11 @@ def execute_candidate(
             trace=trace,
             multi_run_ir=multi_run_ir,
             effect_contract=effect_contract,
+            bounded_proof=bounded_proof,
         )
         if replay.get("receipt_sha256") != candidate["receipt_sha256"]:
             if replay.get("status") == "abstained" and (
-                effect_contract is not None or multi_run_ir is not None
+                effect_contract is not None or multi_run_ir is not None or bounded_proof is not None
             ):
                 reason = "the source or guarded evidence no longer supports the proposal"
             else:

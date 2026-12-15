@@ -25,6 +25,7 @@ Rules, all enforced:
 * A key covers the tool, its version, the scope's ``auth_scope``, the optional
   ``data_version`` and the canonical JSON of the call's arguments. A hit
   compares the stored canonical input in full, not just its hash.
+  If configured, ``data_version`` must return a nonempty version string.
 * Arguments that aren't plain JSON values, and results that can't be deep
   copied, bypass the cache. Errors are never cached.
 * Results are deep copied on store and on every hit, so a caller that mutates
@@ -205,9 +206,11 @@ def reusable(
             if scope is None:
                 return func(*args, **kwargs)
             canonical_input = _canonical_input(args, kwargs)
-            version_value = data_version() if data_version is not None else None
-            if version_value is not None and not isinstance(version_value, str):
-                raise ReuseError("data_version() must return text")
+            version_value = (
+                _label(data_version(), "data_version() result")
+                if data_version is not None
+                else None
+            )
             if canonical_input is None:
                 scope.count("bypassed")
                 return _traced(func, args, kwargs, tool, effect, None, "uncanonical_input")
