@@ -59,6 +59,9 @@ trace, study, receipt, API and database schema versions.
 - The independent pilot tracker requires a checked held-out workflow before
   counting an external application as complete. Pilot record validation
   catches inconsistent dates, non-finite measurements, and nested contact details.
+- Experience snapshots check that records from one receipt agree on their
+  provenance and that accepted decisions passed held-out quality checks.
+  Native search quality scores retain the scorer's original scale.
 
 ## [0.3.2] - 2026-12-08
 

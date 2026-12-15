@@ -92,6 +92,8 @@ so the ledger preserves it as `reported_cost_usd` with observed billing unknown.
 The search's reported `evaluation_s` is elapsed time for the evaluator call.
 In a resumed session a call can replay an existing receipt. Use an original
 measurement to estimate actual experiment overhead for resumed work.
+The ledger retains finite quality scores on the scale used by the native
+search scorer.
 
 ## Migrate an existing intervention
 
@@ -108,10 +110,15 @@ Unknown pricing stays unknown.
 
 Record identity is tied to project, receipt, and slot. Repeated identical rows
 are deduplicated. A conflicting representation of the same row fails
-validation. Snapshot records are sorted by identity, bound to their manifest
+validation. All rows from one native receipt must agree on its full SHA-256
+digest, application, and evidence class. An accepted decision requires a
+held-out scope, passing quality and effect checks, and a positive lower bound
+for the measured effect. Snapshot records are
+sorted by identity, bound to their manifest
 digest, and stored under the expected project ID. Exports use the existing
 artifact lock and publish a complete immutable JSON file atomically. Reads
-require the expected project and a pinned digest. The API validates at most
+require the expected project and a pinned digest, and reject duplicate JSON
+fields. The API validates at most
 10,000 input records and limits snapshot artifacts to 32 MiB. Identical export
 retries reuse the exact file.
 
@@ -126,6 +133,5 @@ They do not make guessable action names anonymous.
 
 Run `uv run --frozen pytest -q tests/test_experience_ledger.py` for the native
 projection, failure and cancellation, unknown usage, scope checks, legacy
-migration, and import/export coverage. The volume fixture exercises 1,001
-projected rows through export and readback. No published benchmark or trained
-selector is implied by that storage check.
+migration, and import/export coverage. The volume fixture projects, exports,
+and reads back the full 10,000-row limit with an incomplete held-out run.
