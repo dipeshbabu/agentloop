@@ -587,6 +587,7 @@ def propose(
     *,
     repo: str | os.PathLike[str],
     trace: Any = None,
+    multi_run_ir: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Dry run: return a candidate or an abstention. Never writes to ``repo``."""
     if not isinstance(request, Mapping):
@@ -599,7 +600,39 @@ def propose(
     root = Path(repo)
     if not root.is_dir():
         raise TransformationError("repo must be an existing directory")
+    obligations = None
+    if multi_run_ir is not None:
+        from agentloop.multi_run_ir import MultiRunIRError, flow_obligations
+        from agentloop.tracer import AgentTrace
+
+        span_id = request.get("span_id")
+        if (
+            pass_id != MEMOIZE.pass_id
+            or not isinstance(trace, AgentTrace)
+            or not isinstance(span_id, str)
+        ):
+            return _receipt(
+                spec,
+                request,
+                _abstain(
+                    ["multi-run evidence currently binds the native span of a memoization proposal"]
+                ),
+            )
+        try:
+            obligations = flow_obligations(multi_run_ir, trace, span_id)
+        except MultiRunIRError as error:
+            return _receipt(spec, request, _abstain([str(error)]))
+        except (KeyError, TypeError):
+            return _receipt(
+                spec, request, _abstain(["the multi-run evidence has an invalid structure"])
+            )
+        if not obligations["eligible"]:
+            body = _abstain(obligations["reasons"])
+            body["evidence"] = {"multi_run_flow": obligations}
+            return _receipt(spec, request, body)
     body = spec.propose(root, request, trace)
+    if obligations is not None:
+        body["evidence"] = {**body.get("evidence", {}), "multi_run_flow": obligations}
     after = body.pop("_after", {})
     candidate = _receipt(spec, request, body)
     if after:

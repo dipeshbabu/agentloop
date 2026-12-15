@@ -57,6 +57,8 @@ trace, study, receipt, API and database schema versions.
   adaptive ordering across fresh matched-budget learning rounds.
 - The learning CLI and MCP tools expose pinned rounds and strategy evidence,
   with explicit approval for offline fitting and scoped ordering changes.
+- Multi-run execution IR records declared flow and observed coverage, with
+  an optional path prerequisite for memoization proposals.
 
 ### Fixed
 
