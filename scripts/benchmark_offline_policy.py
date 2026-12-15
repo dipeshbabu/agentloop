@@ -71,6 +71,48 @@ def _measure(action: str, task: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _capture_trials(
+    output: Path,
+    name: str,
+    cases: dict[str, dict[str, Any]],
+    decisions: dict[str, dict[str, str | None]],
+    repetitions: int,
+) -> list[dict[str, Any]]:
+    attempts = []
+    policies = list(decisions)
+    try:
+        for index, (case, task) in enumerate(cases.items()):
+            for repetition in range(repetitions):
+                rotate = (index + repetition) % len(policies)
+                order = policies[rotate:] + policies[:rotate]
+                if (index + repetition) % 2:
+                    order.reverse()
+                results: dict[str, Any] = {"case": case, "repetition": repetition, "order": []}
+                attempts.append(results)
+                for label in order:
+                    action = decisions[label][case]
+                    if action is not None:
+                        results["order"].append(label)
+                        results[label] = _measure(action, task)
+    finally:
+        write_once(output, name, attempts)
+    return attempts
+
+
+def _paired_rows(
+    attempts: list[dict[str, Any]], baseline: str, candidate: str
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "case": row["case"],
+            "repetition": row["repetition"],
+            "baseline": row[baseline],
+            "candidate": row[candidate],
+        }
+        for row in attempts
+    ]
+
+
 def run_benchmark(directory: Path, *, repetitions: int = 6) -> dict[str, Any]:
     if type(repetitions) is not int or not 2 <= repetitions <= 12:
         raise ValueError("repetitions must be an integer from 2 to 12")
@@ -113,34 +155,18 @@ def run_benchmark(directory: Path, *, repetitions: int = 6) -> dict[str, Any]:
     }
     write_once(directory, "prospective-plan.json", plan)
 
-    attempts = []
-    names = list(policies)
-    try:
-        for index, (case, task) in enumerate(cases.items()):
-            for repetition in range(repetitions):
-                rotate = (index + repetition) % len(names)
-                order = names[rotate:] + names[:rotate]
-                if (index + repetition) % 2:
-                    order.reverse()
-                results: dict[str, Any] = {"case": case, "repetition": repetition, "order": order}
-                attempts.append(results)
-                for name in order:
-                    results[name] = _measure(policies[name]["decisions"][case], task)
-    finally:
-        write_once(directory, "attempts.json", attempts)
+    attempts = _capture_trials(
+        directory,
+        "attempts.json",
+        cases,
+        {name: policy["decisions"] for name, policy in policies.items()},
+        repetitions,
+    )
 
     prospective = {
         name: evaluate_acceptance(
             contract,
-            [
-                {
-                    "case": row["case"],
-                    "repetition": row["repetition"],
-                    "baseline": row["incumbent"],
-                    "candidate": row[name],
-                }
-                for row in attempts
-            ],
+            _paired_rows(attempts, "incumbent", name),
             primary=_METRIC,
         )
         for name in ("candidate", "wrong_answer")
