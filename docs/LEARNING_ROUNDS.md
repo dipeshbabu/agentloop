@@ -15,6 +15,24 @@ earlier round was abandoned. The round's UTC cutoff records when the host
 froze those exact snapshots. Preserve the original observation and consent
 records with the source evidence.
 
+The installed CLI exposes the same workflow. Put the preparation arguments
+from the Python example into a JSON config with schema
+`agentloop.learning_round_inputs/v1`. Supply the training and validation
+snapshots as separate files. JSON keeps the plan digest and directory visible
+for approval and later verification.
+
+```bash
+agentloop learning prepare round-inputs.json --root runs/rounds --training training.json --validation validation.json --json
+agentloop learning fit runs/rounds/project_1/round_1 training.json validation.json --approve PLAN_SHA256 --revision COMMIT --json
+agentloop learning report runs/rounds/project_1/round_1 --plan-sha256 PLAN_SHA256 --revision COMMIT --json
+```
+
+Cancel a running fit with the terminal interrupt. The round retains an
+interruption record. Resume by running `agentloop learning resume` with the
+same arguments and approval. Use `learning evaluate` with independently scored
+evidence and its pinned digest, then `learning review` with the exact
+evaluation digest and the operator's decision.
+
 ```python
 from agentloop.acceptance import AcceptanceContract
 from agentloop.learning_round import LearningRound
