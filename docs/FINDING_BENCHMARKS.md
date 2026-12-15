@@ -250,6 +250,23 @@ snapshot. They cannot establish independence or prove that the labels were unsee
 Published examples are regression checks. Additional held-out workloads are
 needed to establish whether a prerequisite improves field accuracy.
 
+Use `--split development --plan-prerequisites` to evaluate the finite allowlist
+on development labels and save a proposal plan. The plan records every
+assessable option, known-good controls, and follow-up for detection misses or
+missing analysis. It selects a proposal only when labeled false positives
+decrease and the development controls are preserved. Save the plan digest
+before viewing evaluation outcomes.
+
+Evaluate the frozen choice with `--split evaluation --frozen-plan PLAN.json`
+against the matching corpus, source revision, and policy. If the development
+evidence supports no proposal, the evaluation reports the detector diagnostics.
+When a detector change requires ordinary source review, run the baseline and
+candidate versions separately on the same frozen corpus. Use
+`--baseline BASELINE.json --review-revision` on the candidate run to report
+recovered opportunities and newly introduced errors by case. A recovery in
+one case cannot offset a newly missed opportunity in another. Native timings
+describe the two recorded runs. Production overhead needs a paired benchmark.
+
 ## Release gate and explicit review
 
 CI runs the deterministic suite and compares against the

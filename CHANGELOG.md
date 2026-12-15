@@ -47,6 +47,8 @@ trace, study, receipt, API and database schema versions.
   an explicit review in resumable local receipts.
 - Reviewed optimizer strategy versions support scoped ordering, drift-based
   fallback, and exact local rollback.
+- Finding benchmarks can freeze a development-only prerequisite proposal and
+  review per-case gains and regressions from a separate detector revision.
 
 ### Fixed
 
