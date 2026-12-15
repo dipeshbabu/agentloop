@@ -231,6 +231,49 @@ def test_memoize_abstains_without_trace_or_span(repo):
     ] == ["span 'x' is not in the trace"]
 
 
+def test_multi_run_coverage_can_abstain_where_single_run_memoization_is_eligible(repo):
+    from agentloop.multi_run_ir import FlowRun, FlowScope, build_multi_run_ir
+
+    trace, span = traced(repo, "price", PURE)
+    registry = default_registry()
+    assert (
+        propose(registry, MEMOIZE.pass_id, memo(span), repo=repo, trace=trace)["status"]
+        == "proposed"
+    )
+    scope = FlowScope("app", "rev", "local", "python", "request")
+    declaration = {
+        "entry": "begin",
+        "operations": ["begin", "price", "end"],
+        "observable": ["price"],
+        "closed": True,
+        "loops": {},
+        "edges": [
+            {"id": name, "source": "begin", "target": "price", "kind": "branch", "tag": "route"}
+            for name in ("ordinary", "alternate")
+        ]
+        + [{"id": "end", "source": "price", "target": "end", "kind": "sequence", "tag": None}],
+        "paths": [
+            {"id": name, "edges": [name, "end"], "outcome": "completed"}
+            for name in ("ordinary", "alternate")
+        ],
+    }
+    ordinary = FlowRun(trace, scope, {span: "price"}, ("ordinary", "end"), "completed")
+    partial = build_multi_run_ir([ordinary], declaration=declaration)
+    declined = propose(
+        registry, MEMOIZE.pass_id, memo(span), repo=repo, trace=trace, multi_run_ir=partial
+    )
+    assert declined["status"] == "abstained"
+    assert "an affected path has no supported observation" in declined["reasons"]
+    alt_trace, alt_span = traced(repo, "price", PURE)
+    alternative = FlowRun(alt_trace, scope, {alt_span: "price"}, ("alternate", "end"), "completed")
+    complete = build_multi_run_ir([ordinary, alternative], declaration=declaration)
+    candidate = propose(
+        registry, MEMOIZE.pass_id, memo(span), repo=repo, trace=trace, multi_run_ir=complete
+    )
+    assert candidate["status"] == "proposed"
+    assert candidate["evidence"]["multi_run_flow"]["eligible"] is True
+
+
 def test_review_cache_sizes_keeps_the_source_and_reports_mutually_exclusive_alternatives(repo):
     trace, span = traced(repo, "price", PURE)
     request = memo(span)
