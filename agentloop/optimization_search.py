@@ -79,8 +79,9 @@ import random
 import statistics
 import threading
 import time
+from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from agentloop.acceptance import AcceptanceContract, evaluate_acceptance
@@ -136,12 +137,47 @@ class SearchBudget:
     def __post_init__(self) -> None:
         if type(self.max_attempts) is not int or not 1 <= self.max_attempts <= 100_000:
             raise SearchError("max_attempts must be an integer from 1 to 100000")
-        if not isinstance(self.max_elapsed_s, int | float) or not 0 < self.max_elapsed_s <= 86_400:
+        elapsed = _number(self.max_elapsed_s)
+        if elapsed is None or not 0 < elapsed <= 86_400:
             raise SearchError("max_elapsed_s must be positive and at most a day")
-        if self.max_cost_usd is not None and (
-            not isinstance(self.max_cost_usd, int | float) or not self.max_cost_usd > 0
+        if self.max_cost_usd is not None:
+            cost = _number(self.max_cost_usd)
+            if cost is None or cost <= 0:
+                raise SearchError("max_cost_usd must be finite and positive when set")
+
+
+@dataclass(frozen=True)
+class AllocationEstimate:
+    """Prior evidence used to order optional tuning evaluations."""
+
+    verified_probability: float
+    gain_interval_pct: tuple[float, float]
+    expected_duration_s: float
+    expected_cost_usd: float | None = None
+
+    def __post_init__(self) -> None:
+        probability = _number(self.verified_probability)
+        duration = _number(self.expected_duration_s)
+        interval = self.gain_interval_pct
+        if probability is None or not 0 <= probability <= 1:
+            raise SearchError("allocation probability must be finite and between zero and one")
+        if duration is None or duration < 0:
+            raise SearchError("estimated allocation duration must be finite and nonnegative")
+        if (
+            not isinstance(interval, tuple)
+            or len(interval) != 2
+            or any(_number(bound) is None for bound in interval)
+            or interval[0] > interval[1]
         ):
-            raise SearchError("max_cost_usd must be positive when set")
+            raise SearchError("allocation gain needs an ordered finite interval")
+        if self.expected_cost_usd is not None:
+            cost = _number(self.expected_cost_usd)
+            if cost is None or cost < 0:
+                raise SearchError("estimated allocation cost must be finite and nonnegative")
+            object.__setattr__(self, "expected_cost_usd", cost)
+        object.__setattr__(self, "verified_probability", probability)
+        object.__setattr__(self, "expected_duration_s", duration)
+        object.__setattr__(self, "gain_interval_pct", (float(interval[0]), float(interval[1])))
 
 
 class AttemptFailedError(Exception):
@@ -481,9 +517,20 @@ class _Runner:
 
 
 def _number(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+    if not isinstance(value, bool) and isinstance(value, (int, float)):
+        try:
+            if math.isfinite(value):
+                return float(value)
+        except OverflowError:
+            pass
+    return None
+
+
+def _metric(raw: Mapping[str, Any], name: str) -> float | None:
+    value = _number(raw.get(name))
+    if name in {"runtime_ms", "cost_usd"} and value is not None and value < 0:
         return None
-    return float(value)
+    return value
 
 
 def _validated(raw: Any, spec: SearchSpec) -> dict[str, Any]:
@@ -498,12 +545,12 @@ def _validated(raw: Any, spec: SearchSpec) -> dict[str, Any]:
         return {"status": "invalid", "reason": "quality must be a finite number"}
     metrics: dict[str, float | None] = {"quality": quality}
     for objective in spec.objectives:
-        metrics[objective.metric] = _number(raw.get(objective.metric))
+        metrics[objective.metric] = _metric(raw, objective.metric)
     if "cost_usd" in raw and "cost_usd" not in metrics:
-        metrics["cost_usd"] = _number(raw.get("cost_usd"))
+        metrics["cost_usd"] = _metric(raw, "cost_usd")
     if spec.acceptance is not None:
         for metric in spec.acceptance.secondary_limits:
-            metrics.setdefault(metric, _number(raw.get(metric)))
+            metrics.setdefault(metric, _metric(raw, metric))
     result: dict[str, Any] = {"status": "ok", "metrics": metrics}
     checks = raw.get("checks")
     if checks is not None:
@@ -521,11 +568,14 @@ def run_search(
     *,
     cancel: threading.Event | None = None,
     clock: Callable[[], float] = time.monotonic,
+    allocation_estimates: Mapping[str, AllocationEstimate] | None = None,
 ) -> dict[str, Any]:
     """Run the search. Returns a report for review; never applies anything.
 
     ``evaluate`` is an :class:`Evaluator`, or a plain ``evaluate(interventions,
     case_id)`` callback, which is treated as cooperative: it enforces nothing.
+    Supply ``allocation_estimates`` to use measured prior evidence for tuning order,
+    prune deterministically disqualified trials, and reserve held-out capacity.
     """
     if not isinstance(spec, SearchSpec):
         raise SearchError("spec must be a SearchSpec")
@@ -545,18 +595,42 @@ def run_search(
     held_out_reservation = (
         planned["held_out"] if spec.acceptance and spec.reserve_held_out_attempts else 0
     )
+    allocation = (
+        _AdaptiveAllocation(runner, allocation_estimates, held_out_reservation)
+        if allocation_estimates is not None
+        else None
+    )
     stop_reason = None
     selected: tuple[str, ...] = ()
     skipped_combination = None
     try:
+        if allocation is not None:
+            runner._check_budget()
+            reason = allocation.reservation_limit(2 * len(spec.tuning_cases))
+            if reason is not None:
+                raise _StopSearchError(reason)
         results[()] = _measure(runner, (), spec.tuning_cases, "baseline")
-        singles = [(i.name,) for i in spec.interventions]
+        singles: list[tuple[str, ...]] = [(i.name,) for i in spec.interventions]
         rng.shuffle(singles)  # seeded: deterministic tie order, not a quality signal
-        for combo in singles:
-            results[combo] = _measure(runner, combo, spec.tuning_cases, "single")
+        if allocation is None:
+            for combo in singles:
+                results[combo] = _measure(runner, combo, spec.tuning_cases, "single")
+        else:
+            baseline = results[()]
+            if any(
+                row["status"] != "ok" or row["metrics"].get(primary.metric) is None
+                for row in baseline.values()
+            ):
+                raise _StopSearchError("incomplete_tuning_baseline")
+            for combo in allocation.order(singles):
+                rows = allocation.evaluate(combo, "single", baseline)
+                if rows is not None:
+                    results[combo] = rows
         selected, skipped_combination = _greedy(
-            runner, spec, results, conflicts, primary, held_out_reservation
+            runner, spec, results, conflicts, primary, held_out_reservation, allocation
         )
+        if not selected and allocation is not None and allocation.blocked is not None:
+            raise _StopSearchError(allocation.blocked)
     except _StopSearchError as stop:
         stop_reason = stop.reason
 
@@ -620,6 +694,11 @@ def run_search(
             "interventions": list(skipped_combination),
             "reason": "reserved_held_out_attempts",
         }
+    if allocation is not None:
+        report["allocation"] = {
+            **allocation.report(),
+            "latency_break_even": _latency_break_even(primary, acceptance, pairs, elapsed),
+        }
     report["report_sha256"] = hashlib.sha256(
         json.dumps(_stable(report), sort_keys=True).encode("utf-8")
     ).hexdigest()
@@ -661,6 +740,162 @@ def _measure(runner, combo, cases, phase) -> dict[str, Any]:
     return {case: runner.attempt(combo, case, phase) for case in cases}
 
 
+def _latency_break_even(primary, acceptance, pairs, elapsed) -> dict[str, Any] | None:
+    if (
+        primary.metric != "runtime_ms"
+        or primary.direction != "min"
+        or acceptance is None
+        or acceptance["verdict"] != "accepted"
+    ):
+        return None
+    gains: dict[str, list[float]] = defaultdict(list)
+    for pair in pairs:
+        before, after = (pair[side]["metrics"]["runtime_ms"] for side in ("baseline", "candidate"))
+        gains[pair["case"]].append(before - after)
+    saved_ms = statistics.fmean(statistics.fmean(case) for case in gains.values())
+    if saved_ms <= 0:
+        return None
+    overhead_ms = elapsed * 1_000
+    projected_runs = overhead_ms / saved_ms
+    if not math.isfinite(projected_runs) or projected_runs < 0:
+        return None
+    return {
+        "search_elapsed_ms": round(overhead_ms, 6),
+        "mean_paired_savings_ms": round(saved_ms, 6),
+        "estimated_future_runs": math.ceil(projected_runs),
+    }
+
+
+class _AdaptiveAllocation:
+    def __init__(
+        self, runner: _Runner, estimates: Mapping[str, AllocationEstimate], reserved_attempts: int
+    ) -> None:
+        self.runner = runner
+        self.spec = runner.spec
+        self.reserved_attempts = reserved_attempts
+        names = {item.name for item in self.spec.interventions}
+        contract = self.spec.acceptance
+        if not reserved_attempts or contract is None:
+            raise SearchError(
+                "adaptive allocation requires a frozen contract and held-out reservation"
+            )
+        self.contract = contract
+        if (
+            not isinstance(estimates, Mapping)
+            or len(estimates) > len(names)
+            or not estimates.keys() <= names
+            or not all(isinstance(value, AllocationEstimate) for value in estimates.values())
+        ):
+            raise SearchError("allocation estimates must belong to eligible interventions")
+        self.estimates = dict(estimates)
+        self.decisions: list[dict[str, Any]] = []
+        self.blocked: str | None = None
+
+    def reservation_limit(self, requested: int) -> str | None:
+        budget = self.spec.budget
+        attempts = requested + self.reserved_attempts
+        if len(self.runner.attempts) + attempts > budget.max_attempts:
+            return "reserved_held_out_attempts"
+        if budget.max_cost_usd is not None:
+            bound = self.runner.evaluator.max_attempt_cost_usd
+            if bound is None:
+                return "unbounded_held_out_cost"
+            if self.runner.cost_upper_bound + attempts * bound > budget.max_cost_usd + 1e-12:
+                return "reserved_held_out_cost"
+        return None
+
+    def _priority(self, combo: tuple[str, ...]) -> tuple[int, float]:
+        budget = self.spec.budget
+        prior = self.estimates.get(combo[0])
+        if prior is None or (budget.max_cost_usd is not None and prior.expected_cost_usd is None):
+            return 1, 0.0
+        low, high = prior.gain_interval_pct
+        benefit = prior.verified_probability * (low / 2 + high / 2)
+        if benefit <= 0:
+            return 1, 0.0
+        share = min(1e9, prior.expected_duration_s / budget.max_elapsed_s)
+        if budget.max_cost_usd is not None and prior.expected_cost_usd is not None:
+            share += min(1e9, prior.expected_cost_usd / budget.max_cost_usd)
+        score = math.log(benefit) - math.log(max(share, 1 / budget.max_attempts))
+        return 0, -score
+
+    def order(self, singles: list[tuple[str, ...]]) -> list[tuple[str, ...]]:
+        scheduled = []
+        for combo in singles:
+            prior = self.estimates.get(combo[0])
+            if prior is not None and (
+                prior.verified_probability == 0 or prior.gain_interval_pct[1] <= 0
+            ):
+                self._record(combo, "single", "deferred", "nonpositive_prior", 0)
+            else:
+                scheduled.append(combo)
+        return sorted(scheduled, key=self._priority)
+
+    def _record(self, combo, phase, status, reason, count):
+        self.decisions.append(
+            {
+                "interventions": list(combo),
+                "phase": phase,
+                "status": status,
+                "reason": reason,
+                "attempts": count,
+                "planned_attempts": len(self.spec.tuning_cases),
+            }
+        )
+
+    def evaluate(self, combo, phase, baseline) -> dict[str, Any] | None:
+        reason = self.reservation_limit(len(self.spec.tuning_cases))
+        if reason is not None:
+            self.blocked = reason
+            self._record(combo, phase, "deferred", reason, 0)
+            return None
+        start = len(self.runner.attempts)
+        rows = {}
+        try:
+            for case in self.spec.tuning_cases:
+                row = self.runner.attempt(combo, case, phase)
+                reason = self._rejection(row, baseline[case])
+                if reason is not None:
+                    self._record(combo, phase, "stopped", reason, len(self.runner.attempts) - start)
+                    return None
+                rows[case] = row
+        except _StopSearchError as stop:
+            self._record(
+                combo, phase, "interrupted", stop.reason, len(self.runner.attempts) - start
+            )
+            raise
+        self._record(combo, phase, "completed", None, len(rows))
+        return rows
+
+    def _rejection(self, row: dict[str, Any], baseline: dict[str, Any]) -> str | None:
+        if row["status"] != "ok":
+            return "tuning_execution_failed"
+        contract = self.contract
+        quality = row["metrics"]["quality"]
+        if (
+            (contract.min_quality is not None and quality < contract.min_quality)
+            or baseline["metrics"]["quality"] - quality
+            > min(self.spec.quality_floor, contract.max_quality_drop) + 1e-12
+            or any(row.get("checks", {}).get(name) is False for name in contract.required_checks)
+        ):
+            return "tuning_quality_failed"
+        if row["metrics"].get(self.spec.objectives[0].metric) is None:
+            return "missing_tuning_objective"
+        return None
+
+    def report(self) -> dict[str, Any]:
+        bound = self.runner.evaluator.max_attempt_cost_usd
+        return {
+            "policy": "adaptive_tuning/v1",
+            "reserved_held_out_attempts": self.reserved_attempts,
+            "reserved_held_out_cost_usd": _number(bound * self.reserved_attempts)
+            if bound is not None and self.spec.budget.max_cost_usd is not None
+            else None,
+            "estimates": {name: asdict(estimate) for name, estimate in self.estimates.items()},
+            "decisions": self.decisions,
+        }
+
+
 def _paired(runner, selected, spec, pairs) -> None:
     """Repeated, counterbalanced held-out pairs: who runs first alternates.
 
@@ -681,7 +916,13 @@ def _paired(runner, selected, spec, pairs) -> None:
 
 
 def _greedy(
-    runner, spec, results, conflicts, primary, held_out_reservation: int
+    runner,
+    spec,
+    results,
+    conflicts,
+    primary,
+    held_out_reservation: int,
+    allocation: _AdaptiveAllocation | None = None,
 ) -> tuple[tuple[str, ...], tuple[str, ...] | None]:
     baseline = _summarize(results[()], None, spec)
     acceptable = [
@@ -712,13 +953,19 @@ def _greedy(
         if combo in results:
             continue
         # Evaluate a combination on all tuning cases or keep the best known candidate.
-        if (
+        if allocation is not None:
+            rows = allocation.evaluate(combo, "combination", results[()])
+            if rows is None:
+                continue
+        elif (
             held_out_reservation
             and len(runner.attempts) + len(spec.tuning_cases) + held_out_reservation
             > spec.budget.max_attempts
         ):
             return current, combo
-        results[combo] = _measure(runner, combo, spec.tuning_cases, "combination")
+        else:
+            rows = _measure(runner, combo, spec.tuning_cases, "combination")
+        results[combo] = rows
         summary = _summarize(results[combo], results[()], spec)
         value = summary["means"].get(primary.metric)
         if summary["quality_ok"] and value is not None and better(value, current_value):
