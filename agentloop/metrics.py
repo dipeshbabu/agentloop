@@ -86,6 +86,9 @@ def build_report(trace: Any, *, _aggregate_only: bool = False) -> dict[str, Any]
     qualify_omnigent_report(trace, report)
     if _aggregate_only:
         return report
+    profile = getattr(trace, "metadata", {}).get("agentloop.resource_profile")
+    if isinstance(profile, dict) and profile.get("schema") == "agentloop.resource_profile/v1":
+        report["resource_profile"] = profile
     execution = workflow_summary(getattr(trace, "metadata", {}))
     if execution is not None:
         report["execution"] = execution
@@ -155,7 +158,7 @@ def build_report(trace: Any, *, _aggregate_only: bool = False) -> dict[str, Any]
     return report
 
 
-def _event_cost_estimate(event: Any, pricing: PricingTable) -> CostEstimate:
+def _event_cost_estimate(event: Any, pricing: PricingTable | None) -> CostEstimate:
     """Estimate one model call's cost, reading provider metadata from the event.
 
     Provider, cached-input tokens, billing mode, and any provider-reported cost
