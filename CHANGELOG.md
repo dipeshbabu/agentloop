@@ -45,6 +45,8 @@ trace, study, receipt, API and database schema versions.
   reserves capacity for the frozen held-out verification.
 - Offline learning rounds pin fitting inputs, a fresh paired comparison, and
   an explicit review in resumable local receipts.
+- Reviewed optimizer strategy versions support scoped ordering, drift-based
+  fallback, and exact local rollback.
 
 ### Fixed
 

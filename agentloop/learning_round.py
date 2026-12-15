@@ -47,7 +47,7 @@ def _write(root: Path, name: str, artifact: dict[str, Any]) -> None:
     write_bytes_once(root, name, encoded)
 
 
-def _read(path: Path) -> dict[str, Any]:
+def _read(path: Path, schema: str = SCHEMA) -> dict[str, Any]:
     try:
         with path.open("rb") as stream:
             artifact = parse_json_bytes(stream.read(_LIMITS.max_json_bytes + 1), _LIMITS)
@@ -55,7 +55,7 @@ def _read(path: Path) -> dict[str, Any]:
         expected = artifact.get("sha256")
         actual = fingerprint({key: value for key, value in artifact.items() if key != "sha256"})
         _require(
-            artifact.get("schema") == SCHEMA and actual == expected,
+            artifact.get("schema") == schema and actual == expected,
             "round artifact digest or schema does not match",
         )
     except (OSError, ValueError) as error:
