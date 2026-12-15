@@ -273,6 +273,12 @@ refuses when:
 
 `agentloop session verify DIR` runs the same checks without running anything.
 
+When a cancelled search returns, the session saves its partial search report in
+`checkpoints/<sha256>.json`. The interruption response and `session status`
+show the relative path and digest. The report preserves completed, failed, and
+interrupted attempts. The final verdict still comes from the ordinary search
+and held-out checks. [Import an interrupted search into the experience ledger](EXPERIENCE_LEDGER.md#import-an-interrupted-search).
+
 ## Limits
 
 - The runner runs on this machine as you, in temporary worktrees that aren't a

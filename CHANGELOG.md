@@ -11,6 +11,8 @@ trace, study, receipt, API and database schema versions.
 
 - The read-only MCP server can evaluate frozen offline policies using the same
   workspace-local evidence format as the policy CLI.
+- Interrupted optimization sessions save immutable search checkpoints that can
+  be imported into the experience ledger before a session finishes.
 
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
