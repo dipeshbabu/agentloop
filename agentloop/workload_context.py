@@ -123,7 +123,7 @@ def _elapsed_bucket(trace: Any) -> int | float | None:
     return _bucket(int(value), cap=_MAX_MEASUREMENT_BUCKET)
 
 
-def _features(trace: Any, roles: Mapping[str, Any] | None) -> dict[str, Any]:
+def _features(trace: Any, roles: Mapping[str, Any] | None) -> tuple[dict[str, Any], str | None]:
     try:
         declarations = _declarations(roles) if roles is not None else {}
     except (CrossRunError, TypeError):
@@ -142,6 +142,15 @@ def _features(trace: Any, roles: Mapping[str, Any] | None) -> dict[str, Any]:
         declarations[op["name"]]["role"] for op in operations if op["name"] in declarations
     )
     required_roles = sorted({item["role"] for item in declarations.values() if item["required"]})
+    missing_evidence = None
+    if ir["unsupported"]:
+        missing_evidence = "unsupported_baseline"
+    elif not operations:
+        missing_evidence = "empty_baseline"
+    elif required_roles:
+        succeeded = {op["name"] for op in operations if op["status"].get("value") == "ok"}
+        if any(item["required"] and name not in succeeded for name, item in declarations.items()):
+            missing_evidence = "missing_required_operation"
     model_events = [event for event in trace.events if operation_kind(event) == "model"]
     status = token_status(model_events)
     input_counts = [event.input_tokens for event in model_events]
@@ -150,7 +159,7 @@ def _features(trace: Any, roles: Mapping[str, Any] | None) -> dict[str, Any]:
         if status == "exact" and all(type(value) is int and value >= 0 for value in input_counts)
         else None
     )
-    return {
+    result = {
         "structure": {
             "basis": "execution_ir",
             "operation_bucket": _bucket(len(operations)),
@@ -176,6 +185,7 @@ def _features(trace: Any, roles: Mapping[str, Any] | None) -> dict[str, Any]:
             "input_tokens_bucket": input_tokens,
         },
     }
+    return result, missing_evidence
 
 
 def _action(
@@ -256,13 +266,12 @@ def freeze_workload_context(
     ):
         raise WorkloadContextError(f"supply at most {MAX_ACTIONS} existing candidate receipts")
     passes = {item["id"]: item["version"] for item in default_registry().contracts()}
-    missing = (
-        "missing_cohort_versions"
-        if not versions.complete
-        else "missing_task_role"
-        if task_role is None
-        else None
-    )
+    features, missing = _features(trace, roles)
+    if missing is None:
+        if not versions.complete:
+            missing = "missing_cohort_versions"
+        elif task_role is None:
+            missing = "missing_task_role"
     actions = [
         _action(index, candidate, passes, missing) for index, candidate in enumerate(candidates)
     ]
@@ -273,7 +282,7 @@ def freeze_workload_context(
         "version_coverage": {
             key: getattr(versions, key) is not None for key in ("source", "model", "framework")
         },
-        **_features(trace, roles),
+        **features,
         "actions": actions,
         "abstain_reason": None
         if any(row["status"] == "eligible" for row in actions)
