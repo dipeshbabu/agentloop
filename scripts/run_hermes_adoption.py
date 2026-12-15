@@ -156,8 +156,6 @@ def run(args):
                 tasks,
                 "--baseline",
                 args.out / "baseline/capture.json",
-                "--focus",
-                "add_schema_validation",
                 "--out",
                 args.out / "session",
             )
@@ -190,7 +188,6 @@ def run(args):
                 args.out / "results",
                 expected=(0, 1),
             )
-            original = read_evaluation(args.out / "results")
             cli(
                 "improve",
                 "capture",
@@ -217,10 +214,8 @@ def run(args):
                 "Request constrained JSON and check values against the authoritative TOML source, repairing mismatches locally instead of invoking the model again.",
                 "--out",
                 args.out / "validated-results",
+                expected=(0, 1),
             )
-            validated = read_evaluation(args.out / "validated-results")
-            if not validated["passed"] or validated["passed_attempts"] != 6:
-                raise RuntimeError("The source-checked candidate failed its declared gates")
             cli(
                 "improve",
                 "capture",
@@ -249,6 +244,8 @@ def run(args):
                 args.out / "rejected",
                 expected=1,
             )
+            original = read_evaluation(args.out / "results")
+            validated = read_evaluation(args.out / "validated-results")
             rejected = read_evaluation(args.out / "rejected")
             if rejected["passed"] or rejected["passed_attempts"]:
                 raise RuntimeError("Incorrect local-model answers passed the quality checks")
@@ -288,6 +285,8 @@ def run(args):
             (args.out / "protocol.json").write_text(
                 json.dumps(protocol, indent=2) + "\n", encoding="utf-8"
             )
+            if not validated["passed"] or validated["passed_attempts"] != 6:
+                raise RuntimeError("The source-checked candidate failed its declared gates")
         finally:
             _stop_process(process)
 

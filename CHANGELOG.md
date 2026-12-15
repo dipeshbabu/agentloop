@@ -56,6 +56,9 @@ trace, study, receipt, API and database schema versions.
 - New optimization sessions reserve and persist search attempts before running
   them. Interrupted dispatches consume their original slot and replay as
   incomplete evidence, with unknown spend kept visible.
+- The independent pilot tracker requires a checked held-out workflow before
+  counting an external application as complete. Pilot record validation
+  catches inconsistent dates, non-finite measurements, and nested contact details.
 
 ## [0.3.2] - 2026-12-08
 

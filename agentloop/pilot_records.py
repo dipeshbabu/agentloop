@@ -1,6 +1,6 @@
 """Developer pilot records and optimization-method comparisons (part of issue #406).
 
-Two small, validated formats for evidence that only people can produce:
+Two small, validated formats for developer pilots and optimization evidence:
 
 ``pilot record``
     One consenting developer's first use of AgentLoop on their own agent, as
@@ -28,12 +28,13 @@ checks, the verified outcome, savings with their basis (measured, estimated or
 unknown), setup failures by step, where help came from, and continued use.
 ``pilot_cohort_report`` reports each kind of participant separately, with
 denominators, and states plainly when no independent developer has taken
-part. Version 1 records stay valid; without a ``participant_kind`` they count
-as ``unspecified``, never as independent.
+part. Version 1 records stay valid for historical summaries. Independent
+participation requires a permissioned version 2 record.
 """
 
 from __future__ import annotations
 
+import math
 import re
 import statistics
 from collections.abc import Mapping, Sequence
@@ -80,21 +81,39 @@ def _time(value: Any, label: str, *, optional: bool = False) -> datetime | None:
 
 
 def _identifier(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not _ID.match(value):
+    if not isinstance(value, str) or not _ID.fullmatch(value):
         raise RecordError(f"{label} must be a short identifier (letters, digits, _.:-)")
     return value
 
 
-def _texts(value: Any, depth: int = 0) -> list[str]:
+def _check_public_fields(value: Any, depth: int = 0) -> None:
     if depth > 8:
-        return []
+        raise RecordError("pilot records exceed the supported nesting depth")
     if isinstance(value, str):
-        return [value]
-    if isinstance(value, Mapping):
-        return [t for item in value.values() for t in _texts(item, depth + 1)]
-    if isinstance(value, list):
-        return [t for item in value for t in _texts(item, depth + 1)]
-    return []
+        if _CONTACT.search(value):
+            raise RecordError("pilot records must not contain email addresses or links")
+    elif isinstance(value, Mapping):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise RecordError("pilot record field names must be strings")
+            if key.lower() in _FORBIDDEN:
+                raise RecordError("pilot records must not contain personal fields")
+            _check_public_fields(key, depth + 1)
+            _check_public_fields(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _check_public_fields(item, depth + 1)
+    elif value is not None and not isinstance(value, bool) and not _finite_number(value):
+        raise RecordError("pilot record values must contain finite JSON data")
+
+
+def _finite_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def _choice(record: Mapping[str, Any], key: str, allowed: Sequence[str]) -> Any:
@@ -106,8 +125,6 @@ def _choice(record: Mapping[str, Any], key: str, allowed: Sequence[str]) -> Any:
 
 def _validate_v2(record: Mapping[str, Any], outcome: Any) -> None:
     """The fields a version 2 record adds, and how they must agree."""
-    if any(_CONTACT.search(text) for text in _texts(record)):
-        raise RecordError("pilot records must not contain email addresses or links")
     if record.get("participant_kind") is None:
         raise RecordError("participant_kind is required in version 2")
     if record.get("retention_permission") is not True:
@@ -126,8 +143,8 @@ def _validate_v2(record: Mapping[str, Any], outcome: Any) -> None:
         raise RecordError(f"savings needs a basis: {', '.join(SAVINGS_BASES)}")
     for key in ("runtime_pct", "cost_pct"):
         value = savings.get(key)
-        if value is not None and (isinstance(value, bool) or not isinstance(value, int | float)):
-            raise RecordError(f"savings.{key} must be a number or null")
+        if value is not None and not _finite_number(value):
+            raise RecordError(f"savings.{key} must be a finite number or null")
         if savings["basis"] == "unknown" and value is not None:
             raise RecordError("unknown savings can't have a value")
     if savings["basis"] == "measured" and verified not in {
@@ -135,7 +152,10 @@ def _validate_v2(record: Mapping[str, Any], outcome: Any) -> None:
         "rejected_by_checks",
     }:
         raise RecordError("measured savings need a candidate that was measured")
-    for item in record.get("setup_failures", []):
+    failures = record.get("setup_failures", [])
+    if not isinstance(failures, list):
+        raise RecordError("setup_failures must be a list")
+    for item in failures:
         if not isinstance(item, Mapping) or not isinstance(item.get("detail"), str):
             raise RecordError("each setup failure needs a step and a detail")
         _identifier(item.get("step"), "setup failure step")
@@ -159,6 +179,7 @@ def _validate_v2(record: Mapping[str, Any], outcome: Any) -> None:
         raise RecordError("only an accepted outcome can be a verified improvement")
     if owner == "participant" and record["participant_kind"] != "independent_developer":
         raise RecordError("application_owner participant is for independent developers' own apps")
+    _check_public_fields(record)
 
 
 def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
@@ -168,7 +189,7 @@ def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
     personal = sorted(_FORBIDDEN & {str(key).lower() for key in record})
     if personal:
         raise RecordError(f"pilot records must not contain personal fields: {personal}")
-    if record.get("schema") not in {PILOT_SCHEMA, PILOT_SCHEMA_V2}:
+    if record.get("schema") not in (PILOT_SCHEMA, PILOT_SCHEMA_V2):
         raise RecordError(f"schema must be {PILOT_SCHEMA} or {PILOT_SCHEMA_V2}")
     _identifier(record.get("participant"), "participant")
     consent = record.get("consent_ref")
@@ -201,16 +222,21 @@ def validate_pilot_record(record: Mapping[str, Any]) -> dict[str, Any]:
         ):
             raise RecordError(f"{key} must be a list of short descriptions")
     effort = record.get("effort_minutes")
-    if effort is not None and (
-        isinstance(effort, bool) or not isinstance(effort, int | float) or effort < 0
-    ):
-        raise RecordError("effort_minutes must be a non-negative number")
+    if effort is not None and (not _finite_number(effort) or effort < 0):
+        raise RecordError("effort_minutes must be a finite non-negative number")
 
     kind = record.get("participant_kind")
     if kind is not None and kind not in PARTICIPANT_KINDS:
         raise RecordError(f"participant_kind must be one of {', '.join(PARTICIPANT_KINDS)}")
     if record["schema"] == PILOT_SCHEMA_V2:
         _validate_v2(record, outcome)
+        completed_at = milestones["outcome_at"]
+        if outcome == "in_progress" and completed_at is not None:
+            raise RecordError("an in-progress pilot cannot have outcome_at")
+        if completed_at is not None and any(
+            moment is not None and completed_at < moment for moment in (first_trace, first_finding)
+        ):
+            raise RecordError("outcome_at is before a recorded pilot milestone")
 
     def minutes(key: str) -> float | None:
         moment = milestones[key]
@@ -344,6 +370,11 @@ def compare_methods(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _kind(record: Mapping[str, Any]) -> str:
+    if (
+        record["schema"] == PILOT_SCHEMA
+        and record.get("participant_kind") == "independent_developer"
+    ):
+        return "unspecified"
     return str(record.get("participant_kind") or "unspecified")
 
 
@@ -354,15 +385,15 @@ def pilot_cohort_report(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     Maintainer-run, AI-run and unspecified pilots get their own summaries and
     are never pooled with them. ``goal`` says whether an externally owned
     application has completed the workflow: an independent developer's own
-    application, with owner-defined checks frozen before the candidate, ending
-    accepted or rejected. With no independent developer, ``gap`` says so.
+    application, with a fresh install and a guided or session run using frozen
+    owner-defined held-out checks, ending in a checked outcome. With no
+    independent developer, ``gap`` says so.
     """
     checked = [validate_pilot_record(record) for record in records]
     summarize_pilot(checked)  # refuses duplicate participants
     kinds = sorted({_kind(r) for r in checked})
     categories = {k: summarize_pilot([r for r in checked if _kind(r) == k]) for k in kinds}
-    independent = [r for r in checked if _kind(r) == "independent_developer"]
-    v2 = [r for r in independent if r["schema"] == PILOT_SCHEMA_V2]
+    v2 = [r for r in checked if _kind(r) == "independent_developer"]
 
     def count(key: str, values: Sequence[str]) -> dict[str, int]:
         return {value: sum(1 for r in v2 if r.get(key) == value) for value in values}
@@ -371,7 +402,12 @@ def pilot_cohort_report(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     completed = [
         r for r in external
         if r["outcome"] in {"accepted", "rejected"}
-        and r["quality_checks"]["owner_defined"] and r["quality_checks"]["frozen_before_candidate"]
+        and r["installation"] == "fresh_package"
+        and r["workflow"] in {"guided", "session"}
+        and r["first_valid_trace_at"] is not None
+        and r["verified_outcome"] in {"verified_improvement", "rejected_by_checks"}
+        and all(r["quality_checks"][name] for name in
+                ("owner_defined", "frozen_before_candidate", "held_out_separate"))
     ]  # fmt: skip
     friction: dict[str, int] = {}
     for r in v2:
@@ -387,7 +423,7 @@ def pilot_cohort_report(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "by_kind": {k: sum(1 for r in checked if _kind(r) == k) for k in kinds},
         "categories": categories,
         "independent": {
-            "participants": len(independent),
+            "participants": len(v2),
             "version_2_records": len(v2),
             "externally_owned": len(external),
             "completed_workflow": len(completed),
@@ -407,7 +443,7 @@ def pilot_cohort_report(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         },
         "limits": "A small consenting cohort, not a population estimate. Kinds are never pooled.",
     }  # fmt: skip
-    if not independent:
+    if not v2:
         report["gap"] = (
             "No independent developer has taken part. The records here are maintainer-run, "
             "AI-run or unspecified, so independent adoption is unmeasured."
@@ -421,6 +457,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     import json
     from pathlib import Path
 
+    from agentloop.interoperability.validation import ImportLimits, parse_json_bytes
+
     parser = argparse.ArgumentParser(prog="python -m agentloop.pilot_records")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("report", help="report pilot records by kind of participant").add_argument(
@@ -429,13 +467,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub.add_parser("check", help="validate pilot records").add_argument("records", nargs="+")
     args = parser.parse_args(argv)
     try:
-        records = [json.loads(Path(path).read_text(encoding="utf-8")) for path in args.records]
+        limits = ImportLimits()
+        records = []
+        for path in args.records:
+            with Path(path).open("rb") as stream:
+                records.append(parse_json_bytes(stream.read(limits.max_json_bytes + 1), limits))
         if args.command == "check":
             for path, record in zip(args.records, records, strict=True):
                 validate_pilot_record(record)
                 print(f"ok {path}")
             return 0
-        print(json.dumps(pilot_cohort_report(records), indent=2))
+        print(json.dumps(pilot_cohort_report(records), indent=2, allow_nan=False))
     except (OSError, ValueError) as error:
         print(f"error: {error}")
         return 1
