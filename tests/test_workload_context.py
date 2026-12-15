@@ -196,6 +196,42 @@ def test_unknown_abstained_shadow_stale_and_tampered_passes_stay_ineligible(tmp_
     assert "private-" not in json.dumps(view)
 
 
+@pytest.mark.parametrize(
+    ("condition", "status"),
+    [("broken_dependency", "unsupported_baseline"), ("empty_capture", "empty_baseline")],
+)
+def test_invalid_baselines_cannot_make_a_valid_candidate_eligible(tmp_path, condition, status):
+    scope = ProjectScope()
+    trace = _trace()
+    if condition == "broken_dependency":
+        trace.events[1].parent_id = "private-unrecorded-parent"
+    else:
+        trace.events.clear()
+    context = _snapshot(scope, trace=trace, candidates=[_proposal(tmp_path)])
+    assert context.eligible_indices(scope, versions=VERSIONS) == ()
+    assert context.features(scope)["actions"][0]["status"] == status
+    assert "private-" not in json.dumps(context.features(scope))
+
+
+@pytest.mark.parametrize("observed", [False, True])
+def test_required_operations_need_their_own_successful_observation(tmp_path, observed):
+    scope = ProjectScope()
+    trace = _trace()
+    required = "private-required"
+    if observed:
+        trace.events[1].name = required
+        trace.events[1].status = "error"
+    context = _snapshot(
+        scope,
+        trace=trace,
+        candidates=[_proposal(tmp_path)],
+        roles={"private-lookup": "retrieve", required: {"role": "retrieve", "required": True}},
+    )
+    assert context.features(scope)["actions"][0]["status"] == "missing_required_operation"
+    assert context.eligible_indices(scope, versions=VERSIONS) == ()
+    assert "private-" not in json.dumps(context.features(scope))
+
+
 def test_missing_and_estimated_measurements_do_not_become_observations():
     scope = ProjectScope()
     trace = _trace()

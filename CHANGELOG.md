@@ -62,6 +62,8 @@ trace, study, receipt, API and database schema versions.
 - Experience snapshots check that records from one receipt agree on their
   provenance and that accepted decisions passed held-out quality checks.
   Native search quality scores retain the scorer's original scale.
+- Workload context withholds candidate eligibility when the baseline is empty,
+  has unsupported dependencies, or lacks a successful required operation.
 
 ## [0.3.2] - 2026-12-08
 

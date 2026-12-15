@@ -66,6 +66,12 @@ Its return value supports observation and evaluation without changing the search
 | Versions | The host supplies exact source, model and framework versions. The exported view records presence. Matching requires the same project handle, known matching versions and the same workload category. Use `not_applicable` for a component known to be absent. |
 | Actions | A receipt's order and registered pass identifier and version. Missing evidence, native abstentions, stale or unknown passes, invalid receipts and shadow-only plans receive explicit ineligibility reasons. A snapshot with no eligible receipt records `no_eligible_actions`. |
 
+A baseline with no operations or unsupported execution IR cannot make a
+candidate eligible. Each span name declared as required must have a
+successful observation. A different span with the same coarse role cannot
+satisfy that declaration. The exported view contains the abstention reason
+and coarse counts without exposing the name of the missing operation.
+
 Counts, elapsed milliseconds and input tokens are rounded down to powers of two.
 Counts cap at 1,024. Elapsed milliseconds and input tokens cap at 1,048,576.
 Zero is distinct, and positive sub-millisecond durations use bucket 0.5.
