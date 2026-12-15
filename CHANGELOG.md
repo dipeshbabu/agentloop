@@ -51,6 +51,14 @@ trace, study, receipt, API and database schema versions.
   review per-case gains and regressions from a separate detector revision.
 - Memoization cache reviews can prioritize allowlisted trials using pinned,
   scope-matched native session history.
+- The self-profile harness can compare pinned revisions across native trace
+  ingestion, analysis, and search bookkeeping with paired verification.
+- The chronological retrieval benchmark compares static, empirical, and
+  adaptive ordering across fresh matched-budget learning rounds.
+- The learning CLI and MCP tools expose pinned rounds and strategy evidence,
+  with explicit approval for offline fitting and scoped ordering changes.
+- Multi-run execution IR records declared flow and observed coverage, with
+  an optional path prerequisite for memoization proposals.
 
 ### Fixed
 

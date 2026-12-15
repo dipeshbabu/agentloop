@@ -15,6 +15,24 @@ earlier round was abandoned. The round's UTC cutoff records when the host
 froze those exact snapshots. Preserve the original observation and consent
 records with the source evidence.
 
+The installed CLI exposes the same workflow. Put the preparation arguments
+from the Python example into a JSON config with schema
+`agentloop.learning_round_inputs/v1`. Supply the training and validation
+snapshots as separate files. JSON keeps the plan digest and directory visible
+for approval and later verification.
+
+```bash
+agentloop learning prepare round-inputs.json --root runs/rounds --training training.json --validation validation.json --json
+agentloop learning fit runs/rounds/project_1/round_1 training.json validation.json --approve PLAN_SHA256 --revision COMMIT --json
+agentloop learning report runs/rounds/project_1/round_1 --plan-sha256 PLAN_SHA256 --revision COMMIT --json
+```
+
+Cancel a running fit with the terminal interrupt. The round retains an
+interruption record. Resume by running `agentloop learning resume` with the
+same arguments and approval. Use `learning evaluate` with independently scored
+evidence and its pinned digest, then `learning review` with the exact
+evaluation digest and the operator's decision.
+
 ```python
 from agentloop.acceptance import AcceptanceContract
 from agentloop.learning_round import LearningRound
@@ -89,3 +107,29 @@ The local fixture exercises two sequential rounds with independently scored
 synthetic outcomes, a rejected trial, and stale or reused evidence. It
 measures workflow behavior. Field benefit and resource costs require their
 own prospective measurements.
+
+## Measure a learning curve
+
+```bash
+uv run --frozen python -m scripts.benchmark_learning_rounds --out runs/learning-curve
+```
+
+This retrieval benchmark freezes three chronological cohorts with new case
+identities and inputs. The first cohort has small rankings. The middle
+cohort increases the required ranking size to test transfer under drift.
+Fresh native attempts provide the evidence for the later round. Each
+selector gets one candidate trial with the same paired evaluation budget.
+
+The benchmark compares a fixed ordering, empirical gain ranking, and the
+adaptive learning round. A fixed heap candidate provides an additional
+reference. No-change and deliberately incorrect controls qualify the
+comparison. The report preserves actual quality failures, accepted and
+rejected gates, calibration scores, measured effort, and each policy's
+first verified trial. Coverage is measured over alternatives independently
+tested in the same cohort.
+
+The cumulative sample result subtracts recorded evidence acquisition and
+selection time for learned policies. Repeated attempts do not increase
+the independent task count. The fixture uses synthetic data and real
+CPU timings with no provider calls. Keep the frozen plan, native reports,
+snapshots, choices, and review receipts together when interpreting results.

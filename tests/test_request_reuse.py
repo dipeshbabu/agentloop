@@ -120,10 +120,12 @@ def test_data_version_and_explicit_invalidation():
     assert invalidate() == 0  # outside a scope
 
 
-def test_bad_data_version_is_an_error():
-    lookup, _ = counting(data_version=lambda: 3)
-    with request_scope("r", auth_scope="t"), pytest.raises(ReuseError):
+@pytest.mark.parametrize("bad_version", [3, None, "", " ", "x" * 257])
+def test_bad_data_version_is_an_error(bad_version):
+    lookup, calls = counting(data_version=lambda: bad_version)
+    with request_scope("r", auth_scope="t"), pytest.raises(ReuseError, match="data_version"):
         lookup("A")
+    assert calls == []
 
 
 @pytest.mark.parametrize(

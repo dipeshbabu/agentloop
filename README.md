@@ -149,6 +149,9 @@ model. It retains incorrect controls, negative outcomes and tracing overhead
 observations. See [remaining adoption and measurement gaps](https://dipeshbabu.github.io/agentloop/ADOPTION_GAPS/).
 Its [first real local-model run](https://dipeshbabu.github.io/agentloop/GUIDED_LOCAL_MODEL_CASE/) rejected the
 candidate: only 3 of 12 held-out comparisons passed every required gate.
+The [cross-domain benchmark](https://dipeshbabu.github.io/agentloop/CROSS_DOMAIN_BENCHMARK/)
+compares optimization choices across five local workloads with held-out
+correctness and side-effect checks.
 
 ## Record your own run
 

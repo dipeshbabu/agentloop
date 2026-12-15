@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     import agentloop.integrations.hermes_cli
     import agentloop.integrations.omnigent.cli
     import agentloop.interoperability.cli
+    import agentloop.learning_cli
     import agentloop.offline_policy_cli
     import agentloop.session_cli  # noqa: F401
     from agentloop.client import AgentLoopClient
@@ -61,6 +62,7 @@ LAZY_GROUPS: dict[str, tuple[str, str]] = {
     "improve": ("agentloop.improvement_cli", "improve_app"),
     "session": ("agentloop.session_cli", "session_app"),
     "policy": ("agentloop.offline_policy_cli", "policy_app"),
+    "learning": ("agentloop.learning_cli", "learning_app"),
 }
 
 

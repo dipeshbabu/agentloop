@@ -106,3 +106,65 @@ def test_profiles_exact_recorded_bytes(tmp_path, pinned_source):
         assert capture["metadata"]["synthetic"] is False
     with pytest.raises(ValueError, match="distinct contents"):
         list(profile._fixture_inputs((), [paths[0], paths[0]]))
+
+
+def test_revision_worker_profiles_real_storage_and_search_bookkeeping(tmp_path):
+    trace_path = tmp_path / "trace.json"
+    trace = profile._trace_fixture("serial", 8)
+    trace_path.write_text(json.dumps(trace.to_dict()), encoding="utf-8")
+    result = profile._revision_attempt(
+        tmp_path,
+        "attempt.json",
+        profile._ROOT,
+        trace_path,
+        worker=profile._ROOT / "scripts" / "self_profile_revision_worker.py",
+        instrumented=True,
+        memory=True,
+    )
+    assert result["status"] == "ok"
+    assert all(result["contract"].values())
+    assert result["metrics"]["peak_python_allocations_bytes"] > 0
+    stages = {event["name"] for event in result["profile"]["events"]}
+    assert {"store_trace", "read_trace", "search_bookkeeping", "analyze_trace"} <= stages
+    assert json.loads((tmp_path / "attempt.json").read_bytes())["hashes"] == result["hashes"]
+
+
+@pytest.mark.parametrize(
+    "wrong_output,same_revision", [(False, False), (True, False), (False, True)]
+)
+def test_revision_comparison_requires_equivalent_output_and_a_qualified_noop(
+    tmp_path, monkeypatch, wrong_output, same_revision
+):
+    candidate_checkout = tmp_path / "candidate"
+    seen = []
+
+    def fake_attempt(root, relative, checkout, source, *, worker, instrumented=False, memory=False):
+        seen.append(relative)
+        candidate = checkout == candidate_checkout
+        return {
+            "status": "ok",
+            "metrics": {"elapsed_ms": 5 if candidate else 11 if instrumented else 10},
+            "hashes": {"analysis": "wrong" if wrong_output and candidate else "same"},
+            "contract": {"complete_analysis": True},
+        }
+
+    monkeypatch.setattr(profile, "_revision_attempt", fake_attempt)
+    monkeypatch.setattr(
+        profile, "_verify_revision_checkout", lambda path, commit: {"runtime": commit}
+    )
+    report = profile.run_revision_comparison(
+        tmp_path / "comparison",
+        source_revision="a" * 40,
+        candidate_checkout=candidate_checkout,
+        candidate_revision=("a" if same_revision else "b") * 40,
+        sizes=(8, 9),
+        repetitions=2,
+    )
+    assert all(name.startswith("references/") for name in seen[:4])
+    assert len(report["pairs"]) == 8
+    assert report["decisions"]["noop"]["verdict"] == "rejected"
+    assert report["decisions"]["candidate"]["verdict"] == (
+        "rejected" if wrong_output else "accepted"
+    )
+    assert report["verified"] is (not wrong_output and not same_revision)
+    assert report["instrumentation_overhead_ms"]["mean"] == 1
