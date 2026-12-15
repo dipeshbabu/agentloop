@@ -124,6 +124,72 @@ def test_unordered_writes_to_the_same_state_are_refused(repo):
     )
 
 
+def test_resource_guard_blocks_aliases_hidden_from_native_scheduler(repo):
+    from dataclasses import asdict
+
+    from agentloop.resource_effects import (
+        SCOPE_KEY,
+        EffectDeclaration,
+        EffectObservation,
+        ResourceGuard,
+        ResourceRef,
+        ResourceScope,
+        build_resource_contract,
+    )
+
+    trace = tools_trace(
+        declared(reads=["first"]),
+        declared(effect="write", reads=[], writes=["second"], idempotent=True),
+        declared(reads=["third"]),
+    )
+    scope = ResourceScope("tools", "team", "request-1", "role")
+    trace.metadata[SCOPE_KEY] = asdict(scope)
+    declared_effects = {
+        "agent": EffectDeclaration(external=False, idempotent=True),
+        "c0": EffectDeclaration(reads=("first",), external=False, idempotent=True),
+        "c1": EffectDeclaration(writes=("second",), external=False, idempotent=True),
+        "c2": EffectDeclaration(reads=("third",), external=False, idempotent=True),
+    }
+    observations = {
+        span: EffectObservation(
+            effect.reads,
+            effect.writes,
+            external=False,
+            complete=True,
+            repeated_effect=False,
+            versions={name: "v1" for name in effect.reads},
+        )
+        for span, effect in declared_effects.items()
+    }
+    for second_identity, verdict in (("first", "abstained"), ("second", "proposed")):
+        resources = {
+            name: ResourceRef("state", identity, "v1", "request")
+            for name, identity in (
+                ("first", "first"),
+                ("second", second_identity),
+                ("third", "third"),
+            )
+        }
+        receipt = build_resource_contract(
+            trace,
+            scope,
+            resources=resources,
+            declarations=declared_effects,
+            observations=observations,
+        )
+        guard = ResourceGuard(receipt, scope, {"first": "v1", "third": "v1"})
+        candidate = propose(
+            default_registry(), "schedule.concurrent_tools", SCHEDULE, repo=repo,
+            trace=trace, effect_contract=guard,
+        )  # fmt: skip
+        assert candidate["status"] == verdict, candidate["reasons"]
+        effects = candidate["evidence"]["resource_effects"]
+        assert effects["affected_spans"] == ["c0", "c1", "c2"]
+        if verdict == "abstained":
+            assert "_after" not in candidate
+            assert any("aliases another span's write" in reason for reason in candidate["reasons"])
+
+
 def test_unknown_dependencies_and_effects_abstain(repo):
     unknown = tools_trace(declared(deps=None), declared(effect="external"), declared())
     text = reasons(run("schedule.concurrent_tools", SCHEDULE, repo, unknown))

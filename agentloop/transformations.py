@@ -40,7 +40,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from agentloop.execution_ir import build_execution_ir
 from agentloop.source_provenance import (
@@ -50,6 +50,9 @@ from agentloop.source_provenance import (
     resolve_source,
     text_digest,
 )
+
+if TYPE_CHECKING:
+    from agentloop.resource_effects import ResourceGuard
 
 SCHEMA = "agentloop.transformation/v1"
 EXECUTION_SCHEMA = "agentloop.transformation_execution/v1"
@@ -580,6 +583,33 @@ def default_registry() -> PassRegistry:
     return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes()])
 
 
+def _resource_obligations(
+    guard: ResourceGuard, pass_id: str, trace: Any, request: Mapping[str, Any], body: dict[str, Any]
+) -> dict[str, Any]:
+    from agentloop.resource_effects import Mode, ResourceEffectError, resource_obligations
+
+    spans = body.get("evidence", {}).get("affected_spans")
+    mode: Mode
+    if pass_id == MEMOIZE.pass_id:
+        mode, spans = "reuse", [request.get("span_id")]
+    elif pass_id in {
+        "stage.skip_unchanged_check",
+        "stage.skip_redundant_retrieval",
+        "stage.request_local_reuse",
+        "stage.deduplicate_context",
+    }:
+        mode = "reuse"
+    elif pass_id == "schedule.concurrent_tools":  # nosec B105 - a registered pass ID
+        mode = "schedule"
+    elif pass_id == "retry.shadow_limits":  # nosec B105 - a registered pass ID
+        mode = "retry"
+    else:
+        raise ResourceEffectError("resource evidence cannot bind the affected spans of this pass")
+    if not isinstance(spans, list) or not all(isinstance(span, str) for span in spans):
+        raise ResourceEffectError("resource evidence requires exact native affected spans")
+    return resource_obligations(guard, trace, spans, mode)
+
+
 def propose(
     registry: PassRegistry,
     pass_id: str,
@@ -588,6 +618,7 @@ def propose(
     repo: str | os.PathLike[str],
     trace: Any = None,
     multi_run_ir: Mapping[str, Any] | None = None,
+    effect_contract: ResourceGuard | None = None,
 ) -> dict[str, Any]:
     """Dry run: return a candidate or an abstention. Never writes to ``repo``."""
     if not isinstance(request, Mapping):
@@ -631,6 +662,18 @@ def propose(
             body["evidence"] = {"multi_run_flow": obligations}
             return _receipt(spec, request, body)
     body = spec.propose(root, request, trace)
+    if effect_contract is not None and body["status"] == "proposed":
+        from agentloop.resource_effects import ResourceEffectError
+
+        try:
+            effects = _resource_obligations(effect_contract, pass_id, trace, request, body)
+        except ResourceEffectError as error:
+            return _receipt(spec, request, _abstain([str(error)]))
+        except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
+            return _receipt(spec, request, _abstain(["invalid resource evidence structure"]))
+        if not effects["eligible"]:
+            body = _abstain(effects["reasons"])
+        body["evidence"] = {**body.get("evidence", {}), "resource_effects": effects}
     if obligations is not None:
         body["evidence"] = {**body.get("evidence", {}), "multi_run_flow": obligations}
     after = body.pop("_after", {})
@@ -749,6 +792,8 @@ def execute_candidate(
     timeout: float = 300,
     registry: PassRegistry | None = None,
     trace: Any = None,
+    multi_run_ir: Mapping[str, Any] | None = None,
+    effect_contract: ResourceGuard | None = None,
     cancel: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
     inherit_env: bool = False,
@@ -799,6 +844,11 @@ def execute_candidate(
     environment = validation_environment(env, inherit_env=inherit_env)
     if candidate.get("status") != "proposed":
         raise TransformationError("only a proposed candidate can be executed")
+    evidence = candidate.get("evidence", {})
+    if "resource_effects" in evidence and effect_contract is None:
+        raise TransformationError("candidate replay requires the current resource effect guard")
+    if "multi_run_flow" in evidence and multi_run_ir is None:
+        raise TransformationError("candidate replay requires the original multi-run evidence")
     if (
         not isinstance(validation, Sequence)
         or isinstance(validation, str)
@@ -836,14 +886,28 @@ def execute_candidate(
             result.update({"status": "error", "reason": "could not create a worktree"})
             return result
         replay = propose(
-            registry, candidate["pass"]["id"], candidate["request"], repo=worktree, trace=trace
+            registry,
+            candidate["pass"]["id"],
+            candidate["request"],
+            repo=worktree,
+            trace=trace,
+            multi_run_ir=multi_run_ir,
+            effect_contract=effect_contract,
         )
         if replay.get("receipt_sha256") != candidate["receipt_sha256"]:
+            if replay.get("status") == "abstained" and (
+                effect_contract is not None or multi_run_ir is not None
+            ):
+                reason = "the source or guarded evidence no longer supports the proposal"
+            else:
+                reason = (
+                    "the committed source differs from the proposed one; "
+                    "commit or re-propose against HEAD"
+                )
             result.update(
                 {
                     "status": "rejected",
-                    "reason": "the committed source differs from the proposed one; "
-                    "commit or re-propose against HEAD",
+                    "reason": reason,
                     "replay_status": replay.get("status"),
                     "replay_reasons": replay.get("reasons", []),
                 }
