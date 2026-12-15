@@ -243,11 +243,66 @@ class Server:
             ["protocol", "policy", "evidence"],
             self._policy_evaluate,
         )
+        round_fields = {
+            "directory": {
+                "type": "string",
+                "description": "Learning round directory relative to the root",
+            },
+            "plan_sha256": {"type": "string", "description": "Pinned round plan SHA-256"},
+            "revision": {"type": "string", "description": "Current approved source revision"},
+        }
+        self._tool("learning_status", "Inspect the state and interruption records of a pinned learning round.",
+                   round_fields, list(round_fields), self._learning_status)  # fmt: skip
+        self._tool("learning_report", "Inspect a pinned round's selection, held-out decision and review.",
+                   round_fields, list(round_fields), self._learning_report)  # fmt: skip
+        self._tool(
+            "experience_inspect",
+            "Summarize scoped outcomes from a local experience snapshot.",
+            {"path": {"type": "string"}, "project": {"type": "string"}},
+            ["path", "project"],
+            self._experience_inspect,
+        )
+        self._tool(
+            "strategy_audit",
+            "Read ordering strategy versions and review receipts in one scope.",
+            {
+                "root": {"type": "string"},
+                "project": {"type": "string"},
+                "scope": {"type": "string"},
+            },
+            ["root", "project", "scope"],
+            self._strategy_audit,
+        )
         if self.allow_execution:
             approve = {
                 "type": "string",
                 "description": "The plan_id from session_plan or session_status",
             }
+            fit_fields = {
+                "directory": round_fields["directory"],
+                "revision": round_fields["revision"],
+                "approve": {
+                    "type": "string",
+                    "description": "Exact plan SHA-256 explicitly approved by the host",
+                },
+                "training": {
+                    "type": "string",
+                    "description": "Frozen training snapshot relative to the root",
+                },
+                "validation": {
+                    "type": "string",
+                    "description": "Frozen validation snapshot relative to the root",
+                },
+            }
+            self._tool(
+                "learning_fit",
+                "Fit or resume an approved offline round from its pinned snapshots. The proposal remains inactive.",
+                fit_fields,
+                list(fit_fields),
+                self._learning_fit,
+                read_only=False,
+                stoppable=True,
+            )
             self._tool("session_run", "Run an approved optimization session plan in temporary "
                        "worktrees. approve must equal the current plan_id. Cancellation and the "
                        "time limit stop it; resume with session_resume. Nothing is applied.",
@@ -443,6 +498,69 @@ class Server:
             raise ToolError(f"{error.field}: {error}") from None
         except OfflinePolicyError as error:
             raise ToolError(str(error)) from None
+
+    def _round(self, args, *, pin_field: str = "plan_sha256"):
+        from agentloop.learning_workflow import open_learning_round
+
+        directory = _confine(self.root, args.get("directory"))
+        if len(directory.relative_to(self.root).parts) < 2:
+            raise ToolError(
+                "learning round must be inside a project directory under the workspace root"
+            )
+        return self._learning_call(
+            lambda: open_learning_round(directory, args.get(pin_field), args.get("revision"))
+        )
+
+    @staticmethod
+    def _learning_call(action: Callable[[], Any]) -> Any:
+        try:
+            return action()
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            raise ToolError(str(error)) from None
+
+    def _learning_status(self, args):
+        round_ = self._round(args)
+        return self._learning_call(round_.status)
+
+    def _learning_report(self, args):
+        from agentloop.learning_workflow import learning_report
+
+        round_ = self._round(args)
+        return self._learning_call(lambda: learning_report(round_))
+
+    def _experience_inspect(self, args):
+        from agentloop.learning_workflow import inspect_experience
+
+        path = _confine(self.root, args.get("path"))
+        return self._learning_call(lambda: inspect_experience(path, args.get("project")))
+
+    def _strategy_audit(self, args):
+        from agentloop.strategy_versions import StrategyRegistry
+
+        root = _confine(self.root, args.get("root"))
+        return self._learning_call(
+            lambda: StrategyRegistry(
+                root, project_id=args.get("project"), scope=args.get("scope")
+            ).audit()
+        )
+
+    def _learning_fit(self, args):
+        from agentloop.learning_workflow import fit_learning_round
+
+        round_ = self._round(args, pin_field="approve")
+        training = _confine(self.root, args.get("training"))
+        validation = _confine(self.root, args.get("validation"))
+        call: _Call | None = getattr(_current, "call", None)
+
+        def cancelled() -> bool:
+            return call is not None and (call.cancel.is_set() or time.monotonic() >= call.deadline)
+
+        try:
+            return self._learning_call(
+                lambda: fit_learning_round(round_, training, validation, cancelled=cancelled)
+            )
+        except KeyboardInterrupt:
+            return {"status": "interrupted", **self._learning_call(round_.status)}
 
     def _session_path(self, value: Any, *, must_exist: bool) -> Path:
         if not isinstance(value, str) or not value:

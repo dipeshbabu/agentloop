@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -347,12 +347,21 @@ class LearningRound:
         _write(self.path, f"{stage}.json", artifact)
         return artifact
 
-    def fit(self, training: dict, validation: dict) -> dict[str, Any]:
+    def fit(
+        self, training: dict, validation: dict, *, cancelled: Callable[[], bool] | None = None
+    ) -> dict[str, Any]:
         """Fit and score an inactive proposal using the pinned learning inputs."""
+
+        def check_stop() -> None:
+            if cancelled is not None and cancelled():
+                raise KeyboardInterrupt
+
         with self._doing("proposal") as (plan, stages):
+            check_stop()
             project = plan["project_id"]
             training = import_snapshot(training, project_id=project)
             validation = import_snapshot(validation, project_id=project)
+            check_stop()
             _require(
                 training["snapshot_sha256"] == plan["training_sha256"]
                 and validation["snapshot_sha256"] == plan["validation_sha256"],
@@ -363,9 +372,11 @@ class LearningRound:
             model = fit_outcome_model(
                 training, project_id=project, min_groups=MIN_INDEPENDENT_CASES
             )
+            check_stop()
             scores = evaluate_outcome_model(
                 training, validation, project_id=project, min_groups=MIN_INDEPENDENT_CASES
             )
+            check_stop()
             selection = select_intervention(
                 [Intervention(action) for action in plan["action_order"]],
                 remaining_attempts=1,
@@ -380,6 +391,7 @@ class LearningRound:
                 if selection["selected"]
                 else actions,
             )
+            check_stop()
             return self._publish(
                 "proposal",
                 self.plan_sha256,

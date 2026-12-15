@@ -55,6 +55,8 @@ trace, study, receipt, API and database schema versions.
   ingestion, analysis, and search bookkeeping with paired verification.
 - The chronological retrieval benchmark compares static, empirical, and
   adaptive ordering across fresh matched-budget learning rounds.
+- The learning CLI and MCP tools expose pinned rounds and strategy evidence,
+  with explicit approval for offline fitting and scoped ordering changes.
 
 ### Fixed
 
