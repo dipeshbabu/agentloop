@@ -73,6 +73,9 @@ round. Link it using `previous_review=(round_id, review_sha256)` when preparing
 the next round. A linked rejection keeps the prior incumbent. The host
 controls any later use.
 
+An approved round can supply a proposal to the [strategy registry](STRATEGY_VERSIONS.md)
+for a separate scoped activation review.
+
 Keep the original plan digest. Use `LearningRound.open` with it and the
 current source revision to resume. `status()` reads the existing phase and
 interruption records. An interrupted fit or evaluation can be retried
