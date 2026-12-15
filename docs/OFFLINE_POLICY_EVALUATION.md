@@ -134,3 +134,25 @@ observed fixtures, deterministic logging, extreme weights, and artifact
 compatibility checks. The v1 contract consumes JSON-compatible evidence
 supplied by the caller. Existing intervention and session records have their
 own formats and can be adapted to this evaluation view by a host.
+
+## Run a prospective comparison
+
+Run the local retrieval benchmark from a checkout with a new output directory.
+The benchmark freezes the inputs, independent reference ranking, policy
+decisions, and acceptance contract before running any of the three policies.
+
+```bash
+uv run --frozen python -m scripts.benchmark_offline_policy --out runs/policy-validation
+```
+
+Each policy gets the same tasks, number of attempts, and queries per attempt.
+The benchmark rotates execution order and measures CPU retrieval latency.
+An independent scorer checks the complete ranked output, including ties.
+The deliberately incorrect policy tests the quality gate. The report keeps
+the actual before-and-after decision separate from fixture replay and from
+the incumbent-only log, which has zero overlap for the alternative policy.
+
+The frozen plan, raw attempts, and decisions are saved in the output directory.
+These synthetic workloads make no provider requests. Local operating cost
+remains unknown. Use the result to validate evaluation behavior on this
+workload and host. Production promotion requires its own evidence and review.

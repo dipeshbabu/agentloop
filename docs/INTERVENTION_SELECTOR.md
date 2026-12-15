@@ -79,12 +79,32 @@ decision from its recorded inputs. Keep the inputs and receipt in trusted
 project storage.
 
 Existing sessions require no migration. The host's existing budget and
-independent verification contracts govern any approved trial. Evaluating the
-policy on fresh workloads and connecting it to a decision ledger are separate
-steps. The behavior tests cover policy logic. The effect on verified-improvement
-rates and trial costs on real workloads remains unmeasured. See the
+independent verification contracts govern any approved trial. Connecting this
+experiment to a decision ledger is a separate step. The effect on
+verified-improvement rates and trial costs on application-owned workloads
+remains unmeasured. See the
 [offline evaluation guide](OFFLINE_POLICY_EVALUATION.md) for frozen protocols,
 matched budgets and appropriate evidence.
+
+## Compare selection policies under one trial budget
+
+```bash
+uv run --frozen python -m scripts.benchmark_intervention_selector --out runs/selector-study
+```
+
+This CPU retrieval example calibrates from five frozen task groups, then
+compares static and calibrated selection on disjoint held-out tasks. Both
+policies receive the same approved action set and budget of one candidate
+trial. Each selected candidate is verified against the same independent
+reference and acceptance contract. Choosing the baseline action consumes a
+trial and receives zero improvement credit.
+
+The report records verified-improvement rates, first verified attempts,
+quality failures, abstentions, selection overhead, and the native verdicts.
+The benchmark retains the fitting attempts, frozen decisions, and held-out
+measurements alongside it. It uses synthetic inputs and actual local timings.
+Local operating cost remains unknown. The receipts support offline review.
+Session execution continues to require host approval and verification.
 
 Run `uv run --frozen python -m pytest tests/test_intervention_selector.py -q`
 to reproduce the policy, boundary and replay checks.
