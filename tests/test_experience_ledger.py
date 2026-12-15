@@ -228,6 +228,14 @@ def test_snapshot_acceptance_requires_held_out_quality_evidence(split, quality):
         build_snapshot("p1", [decision])
 
 
+@pytest.mark.parametrize("interval", [[0, 50], [-5, 50]])
+def test_snapshot_acceptance_requires_a_positive_effect_bound(interval):
+    decision = project(run())[-1]
+    decision["outcome"]["interval_pct"] = interval
+    with pytest.raises(ExperienceError, match="verified held-out decision"):
+        build_snapshot("p1", [decision])
+
+
 def test_equal_source_records_do_not_share_mutable_fields():
     first, second, *_ = project(run())
     assert first["selection"]["eligible"] == second["selection"]["eligible"]

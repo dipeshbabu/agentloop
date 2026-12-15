@@ -241,6 +241,7 @@ def _validate_record(record: Any, project_id: str) -> None:
             raise ExperienceError("effect interval bounds are invalid")
     if outcome["status"] == "accepted" and (
         source["kind"] != "optimization_search"
+        or source["slot"] != "decision"
         or selection["phase"] != "decision"
         or selection["basis"] != "seeded_search"
         or scope["split"] != "held_out"
@@ -250,6 +251,7 @@ def _validate_record(record: Any, project_id: str) -> None:
         or outcome["effect_passed"] is not True
         or metrics["gain_pct"] is None
         or interval is None
+        or interval[0] <= 0
     ):
         raise ExperienceError("acceptance needs a verified held-out decision and measured effect")
     if outcome["status"] == "skipped" and (

@@ -112,7 +112,8 @@ Record identity is tied to project, receipt, and slot. Repeated identical rows
 are deduplicated. A conflicting representation of the same row fails
 validation. All rows from one native receipt must agree on its full SHA-256
 digest, application, and evidence class. An accepted decision requires a
-held-out scope and passing quality and effect checks. Snapshot records are
+held-out scope, passing quality and effect checks, and a positive lower bound
+for the measured effect. Snapshot records are
 sorted by identity, bound to their manifest
 digest, and stored under the expected project ID. Exports use the existing
 artifact lock and publish a complete immutable JSON file atomically. Reads
