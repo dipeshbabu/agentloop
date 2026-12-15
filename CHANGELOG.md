@@ -49,6 +49,8 @@ trace, study, receipt, API and database schema versions.
   fallback, and exact local rollback.
 - Finding benchmarks can freeze a development-only prerequisite proposal and
   review per-case gains and regressions from a separate detector revision.
+- Memoization cache reviews can prioritize allowlisted trials using pinned,
+  scope-matched native session history.
 
 ### Fixed
 

@@ -14,9 +14,15 @@ import pytest
 from agentloop import optimization_session
 from agentloop.experience_ledger import ExperienceScope, from_search_report
 from agentloop.optimization_session import Session, SessionError, run_session
-from agentloop.pass_proposals import review_cache_sizes
+from agentloop.pass_proposals import (
+    _observed_trial,
+    cache_trial_scope,
+    review_cache_history,
+    review_cache_sizes,
+)
 from agentloop.session_workflow import session_status
 from agentloop.tracer import AgentTrace
+from agentloop.transformations import TransformationError
 from tests.session_fixture import (
     AGENT,
     RUNNER,
@@ -123,6 +129,76 @@ def test_the_frozen_session_verdict_applies_only_to_the_tested_cache_size(finish
     )
     assert review["validation"]["quality_verified"] is None
     assert review["validation"]["latency_change_ms"] is None
+
+    scope = cache_trial_scope(session)
+    source = (session, session.data()["search_sha256"])
+    history = review_cache_history(review, [source, source], scope=scope)
+    assert [row["status"] for row in history["variants"]] == ["accepted", "untried"]
+    assert len(history["variants"][0]["observations"]) == 1
+    assert history["variants"][1]["observations"] == []
+    assert history["next_trials"] == [
+        {
+            "maxsize": 64,
+            "candidate_receipt_sha256": review["alternatives"][0]["candidate_receipt_sha256"],
+            "reason": "near_verified_size",
+        }
+    ]
+    assert history["limits"]["quality_of_new_variants"] is None
+    stale = review_cache_history(review, [source], scope={**scope, "source_revision": "other"})
+    assert stale["sessions"][0]["status"] == "incompatible_scope"
+    assert stale["variants"][0]["status"] == "untried"
+
+
+def test_cache_history_rejects_a_changed_search_even_when_session_inputs_verify(finished, tmp_path):
+    root, _ = finished
+    session = Session.open(root / "out")
+    scope = cache_trial_scope(session)
+    frozen = session.data()["frozen"]
+    trace = AgentTrace.from_json(root / "out/baseline/t1.json")
+    optimization_session._declare_effects(trace, frozen["config"]["effects"])
+    candidate = session._candidates()["c1"]
+    review = review_cache_sizes(
+        candidate["request"], allowed_maxsizes=[64], repo=root / "repo", trace=trace
+    )
+    altered = tmp_path / "out"
+    shutil.copytree(root / "out", altered)
+    search_file = altered / "search.json"
+    search = json.loads(search_file.read_bytes())
+    search["attempts"][0]["evaluation_s"] += 1
+    search_file.write_text(json.dumps(search), encoding="utf-8")
+    with pytest.raises(TransformationError, match="changed after capture"):
+        review_cache_history(
+            review, [(Session(altered), session.data()["search_sha256"])], scope=scope
+        )
+
+
+@pytest.mark.parametrize(
+    ("selected", "stop", "status"),
+    [
+        (["candidate"], None, "rejected"),
+        (["candidate", "other"], None, "combined_evidence"),
+        ([], "cancelled", "incomplete"),
+        ([], None, "tuning_only"),
+    ],
+)
+def test_cache_history_only_attributes_independent_single_variant_outcomes(selected, stop, status):
+    search = {
+        "attempts": [{"interventions": ["candidate"]}],
+        "selected": selected,
+        "stop_reason": stop,
+        "decision": {"policy": "acceptance_contract"},
+        "held_out": {
+            "pairs": 6,
+            "acceptance": {
+                "verdict": "rejected",
+                "effect": {"case_summary": {"mean": -42.0}},
+                "primary": {"metric": "runtime_ms"},
+            },
+        },
+    }
+    evidence = _observed_trial(search, "candidate")
+    assert evidence["status"] == status
+    assert evidence["observed_gain_pct"] == (-42.0 if status == "rejected" else None)
 
 
 # Tampering ------------------------------------------------------------------------------
