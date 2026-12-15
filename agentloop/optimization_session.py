@@ -51,8 +51,8 @@ from pathlib import Path
 from typing import Any
 
 from agentloop.acceptance import AcceptanceContract
-from agentloop.experiment_artifacts import write_once
-from agentloop.experiment_types import fingerprint
+from agentloop.experiment_artifacts import write_bytes_once
+from agentloop.experiment_types import canonical, fingerprint
 from agentloop.optimization_search import (
     AttemptContext,
     AttemptFailedError,
@@ -623,10 +623,11 @@ class Session:
                 notify("Searching candidate combinations")
                 search = self._search(workspace, cancel)
                 if search["stop_reason"] in {"cancelled", "interrupted"}:
-                    digest = fingerprint(search)
-                    relative = f"checkpoints/{digest}.json"
                     try:
-                        write_once(self.root, relative, search)
+                        encoded = canonical(search).encode("utf-8")
+                        digest = _sha(encoded)
+                        relative = f"checkpoints/{digest}.json"
+                        write_bytes_once(self.root, relative, encoded + b"\n")
                     except (OSError, ValueError):
                         raise SessionError(
                             "could not save the interrupted search checkpoint"
