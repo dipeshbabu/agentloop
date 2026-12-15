@@ -5,8 +5,8 @@ verified, or rejected, change on their own application? Only consenting
 developers can show that. This page is the protocol for running those pilots
 and recording them so they can't be confused with anything else.
 
-**Status:** no independent developer has taken part yet. The only pilot so
-far was run by the AI coding agent that built AgentLoop
+**Status:** no independent developer has taken part yet. The published cohort
+contains a pilot run by the AI coding agent that built AgentLoop
 ([November 2026](OPTIMIZATION_BENCHMARK.md#first-use-pilot)). It shows the
 workflow works, not that others can adopt it. The goal of at least one
 externally owned application completing the workflow is **open**. See
@@ -75,10 +75,12 @@ Validation refuses a record that contradicts itself. Examples:
   on held-out tasks;
 - only a measured candidate can have measured savings;
 - personal fields such as `name` or `email`, email addresses and links in any
-  text are refused.
+  text are refused, including in nested observations;
+- savings and effort use finite numbers or explicit unknowns;
+- the outcome timestamp follows any recorded trace or finding.
 
-Version 1 records stay valid. Without `participant_kind` they count as
-`unspecified`, never as independent.
+Version 1 records stay valid for historical summaries. A claim of independent
+participation requires a version 2 record with permission to retain it.
 
 ```bash
 python -m agentloop.pilot_records check records/p01.json
@@ -90,16 +92,19 @@ participant separately, with denominators:
 
 - milestones, outcomes and the acceptance rate;
 - externally owned applications, and how many completed the workflow (an
-  independent developer's own app, owner-defined checks frozen before the
-  candidate, ending accepted or rejected);
+  independent developer's own app, a fresh install and first valid trace, a
+  guided or session run with owner-defined checks frozen before the candidate,
+  and a candidate accepted or rejected on separate held-out tasks);
 - verified outcomes and the basis of every saving, with measured savings
   listed, slowdowns included;
 - continued use, and where help came from;
 - `friction_by_step`: how many independent participants hit a setup failure,
   needed help or gave up at each step. Fix the most frequent first.
 
-`goal.status` is `met` once one externally owned application has completed
-the workflow. Until an independent developer has taken part, `gap` says so.
+`goal.status` is `met` once one externally owned application has completed the
+workflow. A rejected observation without a tested candidate still contributes
+to the pilot's outcome counts and setup evidence. Until an independent developer
+has taken part, `gap` says so.
 
 ## What is kept
 

@@ -82,11 +82,31 @@ def test_a_version_2_record_is_valid_and_version_1_still_is():
         ({"outcome": "abandoned", "outcome_at": None}, "abandoned_at"),
         ({"assistance": ["asked a friend"]}, "assistance items"),
         ({"assistance": [{"step": "x", "source": "friend", "detail": "d"}]}, "source"),
+        ({"setup_failures": None}, "setup_failures must be a list"),
         ({"setup_failures": [{"step": "has space", "detail": "d"}]}, "setup failure step"),
         ({"failed_steps": ["mailed dev@example.com"]}, "email addresses or links"),
         ({"setup_failures": [{"step": "install", "detail": "see https://internal/wiki"}]}, "links"),
         ({"participant_kind": "maintainer"}, "independent developers' own apps"),
         ({"username": "ada"}, "personal"),
+        (
+            {"setup_failures": [{"step": "install", "detail": "log", "phone": "5550110"}]},
+            "personal",
+        ),
+        ({"savings": {"basis": "measured", "runtime_pct": float("nan")}}, "finite number"),
+        ({"effort_minutes": float("inf")}, "finite non-negative"),
+        ({"notes": ("unexpected tuple",)}, "finite JSON"),
+        ({"notes": [float("inf")]}, "finite JSON"),
+        ({"outcome_at": "2026-12-01T10:20:00+00:00"}, "before a recorded pilot milestone"),
+        (
+            {
+                "outcome": "in_progress",
+                "verified_outcome": "not_reached",
+                "savings": {"basis": "unknown"},
+            },
+            "in-progress pilot cannot have outcome_at",
+        ),
+        ({"participant": "h01\n"}, "short identifier"),
+        ({"schema": {}}, "schema must be"),
     ],
 )
 def test_invalid_version_2_records_are_refused(overrides, fragment):
@@ -146,13 +166,52 @@ def test_independent_outcomes_effort_failures_and_unknown_savings_are_reported()
     assert report["categories"]["maintainer"]["participants"] == 1
 
 
-def test_an_unfrozen_check_does_not_complete_the_workflow():
-    record = human(outcome="rejected", verified_outcome="no_candidate",
-                   savings={"basis": "unknown"},
-                   quality_checks={"owner_defined": True, "frozen_before_candidate": False,
-                                   "held_out_separate": False})  # fmt: skip
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {
+            "quality_checks": {
+                "owner_defined": True,
+                "frozen_before_candidate": False,
+                "held_out_separate": True,
+            }
+        },  # fmt: skip
+        {
+            "quality_checks": {
+                "owner_defined": True,
+                "frozen_before_candidate": True,
+                "held_out_separate": False,
+            }
+        },  # fmt: skip
+        {"workflow": "findings_only"},
+        {"installation": "existing_environment"},
+        {"first_valid_trace_at": None},
+        {"verified_outcome": "no_candidate"},
+    ],
+)
+def test_an_incomplete_observation_cannot_complete_the_workflow(overrides):
+    record = human(
+        outcome="rejected", verified_outcome="rejected_by_checks", savings={"basis": "unknown"}
+    )
+    record.update(overrides)
     report = pilot_cohort_report([record])
     assert report["independent"]["completed_workflow"] == 0 and report["goal"]["status"] == "open"
+    assert report["categories"]["independent_developer"]["outcomes"]["rejected"] == 1
+
+
+def test_a_version_1_record_does_not_establish_independence():
+    report = pilot_cohort_report([pilot(participant_kind="independent_developer")])
+    assert report["by_kind"] == {"unspecified": 1}
+    assert report["independent"]["participants"] == 0
+    assert report["goal"]["status"] == "open"
+
+
+def test_deeply_nested_private_evidence_is_rejected():
+    detail = "https://internal.example"
+    for _ in range(10):
+        detail = [detail]
+    with pytest.raises(RecordError, match="nesting depth"):
+        validate_pilot_record(human(note=detail))
 
 
 def test_the_template_is_a_valid_record_once_filled():
@@ -177,3 +236,14 @@ def test_the_command_line(tmp_path, capsys):
     path.write_text(json.dumps(human(retention_permission=False)), encoding="utf-8")
     assert main(["check", str(path)]) == 1
     assert "retention_permission" in capsys.readouterr().out
+
+
+def test_the_command_line_rejects_duplicate_json_fields(tmp_path, capsys):
+    path = tmp_path / "duplicate.json"
+    encoded = json.dumps(human()).replace(
+        '"retention_permission": true',
+        '"retention_permission": false, "retention_permission": true',
+    )
+    path.write_text(encoded, encoding="utf-8")
+    assert main(["check", str(path)]) == 1
+    assert "duplicate" in capsys.readouterr().out
