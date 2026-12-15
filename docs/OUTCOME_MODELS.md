@@ -74,6 +74,34 @@ of gains inside the training gain band. The constant references use a 50%
 success probability and zero gain on the same supported rows. An evaluation
 with no supported observations returns `scores: null`.
 
+## Compare resource estimates and heuristic gain forecasts
+
+Pass `include_attempt_resources=True` to fitting and evaluation to get the
+version 2 artifact. Resource cohorts use the same compatibility rules as
+outcomes, with separate cohorts for each attempt phase and action set. The
+model gives each task group equal weight and reports median, 5th and 95th
+percentiles, support counts, and missing measurements separately for trace
+duration and observed billing. A metric needs enough independent groups with
+that measurement. Failed and cancelled attempts can contribute an explicitly
+observed bill. Their incomplete trace duration stays unknown.
+
+Trace duration measures execution inside the recorded trace. Full experiment
+wall time stays unknown because evaluator calls can replay a prior receipt.
+Only [explicit host billing evidence](EXPERIENCE_LEDGER.md#import-an-interrupted-search)
+supplies a bill. Resource evaluation reports group-weighted absolute error,
+empirical band coverage, and how many attempts could be scored.
+
+If you froze heuristic gain forecasts before the experiments, link them to
+their native decision records and pass `gain_forecasts={decision_id: gain_pct}`
+to `evaluate_outcome_model`. The IDs are the ledger records' `experience_id`
+values. Supply forecasts for training and held-out decisions. The report
+hashes the forecast input and compares the raw heuristic, the existing
+conditioned-ratio calibration, and the outcome model on the same supported
+holdout decisions. Fit uses at most one aggregated ratio per training group
+in each compatible cohort. The report counts missing inputs and abstentions.
+Keep the original frozen forecasts so the timing and origin of the
+predictions can be verified independently of the outcome report.
+
 ## Reproduce and bound the claims
 
 ```bash
@@ -84,9 +112,9 @@ The test workload is synthetic and requires no providers. Current evidence
 covers compatible contexts within a known application. A new application,
 version, or action combination receives no estimate. Observed decisions come
 from candidates selected by bounded search, so they cannot establish the
-performance of untried actions. The snapshots do not supply matched heuristic
-and conditioned-ratio forecasts for these decisions. Those comparisons,
-resource estimates and generalization to fresh workloads remain open.
+performance of untried actions. Resource and forecast fixtures exercise
+the metrics on synthetic workloads. Generalization to fresh applications
+and evidence with independently verified billing remain unmeasured.
 
 Reproject retained native receipts when a future snapshot schema adds fields.
 Supply missing metadata only when the original run recorded it. Refit and

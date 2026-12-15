@@ -39,6 +39,8 @@ trace, study, receipt, API and database schema versions.
   [finding benchmarks](docs/FINDING_BENCHMARKS.md).
 - Opt-in host scorers can supply required workflow checks from synthetic state
   fixtures and other host-owned observations during an optimization session.
+- Offline outcome analysis can estimate attempt trace duration and observed
+  billing by cohort, and compare frozen gain forecasts on matched holdouts.
 
 ### Fixed
 
