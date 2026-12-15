@@ -212,6 +212,25 @@ def text(response):
     return response["result"]["content"][0]["text"]
 
 
+def test_modified_search_acceptance_cannot_support_session_review(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    out = tmp_path / "out"
+    run_session(config, out)
+    assert review_session(out)["verified_improvement"]
+    report = out / "report.json"
+    claimed = json.loads(report.read_text(encoding="utf-8"))
+    claimed["acceptance"]["effect"]["interval"]["lower"] = 99
+    report.write_text(json.dumps(claimed), encoding="utf-8")
+    assert not review_session(out)["verified_improvement"]
+    search = out / "search.json"
+    original = json.loads(search.read_text(encoding="utf-8"))
+    original["held_out"]["acceptance"] = claimed["acceptance"]
+    search.write_text(json.dumps(original), encoding="utf-8")
+    review = review_session(out)
+    assert not review["verified_improvement"]
+    assert "search report was changed" in review["integrity"]["problem"]
+
+
 def test_mcp_session_tools_stay_inside_the_root(tmp_path):
     config = build(tmp_path)
     inner = tmp_path / "workspace"

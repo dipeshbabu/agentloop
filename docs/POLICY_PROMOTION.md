@@ -117,6 +117,50 @@ reviewed baseline for future work. It does **not** expand into unbounded product
 enforcement. A further rollout is a new operator decision with renewed evidence
 and explicit scope. Rollback returns the exact reviewed tracing-only configuration.
 
+## Application configuration rollouts
+
+`agentloop.application_rollout` tracks a reviewed application configuration
+trial alongside the budget policy canary above. The first supported change
+is one reversible batch-size adjustment. `prepare_session_rollout` binds
+the verified session, held-out acceptance, original and candidate
+configuration hashes, workload, source revision, scorer scope, expiry, and
+reviewed drift baseline. A host can also use `prepare_rollout` with its own
+recorded paired trial.
+
+Give `ApplicationRollout` a dedicated local SQLite database and the pinned
+artifact digest. A phase-specific `challenge` provides the hash for an
+`OperatorApproval`. Shadow uses a synthetic fixture or an independently
+authorized read-only adapter. It collects matched outcomes before requesting
+a second approval. The canary challenge pins the completed shadow evidence
+and a fresh drift report for the reviewed baseline. The host authenticates
+the reviewer and scopes.
+
+Canary selection uses a stable hash threshold and a hard admission cap.
+A lease reserves budget before dispatch. The host calls `begin` once
+immediately before choosing a configuration and reports independent quality,
+completion, latency, cost, and observed effects alongside a matched baseline
+observation. The realized assignment fraction can vary with the cohort.
+Pending and cancelled attempts consume the admission cap. SQLite preserves
+admission and audit records across process restarts.
+
+Call `tick` during idle periods. Incompatible versions, stale or unknown
+evidence, operation failures, drift, and quality regressions stop further
+candidate admission. Use `rollback("operator_revoked")` to revoke
+authorization. Restore the returned baseline through the host and confirm
+its exact digest with `confirm_rollback`. A failed restore remains pending
+and can be retried after restart. Already dispatched work remains under the
+host's control.
+
+```bash
+python -m scripts.demo_application_rollout --out application-rollout-demo.json
+```
+
+The demo uses the local batch benchmark and injects a faster, incorrect
+canary result. It records rollback, a failed restoration acknowledgement,
+and a successful retry after reopening the controller. Approval, drift,
+and restoration acknowledgements in the demo are synthetic.
+[Synthetic rollout and audit evidence](evidence/application-rollout-synthetic-2026-12-15.json)
+
 ## Audit and examples
 
 `control.export_evidence()` retains all transitions, admissions, outcomes, missing

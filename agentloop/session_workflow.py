@@ -233,6 +233,12 @@ def review_session(directory: str | os.PathLike[str]) -> dict[str, Any]:
         decision = (search.get("decision") or {}).get("status")
         if decision != report.get("verdict"):
             reasons.append("the report's verdict doesn't match the recorded search decision")
+        if (search.get("decision", {}).get("recommendation") or []) != (
+            report.get("recommendation") or []
+        ):
+            reasons.append("the report's recommendation differs from the recorded search")
+        if (search.get("held_out") or {}).get("acceptance") != report.get("acceptance"):
+            reasons.append("the report's acceptance differs from the recorded held-out evidence")
     interval = (acceptance.get("effect") or {}).get("interval") or {}
     return {
         "schema": "agentloop.session_review/v1",
