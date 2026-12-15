@@ -223,6 +223,26 @@ class Server:
                    "verified_improvement is true only for intact records and held-out evidence "
                    "that met the frozen acceptance contract.",
                    {"directory": directory}, ["directory"], self._session_report)  # fmt: skip
+        self._tool(
+            "policy_evaluate",
+            "Evaluate a frozen policy on offline evidence. Reads local JSON and returns the report.",
+            {
+                "protocol": {
+                    "type": "string",
+                    "description": "Frozen protocol JSON relative to the root",
+                },
+                "policy": {
+                    "type": "string",
+                    "description": "Frozen policy JSON relative to the root",
+                },
+                "evidence": {
+                    "type": "string",
+                    "description": "Offline evidence JSON relative to the root",
+                },
+            },
+            ["protocol", "policy", "evidence"],
+            self._policy_evaluate,
+        )
         if self.allow_execution:
             approve = {
                 "type": "string",
@@ -411,6 +431,18 @@ class Server:
         return result
 
     # Sessions ------------------------------------------------------------------------
+
+    def _policy_evaluate(self, args):
+        from agentloop.offline_policy import OfflinePolicyError
+        from agentloop.offline_policy_files import PolicyArtifactError, evaluate_policy_files
+
+        paths = [_confine(self.root, args[field]) for field in ("protocol", "policy", "evidence")]
+        try:
+            return evaluate_policy_files(*paths)
+        except PolicyArtifactError as error:
+            raise ToolError(f"{error.field}: {error}") from None
+        except OfflinePolicyError as error:
+            raise ToolError(str(error)) from None
 
     def _session_path(self, value: Any, *, must_exist: bool) -> Path:
         if not isinstance(value, str) or not value:
