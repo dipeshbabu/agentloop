@@ -610,7 +610,7 @@ def run_search(
             if reason is not None:
                 raise _StopSearchError(reason)
         results[()] = _measure(runner, (), spec.tuning_cases, "baseline")
-        singles = [(i.name,) for i in spec.interventions]
+        singles: list[tuple[str, ...]] = [(i.name,) for i in spec.interventions]
         rng.shuffle(singles)  # seeded: deterministic tie order, not a quality signal
         if allocation is None:
             for combo in singles:
