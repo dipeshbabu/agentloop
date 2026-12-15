@@ -110,8 +110,10 @@ def test_registry_contracts_and_duplicates():
     ids = [contract["id"] for contract in registry.contracts()]
     assert ids == [
         "ast.memoize_pure_function",
+        "batch.read_only_tools",
         "config.json_set",
         "retry.shadow_limits",
+        "route.bounded_escalation",
         "schedule.concurrent_tools",
         "stage.deduplicate_context",
         "stage.request_local_reuse",
@@ -174,6 +176,20 @@ def test_json_set_rejects_type_confusion(repo):
     assert (
         propose(default_registry(), "config.json_set", request, repo=repo)["status"] == "abstained"
     )
+
+
+def test_json_set_matches_nested_types_before_replacing_an_object(repo):
+    path = repo / "nested.json"
+    path.write_text('{"route":{"enabled":false}}', encoding="utf-8")
+    candidate = propose(
+        default_registry(),
+        "config.json_set",
+        {"file": "nested.json", "pointer": "/route",
+         "expected": {"enabled": 0}, "value": {"enabled": True}},
+        repo=repo,
+    )  # fmt: skip
+    assert candidate["status"] == "abstained"
+    assert "expected" in candidate["reasons"][0]
 
 
 def test_requests_must_be_json(repo):

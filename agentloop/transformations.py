@@ -264,14 +264,19 @@ def _propose_json_set(repo: Path, request: Mapping[str, Any], trace: Any) -> dic
     current = _step(container, last)
     if current is _MISSING:
         return _abstain([f"pointer {request['pointer']!r} does not exist"])
-    if current != request["expected"] or type(current) is not type(request["expected"]):
+    current_json = _canonical(current)
+    if current_json != _canonical(request["expected"]):
         return _abstain([f"current value {current!r} is not the expected {request['expected']!r}"])
-    if request["value"] == current and type(request["value"]) is type(current):
+    replacement_json = _canonical(request["value"])
+    if replacement_json == current_json:
         return _abstain(["the new value equals the current value"])
+    # The stored transformation request is canonical JSON. Keep a nested
+    # replacement in the same order before replaying it from that receipt.
+    replacement = json.loads(replacement_json)
     if isinstance(container, list):
-        container[int(last)] = request["value"]
+        container[int(last)] = replacement
     else:
-        container[last] = request["value"]
+        container[last] = replacement
     newline = "\r\n" if "\r\n" in text else "\n"
     indent = _indent(text)
     after = json.dumps(document, indent=indent, ensure_ascii=False).replace("\n", newline)
@@ -578,15 +583,17 @@ MEMOIZE = PassSpec(
 
 
 def default_registry() -> PassRegistry:
+    from agentloop.constrained_passes import constrained_passes
     from agentloop.plan_passes import plan_passes
     from agentloop.stage_passes import stage_passes
 
-    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes()])
+    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes(), *constrained_passes()])
 
 
 def _resource_obligations(
     guard: ResourceGuard, pass_id: str, trace: Any, request: Mapping[str, Any], body: dict[str, Any]
 ) -> dict[str, Any]:
+    from agentloop.constrained_passes import BATCH_PASS
     from agentloop.resource_effects import Mode, ResourceEffectError, resource_obligations
 
     spans = body.get("evidence", {}).get("affected_spans")
@@ -600,7 +607,7 @@ def _resource_obligations(
         "stage.deduplicate_context",
     }:
         mode = "reuse"
-    elif pass_id == "schedule.concurrent_tools":  # nosec B105 - a registered pass ID
+    elif pass_id in {BATCH_PASS, "schedule.concurrent_tools"}:
         mode = "schedule"
     elif pass_id == "retry.shadow_limits":  # nosec B105 - a registered pass ID
         mode = "retry"

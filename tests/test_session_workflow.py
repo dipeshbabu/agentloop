@@ -128,6 +128,29 @@ def test_resume_refuses_when_the_installed_passes_changed(tmp_path, monkeypatch)
         run_session(None, tmp_path / "out", resume=True, approval=plan["plan_id"])
 
 
+def test_resuming_a_frozen_session_ignores_new_unplanned_passes(tmp_path, monkeypatch):
+    from agentloop import transformations
+    from agentloop.constrained_passes import BATCH_PASS, ROUTE_PASS
+
+    real = transformations.default_registry
+    extra = {BATCH_PASS, ROUTE_PASS}
+    config = build(
+        tmp_path, tuning=["t1"], held_out=["h1", "h2"],
+        acceptance={"min_improvement_pct": 5, "min_quality": 1, "min_tasks": 2, "repetitions": 1},
+    )  # fmt: skip
+    out = tmp_path / "out"
+    registry = real()
+    prior = transformations.PassRegistry(
+        [registry.get(row["id"]) for row in registry.contracts() if row["id"] not in extra]
+    )
+    with monkeypatch.context() as temporary:
+        temporary.setattr(transformations, "default_registry", lambda: prior)
+        frozen = Session.create(config, out)
+    result = run_session(None, out, resume=True)
+    assert frozen.data()["state"] == "reported"
+    assert all(row.get("pass") not in extra for row in result["bindings"])
+
+
 def test_an_edited_frozen_plan_is_detected(tmp_path):
     config = build(tmp_path)
     Session.create(config, tmp_path / "out")

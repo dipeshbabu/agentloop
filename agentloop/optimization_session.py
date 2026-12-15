@@ -757,7 +757,7 @@ class Session:
         data = self.data()
         config = data["frozen"]["config"]
         registry = default_registry()
-        specs = [registry.get(contract["id"]) for contract in registry.contracts()]
+        specs = [registry.get(name) for name in sorted(data["frozen"]["pass_versions"])]
         bindings: list[dict[str, Any]] = []
         seen: dict[str, str] = {}
         folder = self.root / "candidates"
@@ -1161,7 +1161,9 @@ def _requests(
         stages: list[Any] = [{**stage, "finding": bound} for stage in settings
                              if isinstance(stage, Mapping) and stage.get("span_name") in names]  # fmt: skip
         return stages or [None]
-    if pass_id.startswith(("schedule.", "retry.")) and isinstance(settings, Mapping):
+    if pass_id.startswith(("schedule.", "retry.", "batch.", "route.")) and isinstance(
+        settings, Mapping
+    ):
         bound = {key: finding.get(key)
                  for key in ("rule_id", "finding_id", "affected_spans", "observations")}  # fmt: skip
         return [{**settings, "finding": bound}]
@@ -1460,7 +1462,7 @@ def run_session(
         from agentloop.transformations import default_registry
 
         current = {c["id"]: c["version"] for c in default_registry().contracts()}
-        if current != frozen["pass_versions"]:
+        if any(current.get(name) != version for name, version in frozen["pass_versions"].items()):
             raise SessionError(
                 "the installed transformation passes differ from the frozen ones; "
                 "start a new session"

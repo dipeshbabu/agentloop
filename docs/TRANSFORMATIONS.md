@@ -311,6 +311,50 @@ application. Measure correctness and performance independently on held-out
 tasks. The checker does not establish correctness for arbitrary Python,
 unobserved side effects, or stochastic model outputs.
 
+### Batch, route, and capacity experiments
+
+`batch.read_only_tools` raises a declared batch-size setting for the existing
+batch experiment adapter. It requires a successful native sample of idempotent
+read-only leaf calls with declared dependencies, authorization, and freshness.
+The adapter retains per-item identity and order and enforces payload, item,
+token, and batch-count limits. The application must keep request groups isolated
+and preserve the declared partial-failure policy. The candidate changes only
+the batch-size setting.
+
+`route.bounded_escalation` stages a same-provider ModelRouter configuration.
+The original model remains the sole fallback. Both endpoints must be available
+and declare compatible capabilities and maximum attempt costs. The budget
+covers both calls. Provide the scorer hash, an independent paired quality
+receipt for the exact branch and models, and a quality floor. The trace must
+identify the original provider, model, and `route_branch` for the selected
+span name. Hosted responses and costs are measured only in the application's
+separately authorized validation.
+
+The existing `schedule.concurrent_tools` pass optionally accepts
+`resource_limits`. Provide a reservation reference, the slots reserved for
+this scheduler in each pool, and every selected tool's slot count.
+AgentLoop sizes the global concurrency bound conservatively using the
+largest per-tool demand in each pool. The host must maintain the reservation
+while running the candidate. A capacity check cannot establish correctness
+or a runtime gain.
+
+Configure these pass requests under the existing session `passes` setting.
+The frozen acceptance contract still judges the candidate. The rollout
+size, configuration source, and experiment budget stay explicit in the
+receipts. To reproduce the local batch experiment:
+
+```bash
+python -m scripts.benchmark_batch_pass --out batch-study.json
+```
+
+On a local Windows fixture, increasing the batch size from one to four
+preserved every independently checked item across 12 held-out pairs.
+Mean paired runtime improved by 67.51% (95% interval 65.63% to 69.39%).
+The duplicate-result control failed. Setup including the development probe
+took 147 ms. The synthetic adapter incurs a fixed delay per dispatch, and
+provider costs are unknown.
+[Raw paired batch and failure receipts](evidence/batch-pass-windows-2026-12-15.json)
+
 ## Candidates and receipts
 
 A candidate records:
