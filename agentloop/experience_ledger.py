@@ -15,6 +15,11 @@ from typing import Any
 
 from agentloop.experiment_artifacts import journal_lock, local_path, write_bytes_once
 from agentloop.experiment_types import canonical, fingerprint
+from agentloop.interoperability.validation import (
+    ImportLimits,
+    ImportValidationError,
+    parse_json_bytes,
+)
 from agentloop.interventions import InterventionRecord
 from agentloop.optimization_search import SCHEMA as SEARCH_SCHEMA
 from agentloop.optimization_search import _stable
@@ -23,6 +28,7 @@ RECORD_SCHEMA = "agentloop.optimization_experience/v1"
 SNAPSHOT_SCHEMA = "agentloop.experience_snapshot/v1"
 MAX_RECORDS = 10_000
 MAX_BYTES = 32 * 1024 * 1024
+_SNAPSHOT_LIMITS = ImportLimits(max_json_bytes=MAX_BYTES, max_nodes=256 * MAX_RECORDS + 16)
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}")
 _SHA = re.compile(r"[0-9a-f]{64}")
 _SPLITS = {"tuning", "held_out", "unspecified"}
@@ -198,8 +204,14 @@ def _validate_record(record: Any, project_id: str) -> None:
         raise ExperienceError("native records do not establish selection propensity")
     metrics = _fields(record["measurements"], _MEASUREMENTS, "measurements")
     for key, value in metrics.items():
-        signed = key == "gain_pct" or key.startswith("predicted_")
-        _number(value, key, minimum=None if signed else 0, maximum=1 if key == "quality" else None)
+        normalized_quality = key == "quality" and source["kind"] == "intervention"
+        signed = key in {"gain_pct", "quality"} or key.startswith("predicted_")
+        _number(
+            value,
+            key,
+            minimum=None if signed and not normalized_quality else 0,
+            maximum=1 if normalized_quality else None,
+        )
     outcome = _fields(
         record["outcome"],
         (
@@ -228,14 +240,18 @@ def _validate_record(record: Any, project_id: str) -> None:
         if low is None or high is None or low > high:
             raise ExperienceError("effect interval bounds are invalid")
     if outcome["status"] == "accepted" and (
-        selection["phase"] != "decision"
+        source["kind"] != "optimization_search"
+        or selection["phase"] != "decision"
+        or selection["basis"] != "seeded_search"
+        or scope["split"] != "held_out"
         or not selected
         or outcome["gates_passed"] is not True
+        or outcome["quality_passed"] is not True
         or outcome["effect_passed"] is not True
         or metrics["gain_pct"] is None
         or interval is None
     ):
-        raise ExperienceError("acceptance needs a verified decision and measured effect")
+        raise ExperienceError("acceptance needs a verified held-out decision and measured effect")
     if outcome["status"] == "skipped" and (
         selection["basis"] != "untried"
         or selected
@@ -254,8 +270,8 @@ def _record(
         "experience_id": _record_id(scope_data, source),
         "scope": scope_data,
         "source": source,
-        "versions": versions,
-        "selection": {"propensity": None, **selection},
+        "versions": dict(versions),
+        "selection": {"propensity": None, **deepcopy(selection)},
         "outcome": {
             "status": status,
             "gates_passed": None,
@@ -552,6 +568,7 @@ def build_snapshot(project_id: str, records: Iterable[dict[str, Any]]) -> dict[s
     """Deduplicate records within one project and freeze a deterministic manifest."""
     _identifier(project_id, "project id")
     by_id: dict[str, dict[str, Any]] = {}
+    provenance: dict[tuple[str, str], tuple[str, str, str]] = {}
     for index, record in enumerate(records):
         if index >= MAX_RECORDS:
             raise ExperienceError("snapshot exceeds the record limit")
@@ -560,6 +577,11 @@ def build_snapshot(project_id: str, records: Iterable[dict[str, Any]]) -> dict[s
         identity = record["experience_id"]
         if identity in by_id and by_id[identity] != record:
             raise ExperienceError("conflicting content for the same experience record")
+        source, scope = record["source"], record["scope"]
+        receipt = (source["kind"], source["receipt_id"])
+        binding = (source["sha256"], scope["application_id"], scope["evidence_kind"])
+        if provenance.setdefault(receipt, binding) != binding:
+            raise ExperienceError("conflicting provenance for the same native receipt")
         by_id[identity] = record
     _check_splits(ExperienceScope(**record["scope"]) for record in by_id.values())
     manifest = {
@@ -609,8 +631,10 @@ def read_snapshot(
             encoded = stream.read(MAX_BYTES + 1)
         if len(encoded) > MAX_BYTES:
             raise ExperienceError("snapshot exceeds the byte limit")
-        payload = json.loads(encoded)
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
+        payload = parse_json_bytes(encoded, _SNAPSHOT_LIMITS)
+    except ImportValidationError as error:
+        raise ExperienceError(f"invalid experience snapshot JSON: {error}") from error
+    except OSError:
         raise ExperienceError("cannot read experience snapshot") from None
     checked = import_snapshot(payload, project_id=project_id)
     if checked["snapshot_sha256"] != snapshot_sha256:
