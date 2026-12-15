@@ -34,6 +34,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _SHAPES = ("serial", "fanout")
 _MODES = ("baseline", "noop", "reuse_report", "instrumented")
 _SCHEMA = "agentloop.self_profile/v1"
+_MAX_RECORDED_TRACE_BYTES = 8 * 1024 * 1024
 
 
 def _sha(data: bytes) -> str:
@@ -160,10 +161,13 @@ def _order(index: int, repetition: int) -> tuple[str, ...]:
     return order if repetition % 2 == 0 else order[::-1]
 
 
-def _attempt(root, relative, source, size, expected, mode, *, memory=False):
+def _attempt(root, relative, source, size, expected, mode, *, memory=False, input_kind="synthetic"):
     row: dict[str, Any] = {"mode": mode, "status": "running", "metrics": {}}
     observed = (
-        AgentTrace("agentloop-self-profile", metadata={"synthetic": True, "condition": mode})
+        AgentTrace(
+            "agentloop-self-profile",
+            metadata={"synthetic": input_kind == "synthetic", "condition": mode},
+        )
         if mode == "instrumented"
         else None
     )
@@ -198,13 +202,39 @@ def _attempt(root, relative, source, size, expected, mode, *, memory=False):
     return row
 
 
-def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
-    if (
+def _fixture_inputs(sizes, traces):
+    if traces is None:
+        for shape in _SHAPES:
+            for size in sizes:
+                source = (canonical(_trace_fixture(shape, size).to_dict()) + "\n").encode("utf-8")
+                yield f"{shape}-{size}", shape, size, source
+        return
+
+    seen = set()
+    for index, path in enumerate(traces, 1):
+        with Path(path).open("rb") as stream:
+            source = stream.read(_MAX_RECORDED_TRACE_BYTES + 1)
+        if len(source) > _MAX_RECORDED_TRACE_BYTES:
+            raise ValueError("recorded trace exceeds the 8 MiB fixture limit")
+        digest = _sha(source)
+        if digest in seen:
+            raise ValueError("recorded traces must have distinct contents")
+        seen.add(digest)
+        size = len(AgentTrace.from_dict(json.loads(source)).events)
+        if not 1 <= size <= 2048:
+            raise ValueError("a recorded trace must have between 1 and 2048 events")
+        yield f"recorded-{index:02d}", "recorded", size, source
+
+
+def run(out, *, source_revision, sizes=(32, 128), traces=None, repetitions=4, memory=False):
+    if traces is None and (
         len(set(sizes)) != len(sizes)
         or not 2 <= len(sizes) <= 4
         or any(type(size) is not int or not 8 <= size <= 2048 for size in sizes)
     ):
         raise ValueError("use two to four distinct trace sizes from 8 to 2048")
+    if traces is not None and not 2 <= len(traces) <= 8:
+        raise ValueError("provide two to eight recorded traces")
     if type(repetitions) is not int or not 2 <= repetitions <= 20 or repetitions % 2:
         raise ValueError("use an even repetition count from 2 to 20 for counterbalancing")
     package_sources = _verify_source(source_revision)
@@ -212,29 +242,27 @@ def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
     root = Path(out).resolve()
     root.mkdir(parents=True, exist_ok=False)
     write_bytes_once(root, "proposal.diff", proposal)
+    input_kind = "synthetic" if traces is None else "recorded"
+    fixtures = []
+    for case_id, shape, size, source in _fixture_inputs(sizes, traces):
+        relative = f"fixtures/{case_id}.json"
+        write_bytes_once(root, relative, source)
+        fixtures.append(
+            {
+                "case": case_id,
+                "shape": shape,
+                "spans": size,
+                "trace": relative,
+                "sha256": _sha(source),
+            }
+        )
     contract = AcceptanceContract(
         min_improvement_pct=5,
         min_quality=1,
         required_checks=("analysis", "ir", "timing_sensitivity", "html", "contract"),
         repetitions=repetitions,
-        min_tasks=len(sizes) * len(_SHAPES),
+        min_tasks=len(fixtures),
     )
-    fixtures = []
-    for shape in _SHAPES:
-        for size in sizes:
-            case_id = f"{shape}-{size}"
-            source = (canonical(_trace_fixture(shape, size).to_dict()) + "\n").encode("utf-8")
-            relative = f"fixtures/{case_id}.json"
-            write_bytes_once(root, relative, source)
-            fixtures.append(
-                {
-                    "case": case_id,
-                    "shape": shape,
-                    "spans": size,
-                    "trace": relative,
-                    "sha256": _sha(source),
-                }
-            )
     write_once(
         root,
         "protocol.json",
@@ -246,6 +274,7 @@ def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
             "agentloop_version": __version__,
             "python": platform.python_version(),
             "platform": platform.platform(),
+            "input_kind": input_kind,
             "fixtures": fixtures,
             "memory": memory,
             "planned_attempts": [
@@ -278,6 +307,7 @@ def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
                     size,
                     expected,
                     mode,
+                    input_kind=input_kind,
                 )
                 for mode in order
             }
@@ -292,7 +322,14 @@ def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
         if memory:
             measurements = {
                 mode: _attempt(
-                    root, f"memory/{case_id}/{mode}", source, size, expected, mode, memory=True
+                    root,
+                    f"memory/{case_id}/{mode}",
+                    source,
+                    size,
+                    expected,
+                    mode,
+                    memory=True,
+                    input_kind=input_kind,
                 )
                 for mode in ("baseline", "reuse_report")
             }
@@ -333,13 +370,17 @@ def run(out, *, source_revision, sizes=(32, 128), repetitions=4, memory=False):
     summary = {
         "schema": _SCHEMA,
         "source_revision": source_revision,
+        "input_kind": input_kind,
         "attempts": attempts,
         "profile_overhead_ms": summarize_values(overhead),
         "memory_attempts": memory_attempts,
         "decisions": decisions,
         "control_qualified": control_qualified,
         "verified": verified,
-        "limits": "One host and synthetic graph fixtures. Memory is Python tracked allocation in separate runs. The proposal is review evidence only.",
+        "limits": (
+            "One host and the selected trace corpus. Recorded inputs are replays. "
+            "Memory is sampled in separate runs as Python allocations. The proposal is review evidence only."
+        ),
     }
     write_once(root, "summary.json", summary)
     return summary
@@ -349,7 +390,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
-    parser.add_argument("--sizes", type=int, nargs="+", default=[32, 128])
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--sizes", type=int, nargs="+", default=[32, 128])
+    inputs.add_argument(
+        "--trace", type=Path, action="append", help="Repeat for 2–8 recorded traces."
+    )
     parser.add_argument("--repetitions", type=int, default=4)
     parser.add_argument("--memory", action="store_true")
     args = parser.parse_args()
@@ -358,6 +403,7 @@ def main():
             args.out,
             source_revision=args.source_revision,
             sizes=args.sizes,
+            traces=args.trace,
             repetitions=args.repetitions,
             memory=args.memory,
         )
