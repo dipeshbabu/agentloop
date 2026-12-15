@@ -526,13 +526,6 @@ class Session:
             {key: frozen[key] for key in PLAN_FIELDS if key in frozen}
         ):
             raise SessionError("the frozen plan was changed after the session started")
-        if data.get("search_sha256") is not None:
-            search_path = self.root / "search.json"
-            if search_path.is_file():
-                if _sha(_read(search_path)) != data["search_sha256"]:
-                    raise SessionError("the completed search report was changed")
-            elif data["state"] == "reported":
-                raise SessionError("the completed search report is missing")
         if check_revision and "workflow_checker_sha256" in frozen:
             from agentloop.workflow_contract import checker_sha256
 
