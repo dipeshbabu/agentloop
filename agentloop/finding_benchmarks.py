@@ -341,6 +341,15 @@ def summarize_finding_benchmark(protocol, result):
     }
 
 
+FINDING_REGRESSION_METRICS = (
+    "false_positive_findings",
+    "negative_cases_with_findings",
+    "missed_opportunities",
+    "unscored_findings",
+    "incomplete_evidence_findings",
+)
+
+
 def compare_finding_benchmarks(protocol, baseline, candidate, *, review_ref=None):
     """Strict zero-regression gate on the same frozen evaluation split.
 
@@ -360,13 +369,7 @@ def compare_finding_benchmarks(protocol, baseline, candidate, *, review_ref=None
         for key in ("error_cases", "missing_cases"):
             if row[key] or previous[key]:
                 incomplete.append({"rule_id": row["rule_id"], "metric": key})
-        for key in (
-            "false_positive_findings",
-            "negative_cases_with_findings",
-            "missed_opportunities",
-            "unscored_findings",
-            "incomplete_evidence_findings",
-        ):
+        for key in FINDING_REGRESSION_METRICS:
             if row[key] > previous[key]:
                 changes.append(
                     {
