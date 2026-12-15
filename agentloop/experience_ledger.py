@@ -26,6 +26,7 @@ from agentloop.optimization_search import _stable
 
 RECORD_SCHEMA = "agentloop.optimization_experience/v1"
 SNAPSHOT_SCHEMA = "agentloop.experience_snapshot/v1"
+BILLING_SCHEMA = "agentloop.observed_attempt_billing/v1"
 MAX_RECORDS = 10_000
 MAX_BYTES = 32 * 1024 * 1024
 _SNAPSHOT_LIMITS = ImportLimits(max_json_bytes=MAX_BYTES, max_nodes=256 * MAX_RECORDS + 16)
@@ -299,6 +300,18 @@ def _bounded_list(value, field, limit=MAX_RECORDS):
     return value
 
 
+def _observed_billing(attempt: dict[str, Any]) -> float | None:
+    """Read only explicit host billing evidence from the original search receipt."""
+    receipt = attempt.get("receipt")
+    billing = receipt.get("agentloop.observed_billing") if isinstance(receipt, dict) else None
+    if billing is None:
+        return None
+    _fields(billing, ("schema", "cost_usd"), "observed attempt billing")
+    if billing["schema"] != BILLING_SCHEMA:
+        raise ExperienceError("unsupported observed attempt billing schema")
+    return _number(billing["cost_usd"], "observed attempt billing cost", minimum=0)
+
+
 def from_search_report(
     report: dict[str, Any],
     *,
@@ -410,6 +423,7 @@ def from_search_report(
                 metrics={
                     "runtime_ms": measured.get("runtime_ms"),
                     "quality": measured.get("quality"),
+                    "observed_cost_usd": _observed_billing(item),
                     "reported_cost_usd": item.get("cost_usd"),
                     "evaluation_s": item.get("evaluation_s"),
                 },

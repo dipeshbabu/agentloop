@@ -6,6 +6,7 @@ import pytest
 
 from agentloop.acceptance import AcceptanceContract
 from agentloop.experience_ledger import (
+    BILLING_SCHEMA,
     ExperienceError,
     ExperienceScope,
     build_snapshot,
@@ -36,6 +37,8 @@ def _rows(
     application="assistant",
     multigroup=False,
     cancelled=False,
+    billed=None,
+    fail_tuning=False,
 ):
     stop = threading.Event()
     tuning = f"{name}-t"
@@ -53,11 +56,18 @@ def _rows(
         if cancelled and combo:
             stop.set()
         improvement = (50 if case == tuning else gain) if combo else 0
-        return {
+        result = {
             "runtime_ms": 100 - improvement,
             "quality": quality if combo and case != tuning else 1.0,
             "cost_usd": 0.25,
         }
+        if billed is not None:
+            result["receipt"] = {
+                "agentloop.observed_billing": {"schema": BILLING_SCHEMA, "cost_usd": billed}
+            }
+        if fail_tuning and combo and case == tuning:
+            result["status"] = "error"
+        return result
 
     report = run_search(spec, evaluate, cancel=stop)
     scope = ExperienceScope("project", application, group or name, "held_out", evidence)
@@ -120,6 +130,127 @@ def test_faster_but_incorrect_never_supplies_a_positive_label():
     cohort = next(iter(model["cohorts"].values()))
     assert cohort["success"]["mean_group_rate"] == 0
     assert cohort["measured_gain_pct"]["median"] == 50
+
+
+def test_resources_group_attempts_and_keep_reported_cost_out_of_the_bill():
+    training = _snapshot(
+        _rows("train1", billed=0.0),
+        _rows("train2", billed=0.5),
+        _rows("train3", billed=None),
+        _rows("train4", billed=99, framework=None),
+    )
+    model = fit_outcome_model(
+        training, project_id="project", min_groups=2, include_attempt_resources=True
+    )
+    assert model["schema"] == "agentloop.outcome_model/v2"
+    assert model["state"] == "inactive"
+    assert model["attempt_resource_exclusions"] == {"unknown_context": 10}
+    candidate = next(
+        row
+        for row in model["attempt_resource_cohorts"].values()
+        if row["phase"] == "held_out" and row["action_ids"]
+    )
+    assert candidate["metrics"]["trace_duration_ms"]["distribution"]["median"] == 50
+    billing = candidate["metrics"]["observed_cost_usd"]
+    assert (billing["known_attempts"], billing["missing_attempts"], billing["known_groups"]) == (
+        8,
+        4,
+        2,
+    )
+    assert billing["distribution"]["median"] == 0.25
+    assert all(
+        row["measurements"]["observed_cost_usd"] is None
+        for row in training["records"]
+        if row["scope"]["task_group_id"].startswith("train3")
+    )
+    scores = evaluate_outcome_model(
+        training,
+        _snapshot(_rows("test1", billed=0.75), _rows("test2", billed=0.5, model="new-model")),
+        project_id="project",
+        min_groups=2,
+        include_attempt_resources=True,
+    )
+    assert scores["artifact_sha256"] == model["artifact_sha256"]
+    assert scores["attempt_resource_scores"]["observed_cost_usd"]["mae"] == 0.5
+    assert scores["attempt_resource_scores"]["observed_cost_usd"]["abstained_attempts"] == 10
+    assert scores["attempt_resource_scores"]["trace_duration_ms"]["mae"] == 0
+
+
+def test_failed_attempts_retain_observed_billing_and_unknown_duration():
+    rows = [_rows(f"fail{i}", billed=0.125, fail_tuning=True) for i in range(2)]
+    model = fit_outcome_model(
+        _snapshot(*rows), project_id="project", min_groups=2, include_attempt_resources=True
+    )
+    candidate = next(
+        row for row in model["attempt_resource_cohorts"].values() if row["phase"] == "single"
+    )
+    assert candidate["by_outcome"] == {"failed": 2}
+    assert candidate["metrics"]["trace_duration_ms"]["distribution"] is None
+    assert candidate["metrics"]["trace_duration_ms"]["missing_attempts"] == 2
+    assert candidate["metrics"]["observed_cost_usd"]["distribution"]["median"] == 0.125
+
+
+def test_negative_observed_billing_is_invalid():
+    with pytest.raises(ExperienceError, match="observed attempt billing cost"):
+        _rows("invalid", billed=-0.15)
+
+
+def test_frozen_gain_forecasts_compare_all_methods_on_the_same_held_out_rows():
+    train1, train2 = _rows("train1"), _rows("train2")
+    test1, test2 = _rows("test1", gain=25), _rows("test2")
+    forecasts = {
+        train1[-1]["experience_id"]: 100,
+        train2[-1]["experience_id"]: 100,
+        test1[-1]["experience_id"]: 50,
+    }
+    score = evaluate_outcome_model(
+        _snapshot(train1, train2),
+        _snapshot(test1, test2),
+        project_id="project",
+        min_groups=2,
+        gain_forecasts=forecasts,
+    )
+    assert score["schema"] == "agentloop.outcome_model_scores/v2"
+    comparison = score["gain_forecast_comparison"]
+    assert comparison["forecasts_sha256"] == fingerprint(forecasts)
+    assert comparison["training_group_count"] == 2
+    assert comparison["matched_decision_count"] == comparison["matched_group_count"] == 1
+    assert comparison["exclusions"] == {"missing_or_nonpositive_forecast": 1}
+    assert comparison["scores"] == {
+        "heuristic_mae_pct": 25,
+        "conditioned_mae_pct": 0,
+        "outcome_model_mae_pct": 25,
+        "conditioned_interval_coverage": 1,
+    }
+
+
+def test_conditioned_forecasts_cannot_learn_support_from_repeated_tasks_or_holdout():
+    repeated1, repeated2 = (_rows(f"repeated{i}", group="repeat") for i in (1, 2))
+    training_without_forecast = _rows("missing")
+    holdout = _rows("heldout")
+    forecasts = {batch[-1]["experience_id"]: 50 for batch in (repeated1, repeated2, holdout)}
+    score = evaluate_outcome_model(
+        _snapshot(repeated1, repeated2, training_without_forecast),
+        _snapshot(holdout),
+        project_id="project",
+        min_groups=2,
+        gain_forecasts=forecasts,
+    )
+    comparison = score["gain_forecast_comparison"]
+    assert comparison["training_group_count"] == 1
+    assert comparison["matched_decision_count"] == 0
+    assert comparison["scores"] is None
+    assert comparison["exclusions"] == {"unsupported_conditioned_cohort": 1}
+
+
+@pytest.mark.parametrize("key,value", [("unknown", 10), ("known", float("inf"))])
+def test_gain_forecasts_reject_unknown_decisions_and_nonfinite_values(key, value):
+    training, holdout = _rows("train"), _rows("test")
+    forecasts = {training[-1]["experience_id"] if key == "known" else key: value}
+    with pytest.raises(ExperienceError, match="unknown decision or invalid percentage"):
+        evaluate_outcome_model(
+            _snapshot(training), _snapshot(holdout), project_id="project", gain_forecasts=forecasts
+        )
 
 
 def test_training_and_scoring_weight_groups_equally():

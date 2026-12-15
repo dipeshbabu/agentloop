@@ -89,6 +89,23 @@ source of evidence until resume can produce a search report.
 
 The native search receipt's `cost_usd` can come from a trace-derived estimate,
 so the ledger preserves it as `reported_cost_usd` with observed billing unknown.
+If the trusted host evaluator can account for the complete bill for an
+attempt, it can include this entry in its native result's `receipt` mapping:
+
+```python
+{
+    "agentloop.observed_billing": {
+        "schema": "agentloop.observed_attempt_billing/v1",
+        "cost_usd": actual_billed_amount,
+    }
+}
+```
+
+The native report digest binds this entry to its attempt. The ledger copies
+it into `observed_cost_usd`, including an explicit zero or a bill for a failed
+attempt. Leave the entry out when billing is partial or unknown. Keep trace
+pricing and unverified charges in the usual `cost_usd` field.
+
 The search's reported `evaluation_s` is elapsed time for the evaluator call.
 In a resumed session a call can replay an existing receipt. Use an original
 measurement to estimate actual experiment overhead for resumed work.
