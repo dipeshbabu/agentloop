@@ -51,6 +51,8 @@ trace, study, receipt, API and database schema versions.
   review per-case gains and regressions from a separate detector revision.
 - Memoization cache reviews can prioritize allowlisted trials using pinned,
   scope-matched native session history.
+- The self-profile harness can compare pinned revisions across native trace
+  ingestion, analysis, and search bookkeeping with paired verification.
 
 ### Fixed
 
