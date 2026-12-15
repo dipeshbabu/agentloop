@@ -205,7 +205,15 @@ def test_mcp_session_tools_stay_inside_the_root(tmp_path):
 
 
 def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
-    config = verifying(tmp_path, needed=False)
+    launched = tmp_path / "runner-launched"
+    config = build(
+        tmp_path,
+        runner=[
+            "{python}",
+            "-c",
+            f"from pathlib import Path; import time; Path({str(launched)!r}).touch(); time.sleep(60)",
+        ],
+    )
     server = Server(tmp_path, allow_execution=True, timeout_s=600)
     plan = call(server, "session_plan", {"config": config.name, "out": "out"})
     approval = plan["result"]["structuredContent"]["result"]["plan_id"]
@@ -218,18 +226,21 @@ def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
     worker = threading.Thread(target=run)
     worker.start()
     deadline = time.monotonic() + 60
-    while not (tmp_path / "out/journal.jsonl").exists() and time.monotonic() < deadline:
+    while not launched.is_file() and worker.is_alive() and time.monotonic() < deadline:
         time.sleep(0.05)
     server.handle({"jsonrpc": "2.0", "method": "notifications/cancelled",
                    "params": {"requestId": 7}})  # fmt: skip
     worker.join(120)
+    assert launched.is_file(), "the runner must launch before testing cancellation"
     assert not worker.is_alive() and outcome["response"] is None
     deadline = time.monotonic() + 60
-    while session_status(tmp_path / "out")["state"] == "frozen" and time.monotonic() < deadline:
-        if session_status(tmp_path / "out")["interrupted"]:
+    status = session_status(tmp_path / "out")
+    while not status["interrupted"] and time.monotonic() < deadline:
+        if status["finished"]:
             break
         time.sleep(0.1)
-    assert session_status(tmp_path / "out")["finished"] is False
+        status = session_status(tmp_path / "out")
+    assert status["interrupted"] == "cancelled" and status["finished"] is False
 
 
 def test_a_baseline_cancelled_midway_is_interrupted_and_resumable(tmp_path):
