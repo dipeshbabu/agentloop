@@ -186,9 +186,16 @@ class AttemptFailedError(Exception):
     Any other exception is a failure of unknown cost.
     """
 
-    def __init__(self, reason: str, *, cost_usd: float | None = None) -> None:
+    def __init__(
+        self,
+        reason: str,
+        *,
+        cost_usd: float | None = None,
+        receipt: Mapping[str, Any] | None = None,
+    ) -> None:
         super().__init__(reason)
         self.cost_usd = cost_usd
+        self.receipt = receipt
 
 
 @dataclass(frozen=True)
@@ -423,6 +430,8 @@ class _Runner:
         except AttemptFailedError as error:
             record.update(status="failed", reason=str(error)[:500])
             reported_cost = error.cost_usd
+            if isinstance(error.receipt, Mapping):
+                record["receipt"] = json.loads(json.dumps(error.receipt, default=str))
         except _AttemptIntegrityError:
             raise
         except Exception as error:  # noqa: BLE001 - every failure is retained as evidence
