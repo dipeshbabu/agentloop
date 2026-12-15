@@ -56,6 +56,7 @@ Copy it into your agent's skills directory.
 | `session_plan` | A dry-run [optimization session](OPTIMIZATION_SESSION.md) plan and its `plan_id` | No |
 | `session_status` | A session's state, progress and whether its records are intact | No |
 | `session_report` | A session's verdict and evidence, and `verified_improvement` | No |
+| `policy_evaluate` | The [offline evaluation report](OFFLINE_POLICY_EVALUATION.md) for frozen policy artifacts | No |
 | `execute_candidate` | The candidate validated in a temporary git worktree | Only a temporary worktree, which is then removed. Off by default. |
 | `session_run` | Runs an approved session plan to a verdict | The session directory and temporary worktrees. Off by default. |
 | `session_resume` | Continues an interrupted session | The same. Off by default. |
@@ -67,6 +68,14 @@ and reports accepted or rejected. Your checkout itself is never edited. The
 command gets a minimal environment, without your credentials, and runs on this
 machine as you: the worktree is not a sandbox. See
 [executing a candidate](TRANSFORMATIONS.md#executing-a-candidate).
+
+### Offline policy evaluation
+
+Pass three workspace-relative JSON paths as `protocol`, `policy`, and
+`evidence` to `policy_evaluate`. It uses the same parser and evaluator as
+`agentloop policy evaluate`. It returns the report for fixture replay or logged
+policy evidence, including unsupported outcomes and their reasons. This tool is
+available on the default read-only server and returns no promotion approval.
 
 ### Sessions
 

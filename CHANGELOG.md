@@ -9,6 +9,9 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- The read-only MCP server can evaluate frozen offline policies using the same
+  workspace-local evidence format as the policy CLI.
+
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.
