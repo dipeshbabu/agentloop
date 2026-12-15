@@ -460,10 +460,14 @@ def flow_obligations(
         reasons.append("the target operation needs unambiguous declared alignment")
     if record and record["issues"]:
         reasons.append("the target run has incomplete or conflicting control-flow evidence")
+    if record and record["outcome"]["value"] != "completed":
+        reasons.append("the target trace needs a completed execution")
     if not paths:
         reasons.append("no declared path contains the target operation")
     if any(not document["coverage"][path]["supported_runs"] for path in paths):
         reasons.append("an affected path has no supported observation")
+    if any(run["path_id"] in paths and run["issues"] for run in document["runs"]):
+        reasons.append("an affected path also has conflicting or incomplete observations")
     if declaration and any(
         count and declaration["loops"][loop]["maximum"] is None
         for path in affected

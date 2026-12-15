@@ -91,6 +91,7 @@ def test_missing_branch_abstains_and_failure_and_cancellation_are_retained():
     audit = observation("audit", ["check", "audit"], ["enter", "long", "finish"])
     full = build_multi_run_ir([early, audit, failure, canceled], declaration=model)
     assert flow_obligations(full, early.trace, "span0")["eligible"] is True
+    assert flow_obligations(full, canceled.trace, "span0")["eligible"] is False
     for key in ("edges", "paths", "operations", "observable"):
         model[key].reverse()
     assert build_multi_run_ir([canceled, failure, audit, early], declaration=model) == full
@@ -193,6 +194,17 @@ def test_observed_dependency_changes_within_a_path_make_the_model_unsupported():
         "dependencies disagree" in reason
         for reason in flow_obligations(ir, first.trace, "span1")["reasons"]
     )
+
+
+def test_one_supported_path_observation_does_not_hide_a_conflicting_run():
+    valid = observation("valid", ["check", "audit"], ["enter", "long", "finish"])
+    broken = observation("broken", ["check", "audit"], ["enter", "long", "finish"])
+    broken.trace.events[1].metadata["depends_on"] = ["missing-span"]
+    ir = build_multi_run_ir([valid, broken], declaration=branches())
+    assert ir["coverage"]["audit_required"]["supported_runs"] == 1
+    result = flow_obligations(ir, valid.trace, "span1")
+    assert not result["eligible"]
+    assert "an affected path also has conflicting or incomplete observations" in result["reasons"]
 
 
 def test_undeclared_observation_paths_are_retained_without_authorizing_a_change():
