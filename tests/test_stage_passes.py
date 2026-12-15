@@ -341,3 +341,91 @@ def test_the_stage_passes_are_registered_and_versioned():
         assert contracts[pass_id]["applies_to"] == applies_to
         assert contracts[pass_id]["kind"] == "config"
         assert "never accepted from equal digests" in contracts[pass_id]["validation"]
+
+
+@pytest.mark.parametrize(
+    ("case", "expected", "witness"),
+    [
+        ("keyed", "proved", None),
+        ("unversioned", "counterexample", "data_version"),
+        ("static", "counterexample", "data_version"),
+        ("scope", "counterexample", "request_authorization"),
+        ("different_result", "counterexample", "deterministic_result"),
+        ("incomplete", "unknown", None),
+    ],
+)
+def test_bounded_reuse_proof_matches_versioned_request_cache(repo, case, expected, witness):
+    from dataclasses import asdict, replace
+
+    from agentloop.bounded_proofs import BoundedProof, ReuseCall, ReuseModel
+    from agentloop.request_reuse import request_scope, reusable
+    from agentloop.resource_effects import (
+        SCOPE_KEY,
+        EffectDeclaration,
+        EffectObservation,
+        ResourceGuard,
+        ResourceScope,
+        build_resource_contract,
+    )
+
+    trace = reuse_trace()
+    spans = [event.event_id for event in trace.events]
+    scope = ResourceScope("app", "team", "req", "reader")
+    trace.metadata[SCOPE_KEY] = asdict(scope)
+    receipt = build_resource_contract(
+        trace,
+        scope,
+        resources={},
+        declarations={key: EffectDeclaration(external=False, idempotent=True) for key in spans},
+        observations={
+            key: EffectObservation(external=False, complete=True, repeated_effect=False)
+            for key in spans
+        },
+    )
+    request = reuse_request(trace, data_version="static" if case == "static" else "keyed")
+    affected = request["finding"]["affected_spans"]
+    first = ReuseCall(affected[0], "req", "reader", "sku", "v1", "old", "partition", "reader", "v1")
+    repeat = replace(first, span=affected[1])
+    changed = replace(first, span=affected[2], data_version="v2", key_version="v2", result="new")
+    if case == "scope":
+        changed = replace(changed, request="different", authorization="other")
+    if case == "unversioned":
+        changed = replace(changed, key_version=None)
+    if case == "static":
+        first, repeat, changed = (
+            replace(row, key_version=None) for row in (first, repeat, changed)
+        )
+    if case == "different_result":
+        repeat = replace(repeat, result="wrong")
+    scenario = (first, repeat, changed) if case != "incomplete" else (first, repeat)
+    model = BoundedProof(ReuseModel("reference-table-v1", True, (scenario,)))
+    candidate = propose(
+        default_registry(), "stage.request_local_reuse", request, repo=repo, trace=trace,
+        effect_contract=ResourceGuard(receipt, scope), bounded_proof=model,
+    )  # fmt: skip
+    proof = candidate["evidence"]["bounded_proof"]
+    assert proof["status"] == expected, proof
+    if witness:
+        assert proof["counterexample"]["invariant"] == witness
+    if case != "keyed":
+        assert candidate["status"] == "abstained"
+        return
+
+    assert candidate["status"] == "proposed" and candidate["evidence"]["measured"] is None
+    fixture = {"v1": {"sku": "old"}, "v2": {"sku": "new"}}
+    version = "v1"
+    calls = 0
+
+    @reusable(tool="lookup", version="test-v1", effect="read", data_version=lambda: version)
+    def lookup(key):
+        nonlocal calls
+        calls += 1
+        return fixture[version][key]
+
+    observed = []
+    with request_scope("req", auth_scope="reader"):
+        for row in scenario:
+            version = row.data_version
+            observed.append(lookup(row.input_key))
+    assert observed == [fixture[row.data_version][row.input_key] for row in scenario]
+    assert observed == [row.result for row in scenario] and calls == 2

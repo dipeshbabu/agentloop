@@ -289,6 +289,28 @@ path metadata and is intended for trusted workspaces. It does not enforce
 filesystem isolation or transactional reads. Independently validate quality and
 performance before adopting a proposed change.
 
+### Bounded deterministic checks
+
+For read-only tool scheduling and request-local reuse, a Python host can pass
+`bounded_proof=BoundedProof(model)` alongside its resource guard. Supply an
+opaque reference for the host assumptions and a finite input domain.
+`ScheduleModel` uses named outputs for each affected span in each snapshot.
+It checks dependency order and result order across possible completions.
+`ReuseModel` uses ordered `ReuseCall` records to check request and
+authorization isolation, freshness, deterministic outputs, and cache hits.
+
+A receipt records the host assumptions, input-domain hash, native execution IR
+hash, candidate digest, checked transitions, and either a scoped result, a
+counterexample, or a reason the checker could not decide. Replay requires
+the same model and current resource guard. Check limits and unsupported
+cases cause abstention.
+
+These checks cover the finite host model of successful, read-only calls.
+They assume the declared snapshots and key wiring accurately describe the
+application. Measure correctness and performance independently on held-out
+tasks. The checker does not establish correctness for arbitrary Python,
+unobserved side effects, or stochastic model outputs.
+
 ## Candidates and receipts
 
 A candidate records:
