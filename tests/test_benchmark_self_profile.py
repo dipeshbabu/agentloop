@@ -84,3 +84,25 @@ def test_keeps_failed_attempts_and_rejects_mismatched_reports(tmp_path, pinned_s
     assert report["profile_overhead_ms"]["missing_count"] == 8
     assert not report["verified"]
     assert report["decisions"]["reuse_report"]["verdict"] == "rejected"
+
+
+def test_profiles_exact_recorded_bytes(tmp_path, pinned_source):
+    paths = [tmp_path / f"case-{size}.json" for size in (8, 9)]
+    for size, path in zip((8, 9), paths, strict=True):
+        trace = profile._trace_fixture("serial", size)
+        path.write_bytes(json.dumps(trace.to_dict(), indent=2).encode("utf-8"))
+
+    out = tmp_path / "recorded-profile"
+    report = profile.run(out, source_revision=pinned_source, traces=paths, repetitions=2)
+    protocol = json.loads((out / "protocol.json").read_bytes())
+    assert report["input_kind"] == protocol["input_kind"] == "recorded"
+    assert protocol["contract"]["min_tasks"] == 2
+    assert len(report["attempts"]) == 4
+    for fixture, original in zip(protocol["fixtures"], paths, strict=True):
+        assert (out / fixture["trace"]).read_bytes() == original.read_bytes()
+    for row in report["attempts"]:
+        assert all(arm["metrics"]["quality"] == 1 for arm in row["measurements"].values())
+        capture = json.loads((out / row["measurements"]["instrumented"]["profile"]).read_bytes())
+        assert capture["metadata"]["synthetic"] is False
+    with pytest.raises(ValueError, match="distinct contents"):
+        list(profile._fixture_inputs((), [paths[0], paths[0]]))

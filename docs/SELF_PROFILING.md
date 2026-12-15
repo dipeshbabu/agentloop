@@ -19,9 +19,19 @@ an optimization plan, and renders HTML. The instrumented arm writes a native
 AgentLoop trace with these stages as spans. Memory samples run separately and
 track peak Python allocations.
 
+To time the analyzer on existing native captures, repeat `--trace` for two to
+eight distinct JSON files. Each file can contain up to 2,048 events and occupy
+up to 8 MiB. The driver copies the exact bytes and records their hashes before
+running the comparison. Keep the output private if the traces contain
+application data.
+
+```bash
+uv run --frozen python -m scripts.benchmark_self_profile --source-revision COMMIT --trace first.json --trace second.json --repetitions 8 --memory --out runs/self-profile-recorded
+```
+
 ## The comparison
 
-Each synthetic case has three comparison arms and one profiling arm.
+Each input has three comparison arms and one profiling arm.
 
 | Arm | Behavior |
 | --- | --- |
@@ -53,8 +63,9 @@ traces, including failures up to interruption. `memory/` is available when
 requested. `summary.json` contains the full paired decisions and the
 instrumented-minus-baseline overhead distribution.
 
-This covers a bounded source-checkout analysis path on one host with synthetic
-graphs. Search bookkeeping, storage and service overhead, full process RSS,
+This covers a bounded source-checkout analysis path on one host. Recorded
+traces exercise the analyzer and preserve the original workload's evidence
+class. Search bookkeeping, storage and service overhead, full process RSS,
 cross-revision comparisons, operating costs and application-owned workloads
 remain open. The profiler samples bracket the same work as the uninstrumented
 timing samples. Artifact writing and memory instrumentation have separate
