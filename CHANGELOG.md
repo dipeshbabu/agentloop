@@ -53,6 +53,8 @@ trace, study, receipt, API and database schema versions.
   scope-matched native session history.
 - The self-profile harness can compare pinned revisions across native trace
   ingestion, analysis, and search bookkeeping with paired verification.
+- The chronological retrieval benchmark compares static, empirical, and
+  adaptive ordering across fresh matched-budget learning rounds.
 
 ### Fixed
 
