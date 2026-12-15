@@ -8,7 +8,12 @@ import pytest
 
 from agentloop.finding_benchmark_types import FindingBenchmark
 from agentloop.finding_benchmarks import run_finding_benchmark
-from agentloop.finding_review import review_finding_benchmark
+from agentloop.finding_review import (
+    evaluate_finding_plan,
+    plan_finding_prerequisites,
+    review_finding_benchmark,
+    review_finding_revision,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 CONTENT_CORPUS = EXAMPLES / "finding_benchmark_content_corpus.json"
@@ -115,6 +120,54 @@ def test_removing_a_labeled_false_positive_with_controls(content):
     assert review["target_rule_before"]["false_positive_findings"] == 1
     assert review["target_rule_after"]["false_positive_findings"] == 0
     assert review["target_rule_after"]["recall"] == 1
+
+
+def test_development_plan_freezes_one_proposal_and_evaluation_can_reject_it():
+    source = _read(CONTENT_CORPUS)
+    for case in source["cases"]:
+        if case["id"] == "unchanged-verify-required":
+            case["split"] = "development"
+    corpus = FindingBenchmark(source)
+    development = run_finding_benchmark(corpus, split="development", source_revision="fixture")
+    positive = _case(development["rows"], "unchanged-verify-development")["findings"][0]
+    negative = _case(development["rows"], "unchanged-verify-required")
+    false_positive = deepcopy(positive)
+    false_positive["observations"]["fingerprinted_calls"] = 1
+    negative.update(status="emitted", findings=[false_positive])
+    positive["observations"]["fingerprinted_calls"] = 2
+    plan = plan_finding_prerequisites(corpus, development)
+    assert plan["selected"] == "unchanged-output-min-two"
+    evaluation = run_finding_benchmark(corpus, split="evaluation", source_revision="fixture")
+    review = evaluate_finding_plan(corpus, evaluation, plan)
+    assert review["development_plan_sha256"] == plan["sha256"]
+    assert review["proposal"]["status"] == "regressed"
+    with pytest.raises(ValueError, match="development split"):
+        plan_finding_prerequisites(corpus, evaluation)
+    with pytest.raises(ValueError, match="changed after freezing"):
+        evaluate_finding_plan(corpus, evaluation, {**plan, "selected": None})
+    with pytest.raises(ValueError, match="frozen corpus, revision, and policy"):
+        evaluate_finding_plan(corpus, {**evaluation, "source_revision": "different"}, plan)
+
+
+def test_native_revision_audit_recovers_missed_case_and_refuses_offsetting_miss(content):
+    corpus, native = content
+    baseline = deepcopy(native)
+    _case(baseline["rows"], "unchanged-verify-single").update(status="abstained", findings=[])
+    candidate = {**deepcopy(native), "source_revision": "new-revision"}
+    recovered = review_finding_revision(corpus, baseline, candidate)
+    assert recovered["status"] == "labeled_improvement"
+    assert recovered["totals"]["recovered_opportunities"] == 1
+    assert recovered["totals"]["new_misses"] == 0
+    disagreement = review_finding_revision(corpus, baseline, native)
+    assert disagreement["status"] == "same_revision_disagreement"
+    _case(candidate["rows"], "unchanged-verify-batch").update(status="abstained", findings=[])
+    offsetting = review_finding_revision(corpus, baseline, candidate)
+    assert offsetting["native_gate"]["passed"]
+    assert offsetting["status"] == "regressed"
+    assert {row["case_id"] for row in offsetting["changes"]} == {
+        "unchanged-verify-single",
+        "unchanged-verify-batch",
+    }
 
 
 def test_unassessable_observation_is_retained(content):
