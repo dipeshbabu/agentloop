@@ -7,7 +7,6 @@ import hashlib
 import heapq
 import json
 import platform
-import random
 import time
 from pathlib import Path
 from statistics import fmean
@@ -33,8 +32,10 @@ _METRIC = "runtime_ms"
 
 
 def _fixture(seed: int) -> dict[str, Any]:
-    rng = random.Random(seed)
-    records = [(rng.randrange(1_024), index) for index in range(2_048)]
+    records = []
+    for index in range(2_048):
+        digest = hashlib.sha256(f"{seed}:{index}".encode("ascii")).digest()
+        records.append((int.from_bytes(digest[:2], "big") % 1_024, index))
     count = 4 + seed % 8
     remaining = list(records)
     expected = []
