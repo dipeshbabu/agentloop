@@ -306,6 +306,58 @@ def test_review_cache_sizes_keeps_the_source_and_reports_mutually_exclusive_alte
     assert git(repo, "status", "--porcelain") == before
 
 
+def test_memoization_effect_guard_abstains_on_hidden_write_and_replays_known_no_effect(repo):
+    from dataclasses import asdict
+
+    from agentloop.resource_effects import (
+        SCOPE_KEY,
+        EffectDeclaration,
+        EffectObservation,
+        ResourceGuard,
+        ResourceRef,
+        ResourceScope,
+        build_resource_contract,
+    )
+
+    trace, span = traced(repo, "price", PURE)
+    scope = ResourceScope("invoices", "team", "request-1", "reader")
+    trace.metadata[SCOPE_KEY] = asdict(scope)
+    registry = default_registry()
+    request = memo(span)
+    config = {
+        "resources": {"saved": ResourceRef("state", "invoice", "v1", "request")},
+        "declarations": {span: EffectDeclaration(external=False, idempotent=True)},
+    }
+    clean = EffectObservation(external=False, complete=True, repeated_effect=False)
+    assert (
+        propose(registry, MEMOIZE.pass_id, request, repo=repo, trace=trace)["status"] == "proposed"
+    )
+
+    for observation, expected in (
+        (EffectObservation(writes=("saved",), external=False, complete=True, repeated_effect=False),
+         "abstained"),
+        (clean, "proposed"),
+    ):  # fmt: skip
+        receipt = build_resource_contract(trace, scope, observations={span: observation}, **config)
+        guard = ResourceGuard(receipt, scope)
+        candidate = propose(
+            registry, MEMOIZE.pass_id, request, repo=repo, trace=trace, effect_contract=guard
+        )
+        assert candidate["status"] == expected, candidate["reasons"]
+        if expected == "abstained":
+            assert "_after" not in candidate
+            assert any("native trace declaration" in reason for reason in candidate["reasons"])
+    arguments = {
+        "repo": repo,
+        "validation": [sys.executable, "-c", "import agent.pricing"],
+        "trace": trace,
+        "allow_execution": True,
+    }
+    with pytest.raises(TransformationError, match="current resource effect guard"):
+        execute_candidate(candidate, **arguments)
+    assert execute_candidate(candidate, effect_contract=guard, **arguments)["validation_passed"]
+
+
 @pytest.mark.parametrize(
     "sizes",
     [

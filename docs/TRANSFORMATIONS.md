@@ -258,6 +258,37 @@ The candidate's `predicted_savings` is labelled `simulated` and includes
 
 Both passes are version 1.
 
+## Scoped resource effects
+
+Use `agentloop.resource_effects` when a host can observe its tool, database,
+application state, or file accesses. Set `trace.metadata[SCOPE_KEY]` to the
+project, tenant, request, and authorization identifiers from `ResourceScope`.
+Pass each span's `EffectDeclaration` and separate `EffectObservation` to
+`build_resource_contract`. Record an empty observation explicitly for spans
+with no direct effects. Use opaque identifiers for resources, versions, and
+authorization, and keep credentials and resource contents out of the receipt.
+
+Configure known aliases for host resources. Files accept normalized relative
+references under a host-selected root. The host can capture a file version with
+`file_resource_version` at the time of the access. File names that resolve to the
+same inode share an identity, and changed, unavailable, or out-of-root paths
+block the proposal. Supply current snapshot or request versions for non-file
+reads when making the proposal.
+
+Pass `effect_contract=ResourceGuard(receipt, scope, current_versions, workspace)`
+to `propose` and again when replaying through `execute_candidate`. The stricter
+checks bind scheduling, reuse, memoization, stage skipping, context
+deduplication, and retry shadow proposals to their native affected span IDs.
+Incomplete observations, unresolved identities, contradictory effects, and
+potential interference from aliased writes make a proposal abstain. Other
+callers continue to use the existing single-run behavior.
+
+The receipt records host evidence. Coverage outside the host's observation,
+including effects inside external tools, is unknown. The file check samples
+path metadata and is intended for trusted workspaces. It does not enforce
+filesystem isolation or transactional reads. Independently validate quality and
+performance before adopting a proposed change.
+
 ## Candidates and receipts
 
 A candidate records:
