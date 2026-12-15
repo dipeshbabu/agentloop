@@ -43,6 +43,8 @@ trace, study, receipt, API and database schema versions.
   billing by cohort, and compare frozen gain forecasts on matched holdouts.
 - Opt-in adaptive search uses prior evidence to order tuning trials and
   reserves capacity for the frozen held-out verification.
+- Offline learning rounds pin fitting inputs, a fresh paired comparison, and
+  an explicit review in resumable local receipts.
 
 ### Fixed
 
