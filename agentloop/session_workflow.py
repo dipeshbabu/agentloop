@@ -193,6 +193,11 @@ def session_status(directory: str | os.PathLike[str]) -> dict[str, Any]:
         "source_revision": frozen.get("source_revision"),
         "attempts": checked["attempts"] if checked else None,
         "interrupted": data.get("last_stop"),
+        **(
+            {"search_checkpoint": data["last_search_checkpoint"]}
+            if "last_search_checkpoint" in data
+            else {}
+        ),  # fmt: skip
         "integrity": integrity,
         # Resuming needs the frozen commit; a finished session's records don't.
         "checkout_moved": moved,

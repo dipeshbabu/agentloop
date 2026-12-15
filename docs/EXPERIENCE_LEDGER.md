@@ -71,9 +71,21 @@ Records with unspecified provenance remain labeled `unspecified`.
 Failure, cancellation, rejection, no-op, indeterminate decisions, and untried
 single actions remain visible. An untried action has an empty selection and
 unknown outcome measurements. The adapter does not enumerate hypothetical
-combinations. An incomplete outer session without a saved native search report
-continues to retain its evidence in its original session journal and is outside
-this adapter's input contract.
+combinations.
+
+## Import an interrupted search
+
+When an interrupted session returns a `search_checkpoint`, copy its path and
+SHA-256 digest from the response or `agentloop session status`. Read that
+checkpoint instead of `search.json` and use its digest as `expected_sha256`
+in the same `from_search_report` call. A checkpoint has the same frozen case
+split and preserves the incomplete decision. A later resume leaves the
+checkpoint intact.
+
+Use one checkpoint or final report per session when summarizing attempts.
+Successive reports can include the same replayed journal entries. If the
+session stopped before writing a checkpoint, its original journal remains the
+source of evidence until resume can produce a search report.
 
 The native search receipt's `cost_usd` can come from a trace-derived estimate,
 so the ledger preserves it as `reported_cost_usd` with observed billing unknown.

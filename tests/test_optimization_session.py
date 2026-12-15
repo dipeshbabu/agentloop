@@ -12,8 +12,10 @@ from types import SimpleNamespace
 import pytest
 
 from agentloop import optimization_session
+from agentloop.experience_ledger import ExperienceScope, from_search_report
 from agentloop.optimization_session import Session, SessionError, run_session
 from agentloop.pass_proposals import review_cache_sizes
+from agentloop.session_workflow import session_status
 from agentloop.tracer import AgentTrace
 from tests.session_fixture import (
     AGENT,
@@ -360,10 +362,33 @@ with trace_agent""",
     assert len(before) == 3 + 7  # initial diagnostic captures plus the search budget
     assert before[-1] == "h1"
 
+    checkpoint = first["search_checkpoint"]
+    assert session_status(out)["search_checkpoint"] == checkpoint
+    assert not (out / "search.json").exists()
+    path = out / checkpoint["path"]
+    saved = path.read_bytes()
+    search = json.loads(saved)
+    cases = {
+        case: ExperienceScope("project", "app", case, split, "synthetic")
+        for split, field in (("tuning", "tuning_cases"), ("held_out", "held_out_cases"))
+        for case in search["specification"][field]
+    }
+    rows = from_search_report(
+        search,
+        expected_sha256=checkpoint["sha256"],
+        cases=cases,
+        decision_scope=ExperienceScope("project", "app", "round", "held_out", "synthetic"),
+    )
+    by_slot = {row["source"]["slot"]: row for row in rows}
+    assert by_slot["decision"]["outcome"]["status"] == "cancelled"
+    assert by_slot["attempt-6"]["outcome"]["status"] == "cancelled"
+    assert by_slot["attempt-6"]["measurements"]["reported_cost_usd"] is None
+
     resumed = run_session(None, out, resume=True)
     assert resumed["verdict"] == "incomplete"
     assert resumed["budget"]["attempts"] == {"limit": 7, "used": 7}
     assert calls.read_text().splitlines() == before
+    assert path.read_bytes() == saved
 
 
 def test_a_moved_source_revision_refuses_to_resume(tmp_path):

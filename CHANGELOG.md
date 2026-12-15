@@ -9,6 +9,9 @@ trace, study, receipt, API and database schema versions.
 
 ### Added
 
+- Interrupted optimization sessions save immutable search checkpoints that can
+  be imported into the experience ledger before a session finishes.
+
 - Offline policy evaluation for frozen, grouped workloads. Replay complete
   outcome fixtures or evaluate logs with known selection probabilities. Reports
   retain missing evidence, overlap, weight concentration, and clipping results.

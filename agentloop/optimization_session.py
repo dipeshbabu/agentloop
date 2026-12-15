@@ -51,6 +51,8 @@ from pathlib import Path
 from typing import Any
 
 from agentloop.acceptance import AcceptanceContract
+from agentloop.experiment_artifacts import write_once
+from agentloop.experiment_types import fingerprint
 from agentloop.optimization_search import (
     AttemptContext,
     AttemptFailedError,
@@ -341,7 +343,6 @@ PLAN_FIELDS = (
 
 def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
     """Everything a session freezes, and the plan id an approval must match."""
-    from agentloop.experiment_types import fingerprint
     from agentloop.transformations import default_registry
 
     config, repo = load_config(config_path)
@@ -622,8 +623,25 @@ class Session:
                 notify("Searching candidate combinations")
                 search = self._search(workspace, cancel)
                 if search["stop_reason"] in {"cancelled", "interrupted"}:
-                    self._advance("candidates_bound", last_stop=search["stop_reason"])
-                    return {"status": "interrupted", "resume": str(self.root)}
+                    digest = fingerprint(search)
+                    relative = f"checkpoints/{digest}.json"
+                    try:
+                        write_once(self.root, relative, search)
+                    except (OSError, ValueError):
+                        raise SessionError(
+                            "could not save the interrupted search checkpoint"
+                        ) from None
+                    checkpoint = {"path": relative, "sha256": digest}
+                    self._advance(
+                        "candidates_bound",
+                        last_stop=search["stop_reason"],
+                        last_search_checkpoint=checkpoint,
+                    )
+                    return {
+                        "status": "interrupted",
+                        "resume": str(self.root),
+                        "search_checkpoint": checkpoint,
+                    }
                 _write_atomic(self.root / "search.json", search)
                 self._advance("searched", search_sha256=_sha(search))
             notify("Writing the report")
