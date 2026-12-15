@@ -89,3 +89,29 @@ The local fixture exercises two sequential rounds with independently scored
 synthetic outcomes, a rejected trial, and stale or reused evidence. It
 measures workflow behavior. Field benefit and resource costs require their
 own prospective measurements.
+
+## Measure a learning curve
+
+```bash
+uv run --frozen python -m scripts.benchmark_learning_rounds --out runs/learning-curve
+```
+
+This retrieval benchmark freezes three chronological cohorts with new case
+identities and inputs. The first cohort has small rankings. The middle
+cohort increases the required ranking size to test transfer under drift.
+Fresh native attempts provide the evidence for the later round. Each
+selector gets one candidate trial with the same paired evaluation budget.
+
+The benchmark compares a fixed ordering, empirical gain ranking, and the
+adaptive learning round. A fixed heap candidate provides an additional
+reference. No-change and deliberately incorrect controls qualify the
+comparison. The report preserves actual quality failures, accepted and
+rejected gates, calibration scores, measured effort, and each policy's
+first verified trial. Coverage is measured over alternatives independently
+tested in the same cohort.
+
+The cumulative sample result subtracts recorded evidence acquisition and
+selection time for learned policies. Repeated attempts do not increase
+the independent task count. The fixture uses synthetic data and real
+CPU timings with no provider calls. Keep the frozen plan, native reports,
+snapshots, choices, and review receipts together when interpreting results.
