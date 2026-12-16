@@ -7,7 +7,9 @@ import difflib
 import hashlib
 import json
 import platform
-import subprocess  # nosec B404 - fixed, read-only Git commands
+import subprocess  # nosec B404 - read-only Git and the fixed trusted benchmark worker
+import sys
+import time
 import tracemalloc
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -22,10 +24,12 @@ from agentloop.experiment_artifacts import write_bytes_once, write_once
 from agentloop.experiment_types import canonical, fingerprint
 from agentloop.findings import build_diagnosis
 from agentloop.html_report import analysis_to_html
+from agentloop.interoperability.validation import parse_json_bytes
 from agentloop.optimizer import build_optimization_plan
 from agentloop.studies import summarize_values
 from agentloop.timing_sensitivity import timing_sensitivity
 from agentloop.tracer import AgentTrace, bind_trace_context, trace_tool_call
+from agentloop.transformations import validation_environment
 from agentloop.version import __version__
 from scripts.benchmark_graph import synthetic_trace
 from scripts.measure_instrumentation import timed
@@ -41,10 +45,10 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _git(*args: str) -> subprocess.CompletedProcess[str]:
+def _git(*args: str, cwd: Path = _ROOT) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # nosec B603 B607 - static read-only argv, no shell
         ["git", *args],
-        cwd=_ROOT,
+        cwd=cwd,
         check=True,
         capture_output=True,
         text=True,
@@ -69,6 +73,96 @@ def _verify_source(source_revision: str) -> dict[str, str]:
         for relative in _git("ls-files", "--", "agentloop").stdout.splitlines()
         if relative.endswith(".py")
     }
+
+
+def _verify_revision_checkout(checkout: Path, revision: str) -> dict[str, str]:
+    if len(revision) != 40 or any(char not in "0123456789abcdef" for char in revision):
+        raise ValueError("each source revision must be a forty-character Git commit")
+    if _git("rev-parse", "HEAD", cwd=checkout).stdout.strip() != revision:
+        raise ValueError("checked-out HEAD differs from its pinned source revision")
+    folders = ("agentloop", "dashboard")
+    if _git("status", "--porcelain", "--untracked-files=all", "--", *folders, cwd=checkout).stdout:
+        raise ValueError("runtime package files must match their pinned revision")
+    return {
+        relative: _sha((checkout / relative).read_bytes())
+        for relative in _git("ls-files", "--", *folders, cwd=checkout).stdout.splitlines()
+        if relative.endswith(".py")
+    }
+
+
+def _revision_attempt(
+    root, relative, checkout, source, *, worker, instrumented=False, memory=False
+):
+    row: dict[str, Any] = {"status": "failed", "metrics": {}}
+    started = time.perf_counter_ns()
+    argv = [sys.executable, "-I", str(worker), "--checkout", str(checkout), "--trace", str(source)]
+    if instrumented:
+        argv.append("--instrumented")
+    if memory:
+        argv.append("--memory")
+    try:
+        result = subprocess.run(  # nosec B603 - fixed trusted driver, opted-in local source checkout
+            argv,
+            cwd=root,
+            env=validation_environment(),
+            capture_output=True,
+            check=False,
+            timeout=90,
+        )
+        row["subprocess_ms"] = (time.perf_counter_ns() - started) / 1_000_000
+        if result.returncode:
+            row.update(exit_code=result.returncode, stderr_sha256=_sha(result.stderr))
+        else:
+            payload = parse_json_bytes(result.stdout)
+            if (
+                not isinstance(payload, dict)
+                or payload.get("schema") != "agentloop.self_profile_revision_trial/v1"
+                or not isinstance(payload.get("metrics"), dict)
+                or not isinstance(payload.get("hashes"), dict)
+                or not isinstance(payload.get("contract"), dict)
+            ):
+                raise ValueError("worker returned an unsupported trial receipt")
+            elapsed = payload["metrics"].get("elapsed_ms")
+            peak = payload["metrics"].get("peak_python_allocations_bytes")
+            if (
+                type(elapsed) not in (int, float)
+                or elapsed < 0
+                or (memory and (type(peak) is not int or peak < 0))
+                or set(payload["hashes"])
+                != {"trace", "ir", "timing_sensitivity", "analysis", "html", "search"}
+                or set(payload["contract"])
+                != {
+                    "storage_roundtrip",
+                    "complete_analysis",
+                    "operations_preserved",
+                    "search_probe",
+                }
+            ):
+                raise ValueError("worker trial lacks the required measurements or contract checks")
+            row.update(payload, status="ok")
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        row["error_type"] = type(error).__name__
+    except KeyboardInterrupt:
+        row["status"] = "cancelled"
+        raise
+    finally:
+        write_once(root, relative, row)
+    return row
+
+
+def _check_revision_trial(row, reference):
+    if row["status"] == "ok":
+        checks = {
+            "output_equivalent": row["hashes"] == reference.get("hashes"),
+            "contract": bool(row["contract"])
+            and all(value is True for value in row["contract"].values()),
+        }
+        row = {
+            **row,
+            "checks": checks,
+            "metrics": {**row["metrics"], "quality": float(all(checks.values()))},
+        }
+    return row
 
 
 def _trace_fixture(shape: str, size: int) -> AgentTrace:
@@ -226,7 +320,7 @@ def _fixture_inputs(sizes, traces):
         yield f"recorded-{index:02d}", "recorded", size, source
 
 
-def run(out, *, source_revision, sizes=(32, 128), traces=None, repetitions=4, memory=False):
+def _validate_fixture_selection(sizes, traces, repetitions):
     if traces is None and (
         len(set(sizes)) != len(sizes)
         or not 2 <= len(sizes) <= 4
@@ -237,6 +331,169 @@ def run(out, *, source_revision, sizes=(32, 128), traces=None, repetitions=4, me
         raise ValueError("provide two to eight recorded traces")
     if type(repetitions) is not int or not 2 <= repetitions <= 20 or repetitions % 2:
         raise ValueError("use an even repetition count from 2 to 20 for counterbalancing")
+
+
+def run_revision_comparison(
+    out,
+    *,
+    source_revision: str,
+    candidate_checkout: Path,
+    candidate_revision: str,
+    sizes=(32, 128),
+    traces=None,
+    repetitions=4,
+    memory=False,
+):
+    """Measure pinned, trusted revisions with the same independent worker and fixtures."""
+    _validate_fixture_selection(sizes, traces, repetitions)
+    candidate = candidate_checkout.resolve()
+    sources = {
+        "baseline": _verify_revision_checkout(_ROOT, source_revision),
+        "candidate": _verify_revision_checkout(candidate, candidate_revision),
+    }
+    worker = Path(__file__).with_name("self_profile_revision_worker.py").resolve()
+    worker_sha = _sha(worker.read_bytes())
+    modes = ("baseline", "noop", "candidate", "instrumented")
+    root = Path(out).resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    fixtures = {}
+    for case_id, _, _, contents in _fixture_inputs(sizes, traces):
+        relative = f"fixtures/{case_id}.json"
+        write_bytes_once(root, relative, contents)
+        fixtures[case_id] = (relative, _sha(contents))
+    contract = AcceptanceContract(
+        5,
+        min_quality=1,
+        min_tasks=len(fixtures),
+        repetitions=repetitions,
+        required_checks=("output_equivalent", "contract"),
+    )
+    write_once(
+        root,
+        "protocol.json",
+        {
+            "schema": "agentloop.self_profile_revision_comparison/v1",
+            "baseline_revision": source_revision,
+            "candidate_revision": candidate_revision,
+            "package_sources_sha256": sources,
+            "harness_sha256": _sha(Path(__file__).read_bytes()),
+            "worker_sha256": worker_sha,
+            "fixtures": fixtures,
+            "contract": contract.frozen(),
+            "platform": platform.platform(),
+            "python": platform.python_version(),
+            "memory": memory,
+        },
+    )
+    references = {}
+    for case_id, (relative, digest) in fixtures.items():
+        source = root / relative
+        if _sha(source.read_bytes()) != digest:
+            raise ValueError("frozen revision fixture changed")
+        references[case_id] = _revision_attempt(
+            root, f"references/{case_id}.json", _ROOT, source, worker=worker
+        )
+    pairs = []
+    memory_rows = []
+    for index, (case_id, (relative, digest)) in enumerate(fixtures.items()):
+        source = root / relative
+        reference = references[case_id]
+        if reference["status"] != "ok":
+            continue
+        order = modes[index % len(modes) :] + modes[: index % len(modes)]
+        for repetition in range(repetitions):
+            if _sha(source.read_bytes()) != digest or _sha(worker.read_bytes()) != worker_sha:
+                raise ValueError("frozen fixture or revision worker changed")
+            trial_order = order if repetition % 2 == 0 else order[::-1]
+            trials = {}
+            for mode in trial_order:
+                sample = _revision_attempt(
+                    root,
+                    f"attempts/{case_id}/{repetition:02d}/{mode}.json",
+                    candidate if mode == "candidate" else _ROOT,
+                    source,
+                    worker=worker,
+                    instrumented=mode == "instrumented",
+                )
+                trials[mode] = _check_revision_trial(sample, reference)
+            pairs.append(
+                {"case": case_id, "repetition": repetition, "order": trial_order, "trials": trials}
+            )
+        if memory:
+            for mode, checkout in (("baseline", _ROOT), ("candidate", candidate)):
+                sample = _revision_attempt(
+                    root,
+                    f"memory/{case_id}/{mode}.json",
+                    checkout,
+                    source,
+                    worker=worker,
+                    memory=True,
+                )
+                memory_rows.append(
+                    {
+                        "case": case_id,
+                        "mode": mode,
+                        "result": _check_revision_trial(sample, reference),
+                    }
+                )
+    if sources != {
+        "baseline": _verify_revision_checkout(_ROOT, source_revision),
+        "candidate": _verify_revision_checkout(candidate, candidate_revision),
+    }:
+        raise ValueError("a runtime revision changed during the comparison")
+    decisions = {
+        mode: evaluate_acceptance(
+            contract,
+            [
+                {
+                    "case": pair["case"],
+                    "repetition": pair["repetition"],
+                    "baseline": pair["trials"]["baseline"],
+                    "candidate": pair["trials"][mode],
+                }
+                for pair in pairs
+            ],
+            primary="elapsed_ms",
+        )
+        for mode in ("noop", "candidate")
+    }
+    observer_overhead = []
+    for pair in pairs:
+        trials = pair["trials"]
+        if all(
+            trials[mode].get("metrics", {}).get("quality") == 1
+            for mode in ("baseline", "instrumented")
+        ):
+            observer_overhead.append(
+                trials["instrumented"]["metrics"]["elapsed_ms"]
+                - trials["baseline"]["metrics"]["elapsed_ms"]
+            )
+    verified = (
+        source_revision != candidate_revision
+        and len(pairs) == len(fixtures) * repetitions
+        and all(
+            row["metrics"].get("quality") == 1 for pair in pairs for row in pair["trials"].values()
+        )
+        and all(row["result"]["metrics"].get("quality") == 1 for row in memory_rows)
+        and decisions["noop"]["verdict"] != "accepted"
+        and decisions["candidate"]["verdict"] == "accepted"
+    )
+    summary = {
+        "schema": "agentloop.self_profile_revision_comparison/v1",
+        "baseline_revision": source_revision,
+        "candidate_revision": candidate_revision,
+        "verified": verified,
+        "decisions": decisions,
+        "pairs": pairs,
+        "memory": memory_rows,
+        "instrumentation_overhead_ms": summarize_values(observer_overhead),
+    }
+    write_once(root, "summary.json", summary)
+    return summary
+
+
+def run(out, *, source_revision, sizes=(32, 128), traces=None, repetitions=4, memory=False):
+    _validate_fixture_selection(sizes, traces, repetitions)
     package_sources = _verify_source(source_revision)
     proposal = _proposal()
     root = Path(out).resolve()
@@ -390,6 +647,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
+    parser.add_argument("--candidate-checkout", type=Path)
+    parser.add_argument("--candidate-revision")
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--sizes", type=int, nargs="+", default=[32, 128])
     inputs.add_argument(
@@ -398,15 +657,25 @@ def main():
     parser.add_argument("--repetitions", type=int, default=4)
     parser.add_argument("--memory", action="store_true")
     args = parser.parse_args()
+    if bool(args.candidate_checkout) != bool(args.candidate_revision):
+        parser.error("provide both --candidate-checkout and --candidate-revision")
     try:
-        summary = run(
-            args.out,
-            source_revision=args.source_revision,
-            sizes=args.sizes,
-            traces=args.trace,
-            repetitions=args.repetitions,
-            memory=args.memory,
-        )
+        inputs = {
+            "source_revision": args.source_revision,
+            "sizes": args.sizes,
+            "traces": args.trace,
+            "repetitions": args.repetitions,
+            "memory": args.memory,
+        }
+        if args.candidate_checkout:
+            summary = run_revision_comparison(
+                args.out,
+                candidate_checkout=args.candidate_checkout,
+                candidate_revision=args.candidate_revision,
+                **inputs,
+            )
+        else:
+            summary = run(args.out, **inputs)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     print(

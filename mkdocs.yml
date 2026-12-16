@@ -163,6 +163,7 @@ nav:
           - Model routing: MODEL_ROUTING.md
   - Evidence:
       - Guided validation: GUIDED_VALIDATION.md
+      - Cross-domain benchmark: CROSS_DOMAIN_BENCHMARK.md
       - Hermes optimization case: HERMES_OPTIMIZATION_CASE.md
       - Rejected local-model case: GUIDED_LOCAL_MODEL_CASE.md
       - Hermes runtime conformance: HERMES_RUNTIME_PILOT.md

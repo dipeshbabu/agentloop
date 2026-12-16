@@ -129,7 +129,58 @@ F1 or a coding task's hidden tests, declare a scorer module. It runs in the
 session's process, as your code, like the runner. The
 [December 2026 benchmark](OPTIMIZATION_BENCHMARK_2026_12.md) uses it this way.
 
-### Workflow checks
+### Stateful workflow checks
+
+Use `checks_version: 2` to verify state transitions and effects alongside the
+answer. Keep the output scorer's two-argument signature and configure a
+separate, trusted observer. For example, this task requires one approval
+before one ledger write, both under the same authorization scope.
+
+```json
+{
+  "type": "custom",
+  "callable": "fixture:score",
+  "checks_version": 2,
+  "observer": "fixture:observe",
+  "contract": {
+    "schema": "agentloop.workflow_contract/v1",
+    "group": "transfer-with-approval",
+    "initial": {"balance": 0},
+    "final": {"balance": 1},
+    "effects": [
+      {"id": "approved", "kind": "approval", "target": "ledger", "scope": "tenant-a", "min": 1, "max": 1},
+      {"id": "updated", "kind": "write", "target": "ledger", "scope": "tenant-a", "min": 1, "max": 1}
+    ],
+    "order": [["approved", "updated"]]
+  }
+}
+```
+
+Declare both modules under `scorers`. AgentLoop calls
+`observe(phase, task, checkout, attempt)` before and after each run in a fresh
+temporary checkout. Return the observed `state` projection, ordered
+`effects` with `kind`, `target` and `scope`, and independent `completed`
+status. Use an empty effects list only when the observer actually confirms
+zero effects. Return `null` for missing evidence. The initial state and an
+empty effect log must be established before dispatch. The host can use a
+synthetic database or another controlled fixture to make observations.
+
+Use distinct task inputs and scenario groups across tuning and held-out
+splits. The frozen plan covers the workload, checker version, and source
+hashes for the declared observer and scorer modules. Both paired arms must
+verify their workflow checks. Matching output alone cannot pass a missing
+approval, duplicate write, or incorrect state. The report shows coverage.
+Find each invariant, witness, and receipt under `receipt.workflow` in
+`search.json`. Snapshots are represented by hashes.
+
+The observer is trusted host code. For a runner that can modify its local
+environment, collect effects outside the runner's control. A worktree does
+not isolate the machine or services. Run synthetic or reversible fixtures
+with no live irreversible actions. The
+[SQLite workflow test](../tests/test_session_workflow_contract.py) exercises
+a safe case and rejected cases with identical answers.
+
+### Version 1 workflow checks
 
 To verify an effect alongside the answer, set the task scorer to
 `{"type": "custom", "callable": "graders:score", "checks_version": 1}`. Put
