@@ -120,3 +120,6 @@ Reproject retained native receipts when a future snapshot schema adds fields.
 Supply missing metadata only when the original run recorded it. Refit and
 rescore using the new contract and retain the old artifacts with their
 snapshot digests for reproducibility.
+
+Use an [offline learning round](LEARNING_ROUNDS.md) to pin a model, a fresh
+held-out comparison, and the explicit review receipt together.

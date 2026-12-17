@@ -105,6 +105,55 @@ the critical path. Its predicted gain is zero, and its measured interval should
 include zero. If it doesn't, something other than your change is moving the
 runtime.
 
+## Contention scenarios
+
+`agentloop.contention.estimate_contention` models one native sibling tool
+group. It reuses the scheduler's dependency and effect checks. Describe each
+operation's resource demands and provide a baseline and candidate scenarios.
+Scenarios specify worker, provider, CPU, or GPU slot limits, optional rate
+windows, a cold or warm service regime, release times, and dispatch cost.
+Existing batch calls can declare an item limit. The simulator does not group
+requests into batches.
+
+Parameter references distinguish direct observations, host declarations,
+and estimates. A required unknown parameter causes a scenario to abstain.
+Use an optional scoped resource profile to bind supporting telemetry and an
+effect guard to preserve resource conflicts. The profiler's device averages
+do not define an operation's resource demand.
+
+Each result includes the legacy capacity-unconstrained comparison, simulated
+admission and queue times, and the maximum slots used by each pool. The range
+describes the supplied scenarios. It carries no statistical confidence level.
+Measure the candidate on held-out tasks with independent quality and effect
+checks before adopting it.
+
+```bash
+python -m scripts.benchmark_contention --out contention-study.json
+```
+
+The study runs the native ToolScheduler on CPU-bound and local wait
+workloads. It freezes distinct development and held-out task sets and
+compares the model with the legacy schedule estimate and a no-change
+baseline. It calibrates positive elapsed-time forecasts on development
+groups, checks the resulting gain on held-out pairs, and retains each
+attempt and prediction receipt.
+
+On one Windows 11 host, all 24 held-out pairs completed with independently
+checked outputs. Concurrency slowed the CPU-bound group by 43.13% on average
+(95% interval for improvement −61.14% to −31.34%). It improved the local
+wait group by 62.97% (57.77% to 67.63%). The frozen gate rejected the CPU
+candidate and accepted the wait candidate.
+
+The legacy forecast got the direction wrong for three of six tasks. The
+constrained and calibrated forecasts got all six directions right, with
+mean absolute errors of 2.45 ms and 2.17 ms against 4.34 ms for the legacy
+forecast. The legacy forecast ranked these tasks better, at 0.93 pairwise
+accuracy versus 0.87. All six observed gains fell within the calibrated
+intervals. Median forecast and calibration time was 9.23 ms per task, which
+can exceed the gain on short jobs. These are results from two synthetic
+workloads on one host.
+[Raw timing, quality, and estimator receipts](evidence/contention-windows-2026-12-15.json)
+
 ## Limits
 
 - One recorded run is one structure. A different input can take a different path.

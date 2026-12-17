@@ -66,3 +66,32 @@ the smaller alternative available for review with verification still unknown.
 This interface covers one memoization parameter. Other pass families,
 existing source decorators and cross-pass composition require separate
 assessment.
+
+## Use prior session outcomes to choose the next trial
+
+Pass a saved dry-run review and pinned search receipts to `review_cache_history`.
+The history reader checks the native session, source revision, runner,
+task and scorer manifest, and acceptance contract. Save each search digest
+when capturing the original evidence.
+
+```python
+from agentloop.pass_proposals import cache_trial_scope, review_cache_history
+
+history = review_cache_history(
+    review,
+    [(reference_session, pinned_search_sha256)],
+    scope=cache_trial_scope(reference_session),
+)
+next_trials = history["next_trials"]
+```
+
+An accepted or rejected result applies to the exact candidate receipt
+evaluated on its own. Combination trials, interrupted trials, and candidates
+seen only during tuning stay visible with their evidence limits. Duplicate
+receipts count once. Unverified sizes remain unverified, including sizes
+close to an accepted one.
+
+The history suggests untried allowlisted sizes close to a verified reference
+as an order for new experiments. Independent quality, latency, and memory
+checks still apply to a fresh held-out set. Keep the original native evidence
+with the project so its scope and provenance can be rechecked.

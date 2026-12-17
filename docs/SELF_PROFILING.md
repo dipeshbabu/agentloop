@@ -65,9 +65,39 @@ instrumented-minus-baseline overhead distribution.
 
 This covers a bounded source-checkout analysis path on one host. Recorded
 traces exercise the analyzer and preserve the original workload's evidence
-class. Search bookkeeping, storage and service overhead, full process RSS,
-cross-revision comparisons, operating costs and application-owned workloads
-remain open. The profiler samples bracket the same work as the uninstrumented
-timing samples. Artifact writing and memory instrumentation have separate
-scopes. An accepted proposal establishes only this fixture's timing and
-output equivalence. See [the self-profiling issue](https://github.com/dipeshbabu/agentloop/issues/460).
+class. The revision mode below adds local SQLite and search bookkeeping
+measurements. Full service overhead, process RSS, operating costs, and
+application-owned workloads need their own measurements. The profiler samples
+bracket the same work as the uninstrumented timing samples. Artifact writing
+and memory instrumentation have separate scopes. An accepted proposal
+establishes this fixture's timing and output equivalence. See the
+[self-profiling issue](https://github.com/dipeshbabu/agentloop/issues/460).
+
+## Compare two source revisions
+
+For a real code change, run the benchmark from the trusted baseline checkout
+and pass a second trusted checkout and its exact commit. Use a new output
+directory. Both runtime packages must match their pins.
+
+```bash
+uv run --frozen python -m scripts.benchmark_self_profile \
+  --source-revision BASELINE_COMMIT --candidate-checkout ../candidate \
+  --candidate-revision CANDIDATE_COMMIT --sizes 32 128 --repetitions 4 \
+  --memory --out runs/self-profile-revisions
+```
+
+One worker from the baseline runs each revision in an isolated Python
+process. The driver pins both runtime trees and the worker, and captures
+the baseline reference for every input before any candidate runs. The
+revision trial profiles trace decoding, SQLite ingestion and retrieval,
+execution IR, timing sensitivity, the actual analysis and HTML paths, and
+a finite search bookkeeping probe with fixed evaluator responses.
+
+Read stage timings and subprocess wall time separately. The instrumented
+baseline records profiling overhead. Optional memory trials measure peak
+Python allocations separately from latency trials. Acceptance requires
+output equivalence, the storage and search contracts, a practical paired
+gain, and a qualified no-op control. Failed attempts and the original
+worker reports stay in the output directory. Use trusted local code for
+both revisions. Host operating cost and external application performance
+remain unknown.

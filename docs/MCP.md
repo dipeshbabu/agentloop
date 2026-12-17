@@ -57,6 +57,10 @@ Copy it into your agent's skills directory.
 | `session_status` | A session's state, progress and whether its records are intact | No |
 | `session_report` | A session's verdict and evidence, and `verified_improvement` | No |
 | `policy_evaluate` | The [offline evaluation report](OFFLINE_POLICY_EVALUATION.md) for frozen policy artifacts | No |
+| `experience_inspect` | Outcome counts and coverage for a project-scoped experience snapshot | No |
+| `learning_status`, `learning_report` | A pinned round's state, proposed ordering, evaluation, and review | No |
+| `strategy_audit` | Reviewed ordering versions and rollback receipts in one scope | No |
+| `learning_fit` | Fits or resumes an inactive proposal from pinned snapshots | Yes, with the exact approved round plan. Off by default. |
 | `execute_candidate` | The candidate validated in a temporary git worktree | Only a temporary worktree, which is then removed. Off by default. |
 | `session_run` | Runs an approved session plan to a verdict | The session directory and temporary worktrees. Off by default. |
 | `session_resume` | Continues an interrupted session | The same. Off by default. |
@@ -76,6 +80,21 @@ Pass three workspace-relative JSON paths as `protocol`, `policy`, and
 `agentloop policy evaluate`. It returns the report for fixture replay or logged
 policy evidence, including unsupported outcomes and their reasons. This tool is
 available on the default read-only server and returns no promotion approval.
+
+### Learning rounds
+
+Use `learning_status` or `learning_report` with the round directory, pinned
+plan SHA-256, and approved source revision. Use `experience_inspect` for a
+project-scoped snapshot and `strategy_audit` for the approved ordering and
+rollback history in one project and scope.
+
+`learning_fit` is available with `--allow-execution`. It requires the exact
+plan digest in `approve` and workspace-relative paths to the frozen training
+and validation snapshots. It fits an inactive proposal under the round's
+frozen scope. Cancellation is checked between bounded fitting phases and
+before publishing the proposal. Repeating the same call resumes an
+interrupted round. Use the [learning CLI](LEARNING_ROUNDS.md) for prospective
+evidence, review, and approved strategy activation.
 
 ### Sessions
 

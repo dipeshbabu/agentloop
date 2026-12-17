@@ -5554,5 +5554,1067 @@
         "type": "path"
       }
     ]
+  },
+  {
+    "path": "learning",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Prepare and review bounded offline learning rounds",
+    "params": []
+  },
+  {
+    "path": "learning prepare",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Freeze a round's inputs, scope, and verification budget.",
+    "params": [
+      {
+        "name": "config",
+        "kind": "TyperArgument",
+        "opts": [
+          "config"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "root",
+        "kind": "TyperOption",
+        "opts": [
+          "--root"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "training",
+        "kind": "TyperOption",
+        "opts": [
+          "--training"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "validation",
+        "kind": "TyperOption",
+        "opts": [
+          "--validation"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning status",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Inspect a pinned round and its interruption records.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "plan_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--plan-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning report",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Read the proposed ordering, uncertainty, comparison, and review.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "plan_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--plan-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning resume",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Fit or resume an approved offline round with its frozen snapshots.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "training",
+        "kind": "TyperArgument",
+        "opts": [
+          "training"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "validation",
+        "kind": "TyperArgument",
+        "opts": [
+          "validation"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "approve",
+        "kind": "TyperOption",
+        "opts": [
+          "--approve"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning fit",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Fit or resume an approved offline round with its frozen snapshots.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "training",
+        "kind": "TyperArgument",
+        "opts": [
+          "training"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "validation",
+        "kind": "TyperArgument",
+        "opts": [
+          "validation"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "approve",
+        "kind": "TyperOption",
+        "opts": [
+          "--approve"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning evaluate",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Evaluate the host's pinned, independently scored trial evidence.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "evidence",
+        "kind": "TyperArgument",
+        "opts": [
+          "evidence"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "approve",
+        "kind": "TyperOption",
+        "opts": [
+          "--approve"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "evidence_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--evidence-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning review",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Record a decision for an exact evaluation receipt.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "decision",
+        "kind": "TyperOption",
+        "opts": [
+          "--decision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "choice"
+      },
+      {
+        "name": "reviewer_ref",
+        "kind": "TyperOption",
+        "opts": [
+          "--review-ref"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "evaluation_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--evaluation-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "plan_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--plan-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning experience",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Summarize one project-scoped experience snapshot.",
+    "params": [
+      {
+        "name": "snapshot",
+        "kind": "TyperArgument",
+        "opts": [
+          "snapshot"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "project",
+        "kind": "TyperOption",
+        "opts": [
+          "--project"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning strategy",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Manage reviewed ordering strategies",
+    "params": []
+  },
+  {
+    "path": "learning strategy propose",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Read an inactive strategy proposal for an approved scope.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "baseline",
+        "kind": "TyperOption",
+        "opts": [
+          "--baseline"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "scope",
+        "kind": "TyperOption",
+        "opts": [
+          "--scope"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "max_age_s",
+        "kind": "TyperOption",
+        "opts": [
+          "--max-age-s"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "int"
+      },
+      {
+        "name": "plan_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--plan-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning strategy activate",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Activate ordering under a separate, exact operator approval.",
+    "params": [
+      {
+        "name": "directory",
+        "kind": "TyperArgument",
+        "opts": [
+          "directory"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "root",
+        "kind": "TyperOption",
+        "opts": [
+          "--root"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "baseline",
+        "kind": "TyperOption",
+        "opts": [
+          "--baseline"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "approval",
+        "kind": "TyperOption",
+        "opts": [
+          "--approval"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "scope",
+        "kind": "TyperOption",
+        "opts": [
+          "--scope"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "max_age_s",
+        "kind": "TyperOption",
+        "opts": [
+          "--max-age-s"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "int"
+      },
+      {
+        "name": "plan_sha256",
+        "kind": "TyperOption",
+        "opts": [
+          "--plan-sha256"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "revision",
+        "kind": "TyperOption",
+        "opts": [
+          "--revision"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "expected_active",
+        "kind": "TyperOption",
+        "opts": [
+          "--expected-active"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning strategy audit",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Read a strategy registry's audit receipts.",
+    "params": [
+      {
+        "name": "root",
+        "kind": "TyperArgument",
+        "opts": [
+          "root"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "project",
+        "kind": "TyperOption",
+        "opts": [
+          "--project"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "scope",
+        "kind": "TyperOption",
+        "opts": [
+          "--scope"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
+  },
+  {
+    "path": "learning strategy rollback",
+    "hidden": false,
+    "deprecated": false,
+    "help": "Restore the exact prior ordering after an explicit host decision.",
+    "params": [
+      {
+        "name": "root",
+        "kind": "TyperArgument",
+        "opts": [
+          "root"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "path"
+      },
+      {
+        "name": "project",
+        "kind": "TyperOption",
+        "opts": [
+          "--project"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "scope",
+        "kind": "TyperOption",
+        "opts": [
+          "--scope"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "expected_active",
+        "kind": "TyperOption",
+        "opts": [
+          "--expected-active"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "review_ref",
+        "kind": "TyperOption",
+        "opts": [
+          "--review-ref"
+        ],
+        "secondary_opts": [],
+        "required": true,
+        "default": "None",
+        "multiple": false,
+        "is_flag": false,
+        "hidden": false,
+        "type": "str"
+      },
+      {
+        "name": "as_json",
+        "kind": "TyperOption",
+        "opts": [
+          "--json"
+        ],
+        "secondary_opts": [],
+        "required": false,
+        "default": "False",
+        "multiple": false,
+        "is_flag": true,
+        "hidden": false,
+        "type": "boolean"
+      }
+    ]
   }
 ]

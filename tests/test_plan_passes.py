@@ -124,11 +124,183 @@ def test_unordered_writes_to_the_same_state_are_refused(repo):
     )
 
 
+def test_resource_guard_blocks_aliases_hidden_from_native_scheduler(repo):
+    from dataclasses import asdict
+
+    from agentloop.resource_effects import (
+        SCOPE_KEY,
+        EffectDeclaration,
+        EffectObservation,
+        ResourceGuard,
+        ResourceRef,
+        ResourceScope,
+        build_resource_contract,
+    )
+
+    trace = tools_trace(
+        declared(reads=["first"]),
+        declared(effect="write", reads=[], writes=["second"], idempotent=True),
+        declared(reads=["third"]),
+    )
+    scope = ResourceScope("tools", "team", "request-1", "role")
+    trace.metadata[SCOPE_KEY] = asdict(scope)
+    declared_effects = {
+        "agent": EffectDeclaration(external=False, idempotent=True),
+        "c0": EffectDeclaration(reads=("first",), external=False, idempotent=True),
+        "c1": EffectDeclaration(writes=("second",), external=False, idempotent=True),
+        "c2": EffectDeclaration(reads=("third",), external=False, idempotent=True),
+    }
+    observations = {
+        span: EffectObservation(
+            effect.reads,
+            effect.writes,
+            external=False,
+            complete=True,
+            repeated_effect=False,
+            versions={name: "v1" for name in effect.reads},
+        )
+        for span, effect in declared_effects.items()
+    }
+    for second_identity, verdict in (("first", "abstained"), ("second", "proposed")):
+        resources = {
+            name: ResourceRef("state", identity, "v1", "request")
+            for name, identity in (
+                ("first", "first"),
+                ("second", second_identity),
+                ("third", "third"),
+            )
+        }
+        receipt = build_resource_contract(
+            trace,
+            scope,
+            resources=resources,
+            declarations=declared_effects,
+            observations=observations,
+        )
+        guard = ResourceGuard(receipt, scope, {"first": "v1", "third": "v1"})
+        candidate = propose(
+            default_registry(), "schedule.concurrent_tools", SCHEDULE, repo=repo,
+            trace=trace, effect_contract=guard,
+        )  # fmt: skip
+        assert candidate["status"] == verdict, candidate["reasons"]
+        effects = candidate["evidence"]["resource_effects"]
+        assert effects["affected_spans"] == ["c0", "c1", "c2"]
+        if verdict == "abstained":
+            assert "_after" not in candidate
+            assert any("aliases another span's write" in reason for reason in candidate["reasons"])
+
+
 def test_unknown_dependencies_and_effects_abstain(repo):
     unknown = tools_trace(declared(deps=None), declared(effect="external"), declared())
     text = reasons(run("schedule.concurrent_tools", SCHEDULE, repo, unknown))
     assert "dependencies are not declared" in text
     assert "cannot be scheduled concurrently" in text
+
+
+@pytest.mark.parametrize(
+    ("case", "expected", "witness"),
+    [
+        ("complete", "proved", None),
+        ("order", "counterexample", "result_order"),
+        ("write", "counterexample", "no_effects"),
+        ("alias", "counterexample", "stable_snapshot"),
+        ("partial", "unknown", None),
+        ("nondeterministic", "unknown", None),
+        ("limit", "unknown", None),
+        ("timeout", "unknown", None),
+        ("no_guard", "unknown", None),
+    ],
+)
+def test_bounded_schedule_proof_preserves_counterexamples(
+    repo, monkeypatch, case, expected, witness
+):
+    from dataclasses import asdict
+
+    from agentloop import bounded_proofs
+    from agentloop.resource_effects import (
+        SCOPE_KEY,
+        EffectDeclaration,
+        EffectObservation,
+        ResourceGuard,
+        ResourceRef,
+        ResourceScope,
+        build_resource_contract,
+    )
+
+    scope = ResourceScope("project", "team", "req", "readonly")
+    trace = tools_trace()
+    trace.metadata[SCOPE_KEY] = asdict(scope)
+    declared_effects = {span: EffectDeclaration(external=False, idempotent=True)
+                        for span in ("agent", "c0", "c1", "c2")}  # fmt: skip
+    observations = {span: EffectObservation(external=False, complete=True, repeated_effect=False)
+                    for span in declared_effects}  # fmt: skip
+    for index in range(3):
+        span, name = f"c{index}", f"r{index}"
+        declared_effects[span] = EffectDeclaration(reads=(name,), external=False, idempotent=True)
+        observations[span] = EffectObservation(
+            reads=(name,), external=False, complete=True, versions={name: "v1"},
+            repeated_effect=False,
+        )  # fmt: skip
+    refs = {f"r{i}": ResourceRef("state", f"r{i}", "v1", "snapshot") for i in range(3)}
+    if case == "write":
+        observations["c1"] = EffectObservation(
+            writes=("r1",), external=False, complete=True, repeated_effect=False
+        )
+    if case == "alias":
+        declared_effects["agent"] = EffectDeclaration(
+            writes=("r1",), external=False, idempotent=True
+        )
+        observations["agent"] = EffectObservation(
+            writes=("r1",), external=False, complete=True, repeated_effect=False
+        )
+    if case == "partial":
+        del observations["agent"]
+    guard = ResourceGuard(
+        build_resource_contract(
+            trace, scope, resources=refs, declarations=declared_effects, observations=observations
+        ),
+        scope,
+        {name: "v1" for name in refs},
+    )
+    snapshots = (
+        {"c0": "sunny", "c1": "today", "c2": "clear"},
+        {"c0": "rain", "c1": "tomorrow", "c2": "blocked"},
+    )
+    model = bounded_proofs.ScheduleModel(
+        "fixture-v1", case != "nondeterministic", case == "order", snapshots
+    )
+    if case == "timeout":
+        ticks = iter([0, 2])
+        monkeypatch.setattr(bounded_proofs, "monotonic", lambda: next(ticks))
+    proof = bounded_proofs.BoundedProof(model, max_steps=1 if case == "limit" else 100)
+    candidate = propose(
+        default_registry(), "schedule.concurrent_tools", SCHEDULE, repo=repo, trace=trace,
+        effect_contract=None if case == "no_guard" else guard, bounded_proof=proof,
+    )  # fmt: skip
+    checked = candidate["evidence"]["bounded_proof"]
+    assert checked["status"] == expected, checked
+    assert checked["requires_independent_empirical_validation"] is True
+    if witness:
+        assert checked["counterexample"]["invariant"] == witness
+    if case == "complete":
+        assert checked["transitions_checked"] == 12
+        assert checked["assumptions"]["cases"] == 2
+        assert candidate["status"] == "proposed"
+        assert candidate["evidence"]["measured"] is None
+        original = propose(default_registry(), "schedule.concurrent_tools", SCHEDULE, repo=repo,
+                           trace=trace)  # fmt: skip
+        assert checked["candidate_sha256"] == original["receipt_sha256"]
+        config = repo / "agent.json"
+        config.write_text(config.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        changed = propose(
+            default_registry(), "schedule.concurrent_tools", SCHEDULE, repo=repo,
+            trace=trace, effect_contract=guard, bounded_proof=proof,
+        )["evidence"]["bounded_proof"]  # fmt: skip
+        assert changed["receipt_sha256"] != checked["receipt_sha256"]
+        assert changed["ir_sha256"] == checked["ir_sha256"]
+    else:
+        assert candidate["status"] == "abstained"
+        assert "_after" not in candidate
 
 
 def test_a_dependency_cycle_is_refused(repo):
