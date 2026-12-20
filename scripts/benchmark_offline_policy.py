@@ -8,6 +8,7 @@ import heapq
 import json
 import platform
 import time
+from collections.abc import Callable
 from pathlib import Path
 from statistics import fmean
 from typing import Any
@@ -77,9 +78,12 @@ def _capture_trials(
     cases: dict[str, dict[str, Any]],
     decisions: dict[str, dict[str, str | None]],
     repetitions: int,
+    *,
+    measure: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     attempts = []
     policies = list(decisions)
+    execute = _measure if measure is None else measure
     try:
         for index, (case, task) in enumerate(cases.items()):
             for repetition in range(repetitions):
@@ -93,7 +97,7 @@ def _capture_trials(
                     action = decisions[label][case]
                     if action is not None:
                         results["order"].append(label)
-                        results[label] = _measure(action, task)
+                        results[label] = execute(action, task)
     finally:
         write_once(output, name, attempts)
     return attempts

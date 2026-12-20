@@ -121,6 +121,18 @@ def _propose_schedule(repo: Path, request: Mapping[str, Any], trace: Any) -> dic
         reasons.append(f"the finding recommends {action!r}, not testing parallelism")
     if reasons or switch is None:
         return _abstain(reasons)
+    capacity = None
+    if "resource_limits" in request:
+        from agentloop.constrained_passes import capacity_ceiling
+
+        try:
+            capacity = capacity_ceiling(request["resource_limits"], request["tools"])
+        except (TypeError, ValueError) as exc:
+            return _abstain([str(exc)])
+        if switch["to"] > capacity["ceiling"]:
+            return _abstain(
+                [f"reserved resource capacity limits concurrency to {capacity['ceiling']}"]
+            )
     names = set(request["tools"])
     ir = build_execution_ir(trace)
     operations = {op["id"]: op for op in ir["operations"]}
@@ -211,6 +223,8 @@ def _propose_schedule(repo: Path, request: Mapping[str, Any], trace: Any) -> dic
             "measured gain with the simulation",
         ],
     }
+    if capacity is not None:
+        body["evidence"]["resource_capacity"] = capacity
     return body
 
 

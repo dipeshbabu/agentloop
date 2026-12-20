@@ -61,6 +61,59 @@ An intervention keeps quality when no tuning case's quality falls more than
 `quality_floor` below the baseline's on that case, and every case ran
 successfully. Unknown objective values never win.
 
+## Adapt the tuning budget
+
+Pass `allocation_estimates` to order tuning with frozen prior evidence.
+Use a paired acceptance contract. The search reserves the attempts needed
+for that contract before spending optional tuning attempts.
+
+```python
+from dataclasses import replace
+
+from agentloop.acceptance import AcceptanceContract
+from agentloop.optimization_search import AllocationEstimate, run_search
+
+bounded_spec = replace(
+    spec, acceptance=AcceptanceContract(5.0, min_quality=0.9, min_tasks=2, repetitions=2)
+)
+report = run_search(
+    bounded_spec,
+    bounded_evaluator,
+    allocation_estimates={
+        "reuse": AllocationEstimate(
+            verified_probability=0.75,
+            gain_interval_pct=(12.0, 30.0),
+            expected_duration_s=1.2,
+            expected_cost_usd=0.013,
+        ),
+    },
+)
+```
+
+The numbers illustrate compatible prior measurements supplied by the host.
+Use the same objective and scorer when deriving estimates. A currency
+limit requires an evaluator with a declared upper cost bound per attempt.
+The search uses that bound for the held-out reservation. The evaluator's
+existing deadline and cancellation rules still govern execution.
+
+Tuning order balances expected gain, the prior probability of verification,
+and the share of time and available billing budget. Supply an empty map
+to use seeded ordering with adaptive reservations and early stops. An action
+with no usable forecast keeps its seeded position among the fallback actions.
+Tuning stops when a candidate fails execution or a required quality check, or
+when a required objective is missing. Timing evidence still uses every
+prespecified tuning case before a candidate becomes eligible for selection.
+All measured and skipped trials remain in the report.
+If a reservation leaves too little room for a tuning trial, the report gives
+the reserved attempt count and the limiting resource. For a currency cap with
+unknown bounds, supply the evaluator's enforceable maximum charge per attempt.
+
+The held-out budget, repeated comparisons, and acceptance checks stay frozen.
+For an accepted latency result, `allocation.latency_break_even` estimates the
+number of comparable future runs needed to recover the observed search time.
+It uses task-weighted paired latency savings and assumes similar future
+workloads. Billing and other operating costs have separate units.
+
 ## Acceptance contract
 
 By default, the held-out step recommends any combination whose mean primary

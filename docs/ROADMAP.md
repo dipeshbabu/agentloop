@@ -5,6 +5,23 @@ interventions, and measured outcomes. Core analysis stays local and framework
 neutral. This roadmap describes work on `main`; it does not announce a release
 or change the published package version. See [Unreleased changes](../CHANGELOG.md#unreleased).
 
+## Execution optimization and verification
+
+[The execution roadmap](https://github.com/dipeshbabu/agentloop/issues/512)
+tracks multi-run control flow, scoped resource effects, bounded proofs,
+stateful quality, distributed profiling, contention estimation, and
+host-reviewed rollout.
+[Transformation contracts](TRANSFORMATIONS.md)
+[Stateful sessions](OPTIMIZATION_SESSION.md)
+[Resource profiles](SYSTEM_TELEMETRY.md)
+[Contention estimates](TIMING_SENSITIVITY.md)
+[Rollout controls](POLICY_PROMOTION.md)
+
+The [cross-domain benchmark](CROSS_DOMAIN_BENCHMARK.md) records the observed
+gains, failed stateful controls, abstentions, and search costs on local
+fixtures. [Independent human developer pilots](https://github.com/dipeshbabu/agentloop/issues/444)
+remain open.
+
 ## Completed evidence workflow
 
 The [evidence roadmap](https://github.com/dipeshbabu/agentloop/issues/145)

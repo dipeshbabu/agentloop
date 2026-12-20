@@ -1,5 +1,56 @@
 # Execution IR
 
+## Multi-run flow evidence
+
+Use `agentloop.multi_run_ir` to compare a bounded group of native traces
+under the same application, source revision, model, framework, and effect
+scope. Existing single-run artifacts use the original IR reader and digest.
+
+Provide a `FlowRun` for each trace. Map its opaque span IDs to stable operation
+IDs, and supply the observed edge sequence and terminal outcome when the
+host recorded them. A source-based inferred alignment stays separate from
+declared alignment. The multi-run artifact retains trace IDs and hashes,
+observed path counts, operation and dependency provenance, and known gaps.
+Inferred dependency edges remain visible for review. Path checks use the
+host's observed decisions and the native declared or observed dependencies.
+
+```python
+from agentloop.multi_run_ir import FlowRun, FlowScope, build_multi_run_ir
+
+scope = FlowScope("catalog", "revision_1", "local_model", "python", "request")
+cohort = build_multi_run_ir(
+    [
+        FlowRun(
+            trace,
+            scope,
+            alignment={span_id: "lookup"},
+            edge_path=("enter", "finish"),
+            outcome="completed",
+        )
+    ],
+    declaration=declaration,
+)
+```
+
+A declaration names the entry, operation IDs, observable operations, edges,
+loop bounds, and finite path variants. Edge kinds cover sequence, branch,
+loop, call, return, error, and cancellation. A branch tag is an opaque
+predicate ID. A tagged loop edge records an iteration; bound its total
+traversals per run where known. Calls and returns use matching region
+tags, including recursive calls. Failure and cancellation edges terminate
+their paths. The host declares whether the listed paths close the scope.
+
+`flow_obligations(cohort, trace, span_id)` checks the affected paths. An
+unobserved branch is missing evidence. Ambiguous identities, incompatible
+scopes, and contradictory dependencies prevent a coverage-based proposal.
+The memoization pass accepts `multi_run_ir=cohort` as an opt-in prerequisite
+and still runs its native source and effect checks. A path coverage result
+describes the host's declared model. Independent workload checks remain
+necessary to verify any change.
+
+Run `python -m pytest -q tests/test_multi_run_ir.py tests/test_transformations.py`
+for branch, loop, recursive call, terminal outcome, and proposal cases.
+
 The execution IR is a typed, versioned description of what a traced run did:
 - its operations;
 - how they depend on each other;

@@ -1,0 +1,560 @@
+{
+  "cpu_workload": {
+    "pairs": 24,
+    "sha256_rounds_per_stage": 1200,
+    "stages": 8
+  },
+  "gpu_device_snapshot": {
+    "level": "device",
+    "monotonic_ns": 296781815149100,
+    "resource": "nvidia-b68ef35cccc579161ea03622",
+    "schema": "agentloop.resource_sample/v1",
+    "sequence": 0,
+    "span": null,
+    "unavailable": {},
+    "values": {
+      "gpu_memory": 2175795200,
+      "gpu_utilization": 99
+    },
+    "worker": {
+      "clock": "local",
+      "host": "local",
+      "instance": "benchmark",
+      "scope": {
+        "project": "resource-benchmark",
+        "tenant": "local-fixture"
+      }
+    }
+  },
+  "metrics": {
+    "analysis_ns": {
+      "median_ms": 4.53145,
+      "p95_ms": 10.5886
+    },
+    "plain_ns": {
+      "median_ms": 136.63215,
+      "p95_ms": 201.9887
+    },
+    "recording_delta_ns": {
+      "median_ms": 0.80055,
+      "p95_ms": 24.9749
+    },
+    "traced_ns": {
+      "median_ms": 139.23075,
+      "p95_ms": 175.5427
+    },
+    "transport_roundtrip_ns": {
+      "median_ms": 1.8117,
+      "p95_ms": 4.3913
+    }
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.12",
+  "rows": [
+    {
+      "analysis_ns": 6200700,
+      "bytes": 6056,
+      "capture_sha256": "5932c9266be6d66223f8da3db6d4a054dd8a1bb2a09d9fd768355d7ea88133d4",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 160027500,
+      "profile_sha256": "8b7b6adda449cedee5d6fb4567a1c8175fb142ba66f0ae108d93803fed7fc608",
+      "recording_delta_ns": 16784800,
+      "traced_ns": 176812300,
+      "transport_roundtrip_ns": 2868900,
+      "trial": 1
+    },
+    {
+      "analysis_ns": 4527700,
+      "bytes": 6055,
+      "capture_sha256": "a1958a06b092d20bb0bb8b7abbe5ee625174502f1180c05d58f5bb2689432dab",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 149761100,
+      "profile_sha256": "2931f4890466a804568277c8c475ce4b3d98a8114600e7ebd0c3f03040256ebf",
+      "recording_delta_ns": 24974900,
+      "traced_ns": 174736000,
+      "transport_roundtrip_ns": 1996200,
+      "trial": 2
+    },
+    {
+      "analysis_ns": 3568800,
+      "bytes": 6063,
+      "capture_sha256": "d7743df4d30e97382b426431bc7aa3f08183b2ec3003f47dc29500e37a9e6f51",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 154184500,
+      "profile_sha256": "a19248dd3251b8116741203935733e2bd3cf4be7ed5d2c4f41bcfd983e9ee049",
+      "recording_delta_ns": -20419600,
+      "traced_ns": 133764900,
+      "transport_roundtrip_ns": 1681700,
+      "trial": 3
+    },
+    {
+      "analysis_ns": 5160700,
+      "bytes": 6062,
+      "capture_sha256": "398ef48d0d8d8735e86bc53ece51169d1fb6cc3891a6fe61fb9b6f0806069fe7",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 136002500,
+      "profile_sha256": "b53bcb3822cc801543cd7577e26796d3fdd7b40ea2470a21955a9ca34c55d702",
+      "recording_delta_ns": -1271600,
+      "traced_ns": 134730900,
+      "transport_roundtrip_ns": 2303800,
+      "trial": 4
+    },
+    {
+      "analysis_ns": 4235100,
+      "bytes": 6063,
+      "capture_sha256": "f0ce12ef8d5096389aa09a11ba087fd1c793c0b08fceb14af56031eadf8296b4",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 128842600,
+      "profile_sha256": "6762b7ff3ac85ed3136a7e2e876daad31cfae3edbe08b9f08b164819b08c06ba",
+      "recording_delta_ns": 46700100,
+      "traced_ns": 175542700,
+      "transport_roundtrip_ns": 2345900,
+      "trial": 5
+    },
+    {
+      "analysis_ns": 3419900,
+      "bytes": 6066,
+      "capture_sha256": "3c678fb2a17ef1a2cbd0ae7914f24d7319afd6e3c083a5b818fc4693c6498ca9",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 132509700,
+      "profile_sha256": "5b1fa94e5a8d250b813d042595666676d547b72b3dc62c247a3e597b0d1a46bc",
+      "recording_delta_ns": 12781600,
+      "traced_ns": 145291300,
+      "transport_roundtrip_ns": 1400300,
+      "trial": 6
+    },
+    {
+      "analysis_ns": 10588600,
+      "bytes": 6054,
+      "capture_sha256": "01471cd6ac2e6815b080182aeba1b5bac2eaec03ceeb6c301fc263dfa6efa2a3",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 154352900,
+      "profile_sha256": "8f367f44af043af83ebf3693abbba104431e883b548c8e21c4a292d1dabfed2f",
+      "recording_delta_ns": 6494900,
+      "traced_ns": 160847800,
+      "transport_roundtrip_ns": 2961200,
+      "trial": 7
+    },
+    {
+      "analysis_ns": 2894600,
+      "bytes": 6063,
+      "capture_sha256": "19743a82a8301f45f7ad5586d917c4d7af2f4aa2e95b384a8fc06a845c8b2ff2",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 148049100,
+      "profile_sha256": "6a02f364c21df2e9071aeafd0241709552e5feb78806cdf365f113d5ad065a6e",
+      "recording_delta_ns": 8187800,
+      "traced_ns": 156236900,
+      "transport_roundtrip_ns": 1717300,
+      "trial": 8
+    },
+    {
+      "analysis_ns": 5132600,
+      "bytes": 6063,
+      "capture_sha256": "aef6c5f63d0676153fa89b76e18a606b762ba1fadc7f568ed4b7672f07177043",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 137261800,
+      "profile_sha256": "67aa2bfe7715c652f924753922000b6fde0255526be3db44ba82951925b167de",
+      "recording_delta_ns": 3154000,
+      "traced_ns": 140415800,
+      "transport_roundtrip_ns": 1582400,
+      "trial": 9
+    },
+    {
+      "analysis_ns": 3787400,
+      "bytes": 6065,
+      "capture_sha256": "41cc17ed5604028d1aec1f82f1e0b5007a06815cf1260561c2dd906e303a4daf",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 137730400,
+      "profile_sha256": "439742c92c3d2889bd301806611551bf7670af09577651367f1bb96fd4d37aef",
+      "recording_delta_ns": 2165100,
+      "traced_ns": 139895500,
+      "transport_roundtrip_ns": 1251500,
+      "trial": 10
+    },
+    {
+      "analysis_ns": 3856000,
+      "bytes": 6054,
+      "capture_sha256": "664bef8a8e6a0052fa722f4dbc17c1e31807f62150d8c8ed93182d12c444efab",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 120366700,
+      "profile_sha256": "dcc5c97d338124ca763ffbf9e524d22df0ab1c176b69933266fdb98570668d85",
+      "recording_delta_ns": -10031800,
+      "traced_ns": 110334900,
+      "transport_roundtrip_ns": 2116400,
+      "trial": 11
+    },
+    {
+      "analysis_ns": 4796200,
+      "bytes": 6055,
+      "capture_sha256": "8f7e52a1086333457037869dc0073c8301053df6e6aff9f9a498dea90b3a3145",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 114072200,
+      "profile_sha256": "f1e2a75efe19609864f61d45948ca1cad1835c905b59c09647ff05f0e8148524",
+      "recording_delta_ns": 10271000,
+      "traced_ns": 124343200,
+      "transport_roundtrip_ns": 1892200,
+      "trial": 12
+    },
+    {
+      "analysis_ns": 1967100,
+      "bytes": 6055,
+      "capture_sha256": "2309282a656fe6640f2562bcaa51923912f59767df2fa8e573c32bafdff30781",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 107876200,
+      "profile_sha256": "8038a2b5cf68e8d93e074914e13abd4c8a9b98ee439d67f1a98f505fa51e0b6a",
+      "recording_delta_ns": -12609100,
+      "traced_ns": 95267100,
+      "transport_roundtrip_ns": 1134000,
+      "trial": 13
+    },
+    {
+      "analysis_ns": 5471100,
+      "bytes": 6063,
+      "capture_sha256": "9dd24d13e619318ab7d02c3f1a5dfef1a4f1a7ced50fb66c0627c5e7e267ac59",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 149137300,
+      "profile_sha256": "60c347b8e9fd94b942d3df4e769bb5452e94223ce08d43bd3c287fd2af318e4e",
+      "recording_delta_ns": -13452600,
+      "traced_ns": 135684700,
+      "transport_roundtrip_ns": 4784900,
+      "trial": 14
+    },
+    {
+      "analysis_ns": 4866700,
+      "bytes": 6062,
+      "capture_sha256": "32c5c670e90918e0ac03b4bc15755ead537839436463dda5234113f4e5f28d32",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 111942600,
+      "profile_sha256": "5a51db6a53a18abec05ebe62a984d1435d48a7fad2373e1c1b2e81eb0c1d7058",
+      "recording_delta_ns": 4369900,
+      "traced_ns": 116312500,
+      "transport_roundtrip_ns": 1013600,
+      "trial": 15
+    },
+    {
+      "analysis_ns": 3674900,
+      "bytes": 6064,
+      "capture_sha256": "82d39f85889f0a4d50a100ec4cf704b72409e3f6283681d7626a3b86fa862a26",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 122077200,
+      "profile_sha256": "27599ca27995a6569791e66adf99b3529109549e67c3b16418eea5e38e5b81c8",
+      "recording_delta_ns": -2669200,
+      "traced_ns": 119408000,
+      "transport_roundtrip_ns": 1731200,
+      "trial": 16
+    },
+    {
+      "analysis_ns": 3459300,
+      "bytes": 6046,
+      "capture_sha256": "3c3bacdf3153a13f8d4ddcf9a6d2a29a10a9ce094befdf1bf349c80a62329e2c",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 138768800,
+      "profile_sha256": "3c9c89d29f67a63e3ae2c111b468b150be1d74154211d7b06d1eb217374891c1",
+      "recording_delta_ns": -7886500,
+      "traced_ns": 130882300,
+      "transport_roundtrip_ns": 1193100,
+      "trial": 17
+    },
+    {
+      "analysis_ns": 5020900,
+      "bytes": 6050,
+      "capture_sha256": "1da76d32bbde7ba50e36c9483d9a31d5c978db5f3992585f2a7817ff7678d578",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 117221900,
+      "profile_sha256": "532dafe8d6476c79bbff68fb1041be19266296134e025ba90bd16edfdc9d7c27",
+      "recording_delta_ns": 21344100,
+      "traced_ns": 138566000,
+      "transport_roundtrip_ns": 1590900,
+      "trial": 18
+    },
+    {
+      "analysis_ns": 3123800,
+      "bytes": 6046,
+      "capture_sha256": "c827c2efb85b850e2e1ec03a568d401565ca8fcfc6aaf77f14a3d848b9fa1d68",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 120683700,
+      "profile_sha256": "d485f2f05ef7e0ea073a65428708da7512155006f18612f6e96490da437099cf",
+      "recording_delta_ns": -3936200,
+      "traced_ns": 116747500,
+      "transport_roundtrip_ns": 1588500,
+      "trial": 19
+    },
+    {
+      "analysis_ns": 4535200,
+      "bytes": 6048,
+      "capture_sha256": "ec8c7c80a5488b4b03f68c50546c252a0f389b310d95bf17a0ad8f1b322fbc51",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 129947200,
+      "profile_sha256": "922119b23cdb0b10e6e0dc191d0680ef62121fa64a2dbdc1bc33a92f9dee558f",
+      "recording_delta_ns": -564000,
+      "traced_ns": 129383200,
+      "transport_roundtrip_ns": 1707300,
+      "trial": 20
+    },
+    {
+      "analysis_ns": 4190200,
+      "bytes": 6062,
+      "capture_sha256": "b420be42933167c72b7ac26c7b9fbe5b775a915e8373d1e8076893904fcf6f92",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 131202400,
+      "profile_sha256": "45fca8ddee0cec1b14fe34cd92da6354399f2db631b5b769a20cde160acb3182",
+      "recording_delta_ns": 23992600,
+      "traced_ns": 155195000,
+      "transport_roundtrip_ns": 2294100,
+      "trial": 21
+    },
+    {
+      "analysis_ns": 6517100,
+      "bytes": 6065,
+      "capture_sha256": "897a7cb86a68c249ea218a121a412c16181554e858f491d7980f109d23a07972",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 210939500,
+      "profile_sha256": "1220fc980f5f8fc6bb742feb3c5df251418852dae399a1f03de9d227a62e2f79",
+      "recording_delta_ns": -40519800,
+      "traced_ns": 170419700,
+      "transport_roundtrip_ns": 2654600,
+      "trial": 22
+    },
+    {
+      "analysis_ns": 14277100,
+      "bytes": 6060,
+      "capture_sha256": "6e5c95d863118bb2871ddb617d898c8bc2c6c5e5671126a473cf62f02fa64678",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "plain_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 201988700,
+      "profile_sha256": "0ddd0c452dc544e2a84f9111f4b4541477353567a28e7e7193bc6508f04a4cb1",
+      "recording_delta_ns": -34273100,
+      "traced_ns": 167715600,
+      "transport_roundtrip_ns": 4391300,
+      "trial": 23
+    },
+    {
+      "analysis_ns": 4802200,
+      "bytes": 6055,
+      "capture_sha256": "c42a153a146841d2ad2eeff89d92afafff2c9fe93cf08d50fa7a247635a2425c",
+      "coverage": {
+        "aggregate": 8,
+        "anchor_limit": 0,
+        "link_limit": 0,
+        "sample_limit": 0,
+        "sequence_gaps": 0,
+        "span_limit": 0
+      },
+      "order": "traced_first",
+      "output_sha256": "53a130cdb40d5360930ec8b341a545ec5fd71a40000c58c678da478581eb75fb",
+      "plain_ns": 153770800,
+      "profile_sha256": "565864565f0b560b9c0ae72c2799440e2bed9021be44eb13524eb6b69c55d063",
+      "recording_delta_ns": -3764500,
+      "traced_ns": 150006300,
+      "transport_roundtrip_ns": 2362000,
+      "trial": 24
+    }
+  ],
+  "schema": "agentloop.resource_overhead_benchmark/v1"
+}

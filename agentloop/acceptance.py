@@ -65,6 +65,7 @@ class AcceptanceContract:
     confidence: float = 0.95
     bootstrap_samples: int = 2000
     seed: int = 0
+    required_baseline_checks: Sequence[str] = ()
 
     def __post_init__(self) -> None:
         if not _finite(self.min_improvement_pct) or not 0 <= self.min_improvement_pct < 100:
@@ -81,6 +82,14 @@ class AcceptanceContract:
         ):
             raise AcceptanceError("required_checks must be distinct, nonempty names")
         object.__setattr__(self, "required_checks", checks)
+        baseline = tuple(self.required_baseline_checks)
+        if (
+            isinstance(self.required_baseline_checks, str)
+            or not all(isinstance(name, str) and name for name in baseline)
+            or len(set(baseline)) != len(baseline)
+        ):
+            raise AcceptanceError("required_baseline_checks must be distinct, nonempty names")
+        object.__setattr__(self, "required_baseline_checks", baseline)
         if type(self.repetitions) is not int or not 1 <= self.repetitions <= 100:
             raise AcceptanceError("repetitions must be an integer from 1 to 100")
         if type(self.min_tasks) is not int or not 2 <= self.min_tasks <= 10_000:
@@ -117,6 +126,11 @@ class AcceptanceContract:
             "confidence": self.confidence,
             "bootstrap_samples": self.bootstrap_samples,
             "seed": self.seed,
+            **(
+                {"required_baseline_checks": list(self.required_baseline_checks)}
+                if self.required_baseline_checks
+                else {}
+            ),
         }
 
 
@@ -190,6 +204,16 @@ def evaluate_acceptance(
                 unknown.append(f"{label}: check {name!r} was not reported")
             elif checks[name] is not True:
                 rejected.append(f"{label}: check {name!r} failed")
+        baseline_checks = base.get("checks") or {}
+        missing_baseline = [
+            name
+            for name in contract.required_baseline_checks
+            if baseline_checks.get(name) is not True
+        ]
+        if missing_baseline:
+            unknown.append(f"{label}: baseline did not verify checks {missing_baseline}")
+            gains.append((case, None))
+            continue
         b, c = bm.get(primary), cm.get(primary)
         gain = None
         if _finite(b) and _finite(c):
