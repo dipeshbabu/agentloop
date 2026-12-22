@@ -46,6 +46,7 @@ from agentloop.optimization_session import (
     _freeze,
     _git,
     _read,
+    _sha,
     load_config,
 )
 
@@ -172,6 +173,14 @@ def session_status(directory: str | os.PathLike[str]) -> dict[str, Any]:
     frozen = data.get("frozen") or {}
     try:
         checked = session.verify(check_revision=False)
+        pinned = data.get("search_sha256")
+        if pinned is not None:
+            search_path = session.root / "search.json"
+            if search_path.is_file():
+                if _sha(_read(search_path)) != pinned:
+                    raise SessionError("the completed search report was changed")
+            elif data["state"] == "reported":
+                raise SessionError("the completed search report is missing")
         integrity: dict[str, Any] = {"intact": True}
     except SessionError as error:
         checked = None
@@ -233,6 +242,12 @@ def review_session(directory: str | os.PathLike[str]) -> dict[str, Any]:
         decision = (search.get("decision") or {}).get("status")
         if decision != report.get("verdict"):
             reasons.append("the report's verdict doesn't match the recorded search decision")
+        if (search.get("decision", {}).get("recommendation") or []) != (
+            report.get("recommendation") or []
+        ):
+            reasons.append("the report's recommendation differs from the recorded search")
+        if (search.get("held_out") or {}).get("acceptance") != report.get("acceptance"):
+            reasons.append("the report's acceptance differs from the recorded held-out evidence")
     interval = (acceptance.get("effect") or {}).get("interval") or {}
     return {
         "schema": "agentloop.session_review/v1",

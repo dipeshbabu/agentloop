@@ -41,6 +41,24 @@ trace, study, receipt, API and database schema versions.
   fixtures and other host-owned observations during an optimization session.
 - Offline outcome analysis can estimate attempt trace duration and observed
   billing by cohort, and compare frozen gain forecasts on matched holdouts.
+- Opt-in adaptive search uses prior evidence to order tuning trials and
+  reserves capacity for the frozen held-out verification.
+- Offline learning rounds pin fitting inputs, a fresh paired comparison, and
+  an explicit review in resumable local receipts.
+- Reviewed optimizer strategy versions support scoped ordering, drift-based
+  fallback, and exact local rollback.
+- Finding benchmarks can freeze a development-only prerequisite proposal and
+  review per-case gains and regressions from a separate detector revision.
+- Memoization cache reviews can prioritize allowlisted trials using pinned,
+  scope-matched native session history.
+- The self-profile harness can compare pinned revisions across native trace
+  ingestion, analysis, and search bookkeeping with paired verification.
+- The chronological retrieval benchmark compares static, empirical, and
+  adaptive ordering across fresh matched-budget learning rounds.
+- The learning CLI and MCP tools expose pinned rounds and strategy evidence,
+  with explicit approval for offline fitting and scoped ordering changes.
+- Multi-run execution IR records declared flow and observed coverage, with
+  an optional path prerequisite for memoization proposals.
 
 ### Fixed
 

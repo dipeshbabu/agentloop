@@ -258,6 +258,103 @@ The candidate's `predicted_savings` is labelled `simulated` and includes
 
 Both passes are version 1.
 
+## Scoped resource effects
+
+Use `agentloop.resource_effects` when a host can observe its tool, database,
+application state, or file accesses. Set `trace.metadata[SCOPE_KEY]` to the
+project, tenant, request, and authorization identifiers from `ResourceScope`.
+Pass each span's `EffectDeclaration` and separate `EffectObservation` to
+`build_resource_contract`. Record an empty observation explicitly for spans
+with no direct effects. Use opaque identifiers for resources, versions, and
+authorization, and keep credentials and resource contents out of the receipt.
+
+Configure known aliases for host resources. Files accept normalized relative
+references under a host-selected root. The host can capture a file version with
+`file_resource_version` at the time of the access. File names that resolve to the
+same inode share an identity, and changed, unavailable, or out-of-root paths
+block the proposal. Supply current snapshot or request versions for non-file
+reads when making the proposal.
+
+Pass `effect_contract=ResourceGuard(receipt, scope, current_versions, workspace)`
+to `propose` and again when replaying through `execute_candidate`. The stricter
+checks bind scheduling, reuse, memoization, stage skipping, context
+deduplication, and retry shadow proposals to their native affected span IDs.
+Incomplete observations, unresolved identities, contradictory effects, and
+potential interference from aliased writes make a proposal abstain. Other
+callers continue to use the existing single-run behavior.
+
+The receipt records host evidence. Coverage outside the host's observation,
+including effects inside external tools, is unknown. The file check samples
+path metadata and is intended for trusted workspaces. It does not enforce
+filesystem isolation or transactional reads. Independently validate quality and
+performance before adopting a proposed change.
+
+### Bounded deterministic checks
+
+For read-only tool scheduling and request-local reuse, a Python host can pass
+`bounded_proof=BoundedProof(model)` alongside its resource guard. Supply an
+opaque reference for the host assumptions and a finite input domain.
+`ScheduleModel` uses named outputs for each affected span in each snapshot.
+It checks dependency order and result order across possible completions.
+`ReuseModel` uses ordered `ReuseCall` records to check request and
+authorization isolation, freshness, deterministic outputs, and cache hits.
+
+A receipt records the host assumptions, input-domain hash, native execution IR
+hash, candidate digest, checked transitions, and either a scoped result, a
+counterexample, or a reason the checker could not decide. Replay requires
+the same model and current resource guard. Check limits and unsupported
+cases cause abstention.
+
+These checks cover the finite host model of successful, read-only calls.
+They assume the declared snapshots and key wiring accurately describe the
+application. Measure correctness and performance independently on held-out
+tasks. The checker does not establish correctness for arbitrary Python,
+unobserved side effects, or stochastic model outputs.
+
+### Batch, route, and capacity experiments
+
+`batch.read_only_tools` raises a declared batch-size setting for the existing
+batch experiment adapter. It requires a successful native sample of idempotent
+read-only leaf calls with declared dependencies, authorization, and freshness.
+The adapter retains per-item identity and order and enforces payload, item,
+token, and batch-count limits. The application must keep request groups isolated
+and preserve the declared partial-failure policy. The candidate changes only
+the batch-size setting.
+
+`route.bounded_escalation` stages a same-provider ModelRouter configuration.
+The original model remains the sole fallback. Both endpoints must be available
+and declare compatible capabilities and maximum attempt costs. The budget
+covers both calls. Provide the scorer hash, an independent paired quality
+receipt for the exact branch and models, and a quality floor. The trace must
+identify the original provider, model, and `route_branch` for the selected
+span name. Hosted responses and costs are measured only in the application's
+separately authorized validation.
+
+The existing `schedule.concurrent_tools` pass optionally accepts
+`resource_limits`. Provide a reservation reference, the slots reserved for
+this scheduler in each pool, and every selected tool's slot count.
+AgentLoop sizes the global concurrency bound conservatively using the
+largest per-tool demand in each pool. The host must maintain the reservation
+while running the candidate. A capacity check cannot establish correctness
+or a runtime gain.
+
+Configure these pass requests under the existing session `passes` setting.
+The frozen acceptance contract still judges the candidate. The rollout
+size, configuration source, and experiment budget stay explicit in the
+receipts. To reproduce the local batch experiment:
+
+```bash
+python -m scripts.benchmark_batch_pass --out batch-study.json
+```
+
+On a local Windows fixture, increasing the batch size from one to four
+preserved every independently checked item across 12 held-out pairs.
+Mean paired runtime improved by 67.51% (95% interval 65.63% to 69.39%).
+The duplicate-result control failed. Setup including the development probe
+took 147 ms. The synthetic adapter incurs a fixed delay per dispatch, and
+provider costs are unknown.
+[Raw paired batch and failure receipts](evidence/batch-pass-windows-2026-12-15.json)
+
 ## Candidates and receipts
 
 A candidate records:

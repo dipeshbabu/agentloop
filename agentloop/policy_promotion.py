@@ -50,6 +50,20 @@ class CanaryOutcome:
             raise ValueError("cost provenance must be explicit")
 
 
+def canary_outcome_passes(outcome: CanaryOutcome, limits) -> bool:
+    """Apply the original bounded canary outcome requirements."""
+    return (
+        outcome.status == "completed"
+        and outcome.quality_score is not None
+        and outcome.quality_score >= limits["min_quality_score"]
+        and outcome.latency_ms is not None
+        and outcome.latency_ms <= limits["max_latency_ms"]
+        and outcome.cost_known
+        and outcome.cost_usd is not None
+        and outcome.cost_usd <= limits["max_cost_usd"]
+    )
+
+
 class BudgetPromotion:
     """One reviewed proposal; never learns or silently expands rollout scope.
 
@@ -175,7 +189,13 @@ class BudgetPromotion:
             raise ValueError("rollout opt-in must be explicit")
         with self._lock:
             self._check(self._now())
-            if self._state != "canary" or not opted_in or scope not in self._approval.scopes:
+            approval = self._approval
+            if (
+                self._state != "canary"
+                or not opted_in
+                or approval is None
+                or scope not in approval.scopes
+            ):
                 return CanaryLease("baseline_" + uuid4().hex, self._baseline, False)
             if versions != self._versions or workload_id != self._workload:
                 self._rollback("runtime_versions_changed")
@@ -187,7 +207,7 @@ class BudgetPromotion:
             self._record("canary_admitted", "continue", lease_id=lease.lease_id, scope=scope)
             return lease
 
-    def report(self, lease, outcome):
+    def report(self, lease: CanaryLease, outcome: CanaryOutcome):
         if type(lease) is not CanaryLease or type(outcome) is not CanaryOutcome:
             raise ValueError("typed lease and outcome required")
         with self._lock:
@@ -202,16 +222,7 @@ class BudgetPromotion:
                 "cost_known": outcome.cost_known,
             }
             limits = self._data["canary"]
-            passed = (
-                outcome.status == "completed"
-                and outcome.quality_score is not None
-                and outcome.quality_score >= limits["min_quality_score"]
-                and outcome.latency_ms is not None
-                and outcome.latency_ms <= limits["max_latency_ms"]
-                and outcome.cost_known
-                and outcome.cost_usd is not None
-                and outcome.cost_usd <= limits["max_cost_usd"]
-            )
+            passed = canary_outcome_passes(outcome, limits)
             self._record(
                 "canary_outcome_passed" if passed else "canary_outcome_failed",
                 "continue" if passed else "escalate",

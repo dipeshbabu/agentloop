@@ -128,6 +128,29 @@ def test_resume_refuses_when_the_installed_passes_changed(tmp_path, monkeypatch)
         run_session(None, tmp_path / "out", resume=True, approval=plan["plan_id"])
 
 
+def test_resuming_a_frozen_session_ignores_new_unplanned_passes(tmp_path, monkeypatch):
+    from agentloop import transformations
+    from agentloop.constrained_passes import BATCH_PASS, ROUTE_PASS
+
+    real = transformations.default_registry
+    extra = {BATCH_PASS, ROUTE_PASS}
+    config = build(
+        tmp_path, tuning=["t1"], held_out=["h1", "h2"],
+        acceptance={"min_improvement_pct": 5, "min_quality": 1, "min_tasks": 2, "repetitions": 1},
+    )  # fmt: skip
+    out = tmp_path / "out"
+    registry = real()
+    prior = transformations.PassRegistry(
+        [registry.get(row["id"]) for row in registry.contracts() if row["id"] not in extra]
+    )
+    with monkeypatch.context() as temporary:
+        temporary.setattr(transformations, "default_registry", lambda: prior)
+        frozen = Session.create(config, out)
+    result = run_session(None, out, resume=True)
+    assert frozen.data()["state"] == "reported"
+    assert all(row.get("pass") not in extra for row in result["bindings"])
+
+
 def test_an_edited_frozen_plan_is_detected(tmp_path):
     config = build(tmp_path)
     Session.create(config, tmp_path / "out")
@@ -187,6 +210,25 @@ def call(server, name, arguments, identity=1):
 
 def text(response):
     return response["result"]["content"][0]["text"]
+
+
+def test_modified_search_acceptance_cannot_support_session_review(tmp_path):
+    config = verifying(tmp_path, needed=False)
+    out = tmp_path / "out"
+    run_session(config, out)
+    assert review_session(out)["verified_improvement"]
+    report = out / "report.json"
+    claimed = json.loads(report.read_text(encoding="utf-8"))
+    claimed["acceptance"]["effect"]["interval"]["lower"] = 99
+    report.write_text(json.dumps(claimed), encoding="utf-8")
+    assert not review_session(out)["verified_improvement"]
+    search = out / "search.json"
+    original = json.loads(search.read_text(encoding="utf-8"))
+    original["held_out"]["acceptance"] = claimed["acceptance"]
+    search.write_text(json.dumps(original), encoding="utf-8")
+    review = review_session(out)
+    assert not review["verified_improvement"]
+    assert "search report was changed" in review["integrity"]["problem"]
 
 
 def test_mcp_session_tools_stay_inside_the_root(tmp_path):

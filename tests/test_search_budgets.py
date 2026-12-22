@@ -11,6 +11,7 @@ import pytest
 
 from agentloop.acceptance import AcceptanceContract
 from agentloop.optimization_search import (
+    AllocationEstimate,
     AttemptFailedError,
     Evaluator,
     Intervention,
@@ -46,6 +47,154 @@ class FakeClock:
 
     def __call__(self):
         return self.now
+
+
+def test_adaptive_allocation_retains_expensive_failure_and_protects_verification():
+    search = spec(
+        SearchBudget(max_attempts=13, max_cost_usd=14),
+        acceptance=AcceptanceContract(5, min_quality=0.9, min_tasks=2, repetitions=2),
+    )
+
+    def evaluate(combo, case, context):
+        if combo == ("parallel",):
+            raise AttemptFailedError("unsuccessful candidate", cost_usd=1.0)
+        return good(combo, case, cost=0.2)
+
+    evaluator = Evaluator(evaluate, max_attempt_cost_usd=1)
+    static = run_search(search, evaluator)
+    clock = FakeClock()
+
+    def timed_evaluate(combo, case, context):
+        clock.now += 0.02
+        return evaluate(combo, case, context)
+
+    adaptive = run_search(
+        search,
+        Evaluator(timed_evaluate, max_attempt_cost_usd=1),
+        clock=clock,
+        allocation_estimates={
+            "parallel": AllocationEstimate(0.9, (30, 70), 0.1, 0.2),
+            "reuse": AllocationEstimate(0.75, (10, 30), 0.12, 0.1),
+        },
+    )
+    assert len(static["attempts"]) == len(adaptive["attempts"]) == 13
+    assert static["decision"]["status"] == "incomplete"
+    assert adaptive["decision"]["status"] == "recommend_for_review"
+    assert adaptive["held_out"]["acceptance"]["verdict"] == "accepted"
+    assert adaptive["held_out"]["pairs"] == 4
+    assert adaptive["attempts"][2]["status"] == "failed"
+    assert adaptive["attempts"][2]["cost_usd"] == 1
+    assert adaptive["budget"]["cost"]["measured_usd"] == 3.4
+    assert static["budget"]["cost"]["measured_usd"] == 4.2
+    assert adaptive["allocation"]["reserved_held_out_cost_usd"] == 8
+    assert adaptive["allocation"]["latency_break_even"] == {
+        "search_elapsed_ms": 260,
+        "mean_paired_savings_ms": 100,
+        "estimated_future_runs": 3,
+    }
+    assert adaptive["allocation"]["decisions"][0] == {
+        "interventions": ["parallel"],
+        "phase": "single",
+        "status": "stopped",
+        "reason": "tuning_execution_failed",
+        "attempts": 1,
+        "planned_attempts": 2,
+    }
+
+
+@pytest.mark.parametrize(
+    ("budget", "bound", "reason"),
+    [
+        (SearchBudget(max_attempts=11), None, "reserved_held_out_attempts"),
+        (SearchBudget(max_cost_usd=11.9), 1, "reserved_held_out_cost"),
+        (SearchBudget(max_cost_usd=30), None, "unbounded_held_out_cost"),
+    ],
+)
+def test_adaptive_allocation_leaves_budget_unspent_when_no_trial_fits(budget, bound, reason):
+    search = spec(budget, acceptance=AcceptanceContract(5, min_tasks=2, repetitions=2))
+
+    def unexpected(*args):
+        pytest.fail("the evaluator ran without capacity for tuning and verification")
+
+    report = run_search(
+        search, Evaluator(unexpected, max_attempt_cost_usd=bound), allocation_estimates={}
+    )
+    assert report["attempts"] == []
+    assert report["stop_reason"] == reason
+    assert report["decision"]["status"] == "incomplete"
+
+
+def test_adaptive_allocation_uses_all_prespecified_tuning_cases_despite_noisy_runtime():
+    search = spec(SearchBudget(max_attempts=20), acceptance=AcceptanceContract(5, min_tasks=2))
+
+    def evaluate(combo, case):
+        result = good(combo, case)
+        if combo and case in {"t1", "t2"}:
+            result["runtime_ms"] = 1200 if case == "t1" else 700
+        return result
+
+    report = run_search(
+        search,
+        evaluate,
+        allocation_estimates={"parallel": AllocationEstimate(0, (-5, 5), 0.1)},
+    )
+    assert [row["case"] for row in report["attempts"] if row["phase"] == "single"] == ["t1", "t2"]
+    assert report["allocation"]["decisions"][0]["reason"] == "nonpositive_prior"
+    assert report["held_out"]["acceptance"]["verdict"] == "accepted"
+
+
+def test_adaptive_eligibility_preserves_missing_objective_and_cancellation():
+    search = spec(SearchBudget(max_attempts=20), acceptance=AcceptanceContract(5, min_tasks=2))
+    stop = threading.Event()
+
+    def evaluate(combo, case):
+        if combo == ("parallel",):
+            return {"quality": 0.9}
+        if combo == ("reuse",):
+            stop.set()
+        return good(combo, case)
+
+    report = run_search(search, evaluate, cancel=stop, allocation_estimates={})
+    assert report["stop_reason"] == "cancelled"
+    assert report["held_out"]["acceptance"] is None
+    assert report["allocation"]["decisions"][0]["reason"] == "missing_tuning_objective"
+    assert report["allocation"]["decisions"][1]["status"] == "interrupted"
+    assert report["attempts"][-1]["status"] == "interrupted"
+
+
+@pytest.mark.parametrize("metric", ["runtime_ms", "cost_usd"])
+def test_negative_resource_measurements_cannot_verify_a_candidate(metric):
+    search = spec(
+        SearchBudget(max_attempts=40),
+        interventions=[Intervention("reuse")],
+        objectives=[Objective(metric, "min")],
+        acceptance=AcceptanceContract(5, min_tasks=2, repetitions=2),
+    )
+
+    def evaluate(combo, case):
+        result = good(combo, case, cost=0.05 if combo else 0.1)
+        if combo and case.startswith("h"):
+            result[metric] = -1
+        return result
+
+    report = run_search(search, evaluate, allocation_estimates={})
+    assert report["held_out"]["acceptance"]["verdict"] == "indeterminate"
+    assert report["allocation"]["latency_break_even"] is None
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("nan"), True])
+def test_cost_cap_requires_a_finite_currency_amount(value):
+    with pytest.raises(SearchError, match="finite and positive"):
+        SearchBudget(max_cost_usd=value)
+
+
+def test_adaptive_allocation_cannot_extend_the_host_action_set_or_drop_verification():
+    estimate = AllocationEstimate(0.5, (-5, 20), 1)
+    search = spec(SearchBudget(), acceptance=AcceptanceContract(5, min_tasks=2))
+    with pytest.raises(SearchError, match="eligible interventions"):
+        run_search(search, good, allocation_estimates={"outside": estimate})
+    with pytest.raises(SearchError, match="held-out reservation"):
+        run_search(spec(SearchBudget()), good, allocation_estimates={"reuse": estimate})
 
 
 def test_one_slow_cooperative_attempt_overshoots_and_says_so():

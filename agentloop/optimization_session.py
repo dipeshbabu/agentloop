@@ -207,6 +207,7 @@ def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
             raise SessionError(f"{key} names tasks not in the workload: {sorted(missing)}")
     if set(config["tuning"]) & set(config["held_out"]):
         raise SessionError("a task can't be both a tuning and a held-out task")
+    workflows = _workflow_split(workload, config["tuning"], config["held_out"])
     if config.get("objective", "runtime_ms") not in OBJECTIVES:
         raise SessionError(f"objective must be one of {sorted(OBJECTIVES)}")
     effects = config.get("effects", {})
@@ -221,10 +222,24 @@ def load_config(path: str | os.PathLike[str]) -> tuple[dict[str, Any], Path]:
     if isinstance(timeout, bool) or not isinstance(timeout, int | float) or not 0 < timeout <= 3600:
         raise SessionError("timeout_s must be from 0 to 3600 seconds")
     try:
-        AcceptanceContract(**config["acceptance"])
+        acceptance = AcceptanceContract(**config["acceptance"])
         SearchBudget(**config.get("budget", {}))
     except (TypeError, ValueError) as error:
         raise SessionError(f"acceptance or budget: {error}") from None
+    if workflows:
+        from agentloop.workflow_contract import REQUIRED_CHECK
+
+        checks = list(acceptance.required_checks)
+        if REQUIRED_CHECK not in checks:
+            checks.append(REQUIRED_CHECK)
+        config["acceptance"] = {
+            **config["acceptance"],
+            "min_quality": acceptance.min_quality if acceptance.min_quality is not None else 1.0,
+            "required_checks": checks,
+            "required_baseline_checks": list(
+                dict.fromkeys((*acceptance.required_baseline_checks, REQUIRED_CHECK))
+            ),
+        }
     repo = (base / config["repo"]).resolve()
     if not (repo / ".git").exists():
         raise SessionError("repo must be a git checkout")
@@ -252,6 +267,7 @@ def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
     import copy
 
     from agentloop.improvement_capture import load_json, validate_workload
+    from agentloop.workflow_contract import validate_contract
 
     raw = load_json(path)
     custom: dict[int, dict[str, Any]] = {}
@@ -261,19 +277,25 @@ def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
         if isinstance(scorer, dict) and scorer.get("type") == "custom":
             target = scorer.get("callable")
             module, _, function = target.partition(":") if isinstance(target, str) else ("", "", "")
-            if (
-                module not in scorers
-                or not function.isidentifier()
-                or set(scorer) - {"type", "callable", "checks_version"}
-            ):
+            version = scorer.get("checks_version")
+            keys = {"type", "callable", "checks_version"}
+            if type(version) is int and version == 2:
+                keys |= {"observer", "contract"}
+            if module not in scorers or not function.isidentifier() or set(scorer) - keys:
                 raise ValueError(
                     f"task {task.get('id')!r} uses a custom scorer that isn't a declared "
                     "'module:function'"
                 )
-            if "checks_version" in scorer and (
-                type(scorer["checks_version"]) is not int or scorer["checks_version"] != 1
-            ):
+            if "checks_version" in scorer and (type(version) is not int or version not in (1, 2)):
                 raise ValueError(f"task {task.get('id')!r} uses an unsupported checks_version")
+            if version == 2:
+                observer = scorer.get("observer")
+                owner, _, name = (
+                    observer.partition(":") if isinstance(observer, str) else ("", "", "")
+                )
+                if owner not in scorers or not name.isidentifier() or observer == target:
+                    raise ValueError(f"task {task.get('id')!r} needs a separate declared observer")
+                scorer["contract"] = validate_contract(scorer.get("contract"))
             custom[index] = dict(scorer)
             task["scorer"] = {"type": "exact_match"}  # validated as built-in, restored below
     workload = validate_workload(checked)
@@ -282,11 +304,29 @@ def _read_workload(path: Path, scorers: Mapping[str, Path]) -> dict[str, Any]:
     return workload
 
 
-def _host_score(
-    frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any], *, checkout: Path | None = None
-) -> dict:
-    """Run a declared host scorer, after checking its file is the frozen one."""
-    module_name, _, function = task["scorer"]["callable"].partition(":")
+def _workflow_split(workload, tuning, held_out) -> bool:
+    tasks = {task["id"]: task for task in workload["tasks"]}
+    phases = [[tasks[name] for name in chosen] for chosen in (tuning, held_out)]
+    checked = [
+        task.get("scorer", {}).get("checks_version") == 2 for group in phases for task in group
+    ]
+    if not any(checked):
+        return False
+    if not all(checked):
+        raise SessionError("use workflow checks for every selected task in a stateful session")
+    tuning_tasks, held_out_tasks = phases
+    for key, title in (
+        (lambda task: fingerprint(task["input"]), "task inputs"),
+        (lambda task: task["scorer"]["contract"]["group"], "scenario groups"),
+    ):
+        if {key(task) for task in tuning_tasks} & {key(task) for task in held_out_tasks}:
+            raise SessionError(f"stateful tuning and held-out {title} overlap")
+    return True
+
+
+def _host_callable(frozen: Mapping[str, Any], target: str):
+    """Load a module from its frozen source bytes, bypassing bytecode and import caches."""
+    module_name, _, function = target.partition(":")
     declared = frozen["scorers"][module_name]
     path = Path(declared["path"])
     data = path.read_bytes() if path.is_file() else b""
@@ -298,14 +338,22 @@ def _host_score(
     module = importlib.util.module_from_spec(spec)
     # Execute the source bytes already checked against the frozen plan.
     exec(compile(data, str(path), "exec"), module.__dict__)  # nosec B102 - trusted host scorer
-    scorer = getattr(module, function)
+    return getattr(module, function)
+
+
+def _host_score(
+    frozen: Mapping[str, Any], output: Any, task: Mapping[str, Any], *, checkout: Path | None = None
+) -> dict:
+    """Run the frozen host output scorer, including legacy workflow checks."""
+    target = task["scorer"]["callable"]
+    scorer = _host_callable(frozen, target)
     uses_checks = task["scorer"].get("checks_version") == 1
     if uses_checks and checkout is None:
         raise SessionError("workflow checks need the runner checkout")
     raw = scorer(output, dict(task), checkout) if uses_checks else scorer(output, dict(task))
     score = raw.get("score") if isinstance(raw, dict) else raw
     if isinstance(score, bool) or not isinstance(score, int | float) or not 0 <= score <= 1:
-        raise SessionError(f"scorer {module_name}:{function} must return a score from 0 to 1")
+        raise SessionError(f"scorer {target} must return a score from 0 to 1")
     result: dict[str, Any] = {"score": float(score), "passed": score >= 1.0,
                              "detail": str(raw.get("detail", "")) if isinstance(raw, dict) else ""}  # fmt: skip
     if uses_checks:
@@ -325,6 +373,18 @@ def _host_score(
     return result
 
 
+def _observe_workflow(frozen, task, checkout, phase, attempt):
+    from copy import deepcopy
+
+    from agentloop.workflow_contract import capture_observation
+
+    try:
+        observer = _host_callable(frozen, task["scorer"]["observer"])
+        return capture_observation(observer(phase, deepcopy(task), checkout, attempt), phase=phase)
+    except Exception as error:  # noqa: BLE001 - preserve missing evidence and retain the attempt
+        return {"error": type(error).__name__}
+
+
 def _runner_argv(runner: list[str]) -> list[str]:
     # "{python}" stands for the interpreter running AgentLoop, so a config can
     # name a Python runner portably.
@@ -338,6 +398,7 @@ PLAN_FIELDS = (
     "config_sha256", "repo", "source_revision", "workload_sha256", "runner_sha256",
     "pass_versions", "manifest_sha256", "scorers", "out", "reserve_held_out_attempts",
     "dispatch_accounting",
+    "workflow_checker_sha256",
 )  # fmt: skip
 
 
@@ -376,6 +437,10 @@ def _freeze(config_path: str | os.PathLike[str], root: Path) -> dict[str, Any]:
             name: {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
             for name, path in declared.items()
         }
+    if _workflow_split(workload, config["tuning"], config["held_out"]):
+        from agentloop.workflow_contract import checker_sha256
+
+        frozen["workflow_checker_sha256"] = checker_sha256()
     frozen["plan_id"] = _sha({key: frozen[key] for key in PLAN_FIELDS if key in frozen})
     return frozen
 
@@ -461,6 +526,13 @@ class Session:
             {key: frozen[key] for key in PLAN_FIELDS if key in frozen}
         ):
             raise SessionError("the frozen plan was changed after the session started")
+        if check_revision and "workflow_checker_sha256" in frozen:
+            from agentloop.workflow_contract import checker_sha256
+
+            if checker_sha256() != frozen["workflow_checker_sha256"]:
+                raise SessionError(
+                    "the installed workflow checker changed after the plan was frozen"
+                )
         repo = Path(frozen["repo"])
         if (
             check_revision
@@ -661,6 +733,11 @@ class Session:
         rows = []
         for task_id in frozen["config"]["tuning"]:
             result = workspace.run_task((), tasks[task_id], cancel=cancel, label="baseline")
+            if result["status"] == "interrupted":
+                self._advance(
+                    "frozen", last_workflow_cancellation={"task": task_id, **result["result"]}
+                )
+                raise KeyboardInterrupt
             if result.get("trace_file"):
                 kept = self.root / "baseline" / f"{task_id}.json"
                 kept.parent.mkdir(parents=True, exist_ok=True)
@@ -680,7 +757,7 @@ class Session:
         data = self.data()
         config = data["frozen"]["config"]
         registry = default_registry()
-        specs = [registry.get(contract["id"]) for contract in registry.contracts()]
+        specs = [registry.get(name) for name in sorted(data["frozen"]["pass_versions"])]
         bindings: list[dict[str, Any]] = []
         seen: dict[str, str] = {}
         folder = self.root / "candidates"
@@ -844,6 +921,8 @@ class Session:
             record = {"key": key, "result": outcome["result"], "status": outcome["status"]}
             if durable and context.cancel.is_set():
                 record = _interrupted_attempt(key, outcome["result"].get("cost_usd"))
+                if "receipt" in outcome["result"]:
+                    record["result"]["receipt"] = outcome["result"]["receipt"]
             if outcome.get("trace_file"):
                 kept = self.root / "attempts" / f"{index:05d}.json"
                 try:
@@ -963,6 +1042,18 @@ class Session:
                 for name in recommended
             ],  # fmt: skip
         }
+        if "workflow_checker_sha256" in frozen:
+            from collections import Counter
+
+            coverage: dict[str, Counter[str]] = {}
+            for row in search.get("attempts", []):
+                evidence = (row.get("receipt") or {}).get("workflow") or {}
+                coverage.setdefault(row["phase"], Counter())[evidence.get("status", "missing")] += 1
+            report["workflow_contract"] = {
+                "checker_sha256": frozen["workflow_checker_sha256"],
+                "coverage": {phase: dict(counts) for phase, counts in coverage.items()},
+                "receipts": "search.json",
+            }
         for name, candidate in candidates.items():
             (self.root / "candidates" / f"{name}.diff").write_text(
                 candidate["diff"], encoding="utf-8", newline="\n"
@@ -1027,7 +1118,11 @@ def _strip(candidate: Mapping[str, Any]) -> dict[str, Any]:
 
 def _replayed(result: Mapping[str, Any]) -> Mapping[str, Any]:
     if result.get("status") == "failed":
-        raise AttemptFailedError(str(result.get("reason")), cost_usd=result.get("cost_usd"))
+        raise AttemptFailedError(
+            str(result.get("reason")),
+            cost_usd=result.get("cost_usd"),
+            receipt=result.get("receipt"),
+        )
     return dict(result)
 
 
@@ -1066,7 +1161,9 @@ def _requests(
         stages: list[Any] = [{**stage, "finding": bound} for stage in settings
                              if isinstance(stage, Mapping) and stage.get("span_name") in names]  # fmt: skip
         return stages or [None]
-    if pass_id.startswith(("schedule.", "retry.")) and isinstance(settings, Mapping):
+    if pass_id.startswith(("schedule.", "retry.", "batch.", "route.")) and isinstance(
+        settings, Mapping
+    ):
         bound = {key: finding.get(key)
                  for key in ("rule_id", "finding_id", "affected_spans", "observations")}  # fmt: skip
         return [{**settings, "finding": bound}]
@@ -1166,11 +1263,16 @@ class _Workspaces:
         self.runs = 0
 
     def checkout(self, combo: tuple[str, ...], candidates: Mapping[str, Any] | None = None) -> Path:
-        from agentloop.transformations import _checkout_file
-
         if combo in self.trees:
             return self.trees[combo]
         tree = self.parent / f"w{len(self.trees)}"
+        self._prepare(tree, combo, candidates)
+        self.trees[combo] = tree
+        return tree
+
+    def _prepare(self, tree, combo, candidates):
+        from agentloop.transformations import _checkout_file
+
         _git(["worktree", "add", "--detach", str(tree), self.frozen["source_revision"]], self.repo)
         for name in combo:
             for relative, text in (candidates or {})[name].get("_after", {}).items():
@@ -1178,24 +1280,111 @@ class _Workspaces:
                 if located is None:
                     raise SessionError(f"candidate {name} has an unsafe path {relative!r}")
                 Path(located[1]).write_text(text, encoding="utf-8", newline="")
-        self.trees[combo] = tree
-        return tree
 
     def run_task(
         self, combo, task, *, cancel=None, timeout=None, label="", candidates=None
     ) -> dict[str, Any]:
+        self.runs += 1
+        combo = tuple(combo)
+        if task.get("scorer", {}).get("checks_version") != 2:
+            tree = self.checkout(combo, candidates)
+            return self._run_task(tree, task, cancel=cancel, timeout=timeout)
+        from agentloop.transformations import _git as run_git
+
+        if cancel is not None and cancel.is_set():
+            raise KeyboardInterrupt
+        tree = self.parent / f"fixture-{self.runs:06d}"
+        try:
+            self._prepare(tree, combo, candidates)
+            return self._run_task(tree, task, cancel=cancel, timeout=timeout, stateful=True)
+        finally:
+            if tree.exists():
+                run_git(["worktree", "remove", "--force", str(tree)], self.repo)
+
+    def _workflow_result(self, tree, task, before, *, attempt, outcome, trace_file):
+        from copy import deepcopy
+
+        from agentloop.quality import _trace_output
+        from agentloop.tracer import AgentTrace
+        from agentloop.workflow_contract import REQUIRED_CHECK, evaluate_workflow
+
+        scorer = task["scorer"]
+        raw = outcome.get("outcome")
+        after = (
+            _observe_workflow(self.frozen, task, tree, "after", attempt)
+            if raw != "initial_state_failed"
+            else {}
+        )
+        completed = raw == "exited" and outcome.get("exit_code") == 0
+        grade, trace, reason = None, None, None
+        if completed:
+            try:
+                trace = AgentTrace.from_json(trace_file)
+                completed = trace.ended_at is not None and trace.elapsed_ms is not None
+                if completed:
+                    grade = _host_score(self.frozen, deepcopy(_trace_output(trace)), deepcopy(task))
+                else:
+                    reason = "runner trace does not have a complete execution boundary"
+            except Exception as error:  # noqa: BLE001 - preserve the observer's independent evidence
+                reason = f"workflow trace or output scoring failed ({type(error).__name__})"
+        elif raw == "initial_state_failed":
+            reason = (
+                "the workflow observer could not establish the frozen initial state and empty log"
+            )
+        else:
+            reason = f"workflow runner did not complete ({raw})"
+        target = scorer["observer"]
+        owner = target.partition(":")[0]
+        evidence = evaluate_workflow(
+            scorer["contract"], before, after,
+            completed=completed, output_scored=grade is not None, attempt=attempt,
+            observer=target, observer_sha256=self.frozen["scorers"][owner]["sha256"],
+        )  # fmt: skip
+        result: dict[str, Any] = {"receipt": {"workflow": evidence}, "cost_usd": None}
+        entry: dict[str, Any] = {"result": result}
+        if trace is not None:
+            report = trace.report()
+            if report.get("cost_status") == "complete":
+                result["cost_usd"] = report.get("estimated_cost_usd")
+            entry["trace_file"] = str(trace_file)
+        if trace is None or grade is None or not completed:
+            result.update(status="failed", reason=reason)
+            return {
+                **entry,
+                "status": "interrupted" if raw == "cancelled" else "failed",
+                "reason": reason,
+            }
+        checks = {"completed": True}
+        if evidence["status"] != "unknown":
+            checks[REQUIRED_CHECK] = evidence["status"] == "passed"
+        result.update(quality=float(grade["score"]), runtime_ms=trace.elapsed_ms, checks=checks)
+        return {**entry, "status": "ok"}
+
+    def _run_task(self, tree, task, *, cancel, timeout, stateful=False) -> dict[str, Any]:
         from agentloop.process_tree import run_process_tree
         from agentloop.quality import _trace_output, score_output
         from agentloop.tracer import AgentTrace
         from agentloop.transformations import validation_environment
 
         config = self.frozen["config"]
-        tree = self.checkout(tuple(combo), candidates)
-        self.runs += 1
         trace_file = self.parent / "traces" / f"{self.runs:06d}.json"
         trace_file.parent.mkdir(exist_ok=True)
         request = {"task_id": task["id"], "repetition": 0, "input": task["input"],
                    "trace_path": str(trace_file)}  # fmt: skip
+        if stateful:
+            from agentloop.workflow_contract import state_matches
+
+            attempt = f"{self.parent.name}-{self.runs:06d}"
+            before = _observe_workflow(self.frozen, task, tree, "before", attempt)
+            expected = task["scorer"]["contract"]["initial"]
+            if (
+                before.get("effects") != []
+                or state_matches(before.get("state"), expected) is not True
+            ):
+                return self._workflow_result(
+                    tree, task, before, attempt=attempt,
+                    outcome={"outcome": "initial_state_failed"}, trace_file=trace_file,
+                )  # fmt: skip
         environment = validation_environment(
             config.get("env"), inherit_env=bool(config.get("inherit_env"))
         )
@@ -1203,6 +1392,10 @@ class _Workspaces:
             _runner_argv(config["runner"]), cwd=tree, timeout=timeout or config.get("timeout_s", 120),
             cancel=cancel, env=environment, stdin_text=json.dumps(request) + "\n",
         )  # fmt: skip
+        if stateful:
+            return self._workflow_result(
+                tree, task, before, attempt=attempt, outcome=outcome, trace_file=trace_file
+            )
         if outcome["outcome"] == "cancelled":
             raise KeyboardInterrupt
         if outcome["outcome"] != "exited" or outcome.get("exit_code") != 0:
@@ -1269,7 +1462,7 @@ def run_session(
         from agentloop.transformations import default_registry
 
         current = {c["id"]: c["version"] for c in default_registry().contracts()}
-        if current != frozen["pass_versions"]:
+        if any(current.get(name) != version for name, version in frozen["pass_versions"].items()):
             raise SessionError(
                 "the installed transformation passes differ from the frozen ones; "
                 "start a new session"

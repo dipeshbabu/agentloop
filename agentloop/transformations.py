@@ -40,7 +40,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from agentloop.execution_ir import build_execution_ir
 from agentloop.source_provenance import (
@@ -50,6 +50,10 @@ from agentloop.source_provenance import (
     resolve_source,
     text_digest,
 )
+
+if TYPE_CHECKING:
+    from agentloop.bounded_proofs import BoundedProof
+    from agentloop.resource_effects import ResourceGuard
 
 SCHEMA = "agentloop.transformation/v1"
 EXECUTION_SCHEMA = "agentloop.transformation_execution/v1"
@@ -260,14 +264,19 @@ def _propose_json_set(repo: Path, request: Mapping[str, Any], trace: Any) -> dic
     current = _step(container, last)
     if current is _MISSING:
         return _abstain([f"pointer {request['pointer']!r} does not exist"])
-    if current != request["expected"] or type(current) is not type(request["expected"]):
+    current_json = _canonical(current)
+    if current_json != _canonical(request["expected"]):
         return _abstain([f"current value {current!r} is not the expected {request['expected']!r}"])
-    if request["value"] == current and type(request["value"]) is type(current):
+    replacement_json = _canonical(request["value"])
+    if replacement_json == current_json:
         return _abstain(["the new value equals the current value"])
+    # The stored transformation request is canonical JSON. Keep a nested
+    # replacement in the same order before replaying it from that receipt.
+    replacement = json.loads(replacement_json)
     if isinstance(container, list):
-        container[int(last)] = request["value"]
+        container[int(last)] = replacement
     else:
-        container[last] = request["value"]
+        container[last] = replacement
     newline = "\r\n" if "\r\n" in text else "\n"
     indent = _indent(text)
     after = json.dumps(document, indent=indent, ensure_ascii=False).replace("\n", newline)
@@ -574,10 +583,78 @@ MEMOIZE = PassSpec(
 
 
 def default_registry() -> PassRegistry:
+    from agentloop.constrained_passes import constrained_passes
     from agentloop.plan_passes import plan_passes
     from agentloop.stage_passes import stage_passes
 
-    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes()])
+    return PassRegistry([JSON_SET, MEMOIZE, *stage_passes(), *plan_passes(), *constrained_passes()])
+
+
+def _resource_obligations(
+    guard: ResourceGuard, pass_id: str, trace: Any, request: Mapping[str, Any], body: dict[str, Any]
+) -> dict[str, Any]:
+    from agentloop.constrained_passes import BATCH_PASS
+    from agentloop.resource_effects import Mode, ResourceEffectError, resource_obligations
+
+    spans = body.get("evidence", {}).get("affected_spans")
+    mode: Mode
+    if pass_id == MEMOIZE.pass_id:
+        mode, spans = "reuse", [request.get("span_id")]
+    elif pass_id in {
+        "stage.skip_unchanged_check",
+        "stage.skip_redundant_retrieval",
+        "stage.request_local_reuse",
+        "stage.deduplicate_context",
+    }:
+        mode = "reuse"
+    elif pass_id in {BATCH_PASS, "schedule.concurrent_tools"}:
+        mode = "schedule"
+    elif pass_id == "retry.shadow_limits":  # nosec B105 - a registered pass ID
+        mode = "retry"
+    else:
+        raise ResourceEffectError("resource evidence cannot bind the affected spans of this pass")
+    if not isinstance(spans, list) or not all(isinstance(span, str) for span in spans):
+        raise ResourceEffectError("resource evidence requires exact native affected spans")
+    return resource_obligations(guard, trace, spans, mode)
+
+
+def _guard_proposal(
+    spec: PassSpec,
+    request: Mapping[str, Any],
+    body: dict[str, Any],
+    trace: Any,
+    effect_contract: ResourceGuard | None,
+    bounded_proof: BoundedProof | None,
+) -> dict[str, Any]:
+    from agentloop.resource_effects import ResourceEffectError
+
+    evidence = dict(body.get("evidence", {}))
+    effects = None
+    reasons = []
+    if effect_contract is not None:
+        try:
+            effects = _resource_obligations(effect_contract, spec.pass_id, trace, request, body)
+        except ResourceEffectError as error:
+            reasons.append(str(error))
+        except (AttributeError, KeyError, TypeError, ValueError, RecursionError):
+            reasons.append("invalid resource evidence structure")
+        if effects is not None:
+            evidence["resource_effects"] = effects
+            reasons.extend(effects["reasons"])
+    if bounded_proof is not None:
+        from agentloop.bounded_proofs import _prove_candidate
+
+        pre_proof = _receipt(
+            spec, request, {key: value for key, value in body.items() if key != "_after"}
+        )
+        proof = _prove_candidate(pre_proof, trace, effect_contract, effects, bounded_proof)
+        evidence["bounded_proof"] = proof
+        if proof["status"] != "proved":
+            reasons.append(proof["reason"])
+    if reasons:
+        body = _abstain(reasons)
+    body["evidence"] = evidence
+    return body
 
 
 def propose(
@@ -587,6 +664,9 @@ def propose(
     *,
     repo: str | os.PathLike[str],
     trace: Any = None,
+    multi_run_ir: Mapping[str, Any] | None = None,
+    effect_contract: ResourceGuard | None = None,
+    bounded_proof: BoundedProof | None = None,
 ) -> dict[str, Any]:
     """Dry run: return a candidate or an abstention. Never writes to ``repo``."""
     if not isinstance(request, Mapping):
@@ -599,7 +679,41 @@ def propose(
     root = Path(repo)
     if not root.is_dir():
         raise TransformationError("repo must be an existing directory")
+    obligations = None
+    if multi_run_ir is not None:
+        from agentloop.multi_run_ir import MultiRunIRError, flow_obligations
+        from agentloop.tracer import AgentTrace
+
+        span_id = request.get("span_id")
+        if (
+            pass_id != MEMOIZE.pass_id
+            or not isinstance(trace, AgentTrace)
+            or not isinstance(span_id, str)
+        ):
+            return _receipt(
+                spec,
+                request,
+                _abstain(
+                    ["multi-run evidence currently binds the native span of a memoization proposal"]
+                ),
+            )
+        try:
+            obligations = flow_obligations(multi_run_ir, trace, span_id)
+        except MultiRunIRError as error:
+            return _receipt(spec, request, _abstain([str(error)]))
+        except (KeyError, TypeError):
+            return _receipt(
+                spec, request, _abstain(["the multi-run evidence has an invalid structure"])
+            )
+        if not obligations["eligible"]:
+            body = _abstain(obligations["reasons"])
+            body["evidence"] = {"multi_run_flow": obligations}
+            return _receipt(spec, request, body)
     body = spec.propose(root, request, trace)
+    if obligations is not None:
+        body["evidence"] = {**body.get("evidence", {}), "multi_run_flow": obligations}
+    if body["status"] == "proposed" and (effect_contract is not None or bounded_proof is not None):
+        body = _guard_proposal(spec, request, body, trace, effect_contract, bounded_proof)
     after = body.pop("_after", {})
     candidate = _receipt(spec, request, body)
     if after:
@@ -716,6 +830,9 @@ def execute_candidate(
     timeout: float = 300,
     registry: PassRegistry | None = None,
     trace: Any = None,
+    multi_run_ir: Mapping[str, Any] | None = None,
+    effect_contract: ResourceGuard | None = None,
+    bounded_proof: BoundedProof | None = None,
     cancel: threading.Event | None = None,
     env: Mapping[str, str] | None = None,
     inherit_env: bool = False,
@@ -766,6 +883,13 @@ def execute_candidate(
     environment = validation_environment(env, inherit_env=inherit_env)
     if candidate.get("status") != "proposed":
         raise TransformationError("only a proposed candidate can be executed")
+    evidence = candidate.get("evidence", {})
+    if "resource_effects" in evidence and effect_contract is None:
+        raise TransformationError("candidate replay requires the current resource effect guard")
+    if "multi_run_flow" in evidence and multi_run_ir is None:
+        raise TransformationError("candidate replay requires the original multi-run evidence")
+    if "bounded_proof" in evidence and bounded_proof is None:
+        raise TransformationError("candidate replay requires the original bounded proof model")
     if (
         not isinstance(validation, Sequence)
         or isinstance(validation, str)
@@ -803,14 +927,29 @@ def execute_candidate(
             result.update({"status": "error", "reason": "could not create a worktree"})
             return result
         replay = propose(
-            registry, candidate["pass"]["id"], candidate["request"], repo=worktree, trace=trace
+            registry,
+            candidate["pass"]["id"],
+            candidate["request"],
+            repo=worktree,
+            trace=trace,
+            multi_run_ir=multi_run_ir,
+            effect_contract=effect_contract,
+            bounded_proof=bounded_proof,
         )
         if replay.get("receipt_sha256") != candidate["receipt_sha256"]:
+            if replay.get("status") == "abstained" and (
+                effect_contract is not None or multi_run_ir is not None or bounded_proof is not None
+            ):
+                reason = "the source or guarded evidence no longer supports the proposal"
+            else:
+                reason = (
+                    "the committed source differs from the proposed one; "
+                    "commit or re-propose against HEAD"
+                )
             result.update(
                 {
                     "status": "rejected",
-                    "reason": "the committed source differs from the proposed one; "
-                    "commit or re-propose against HEAD",
+                    "reason": reason,
                     "replay_status": replay.get("status"),
                     "replay_reasons": replay.get("reasons", []),
                 }

@@ -75,12 +75,66 @@ which is different from zero. Store the result as `cached_input_tokens` in the
 model span's metadata. That key is the one AgentLoop's OpenTelemetry import
 already uses.
 
-## Not collected
+## Distributed resource profiles
 
-GPU utilisation and provider queue time are not collected or estimated. Hosted
-providers don't expose them, and guessing them from latency would be invented
-data. Local inference servers that publish real metrics can be added when
-there's a concrete need.
+Use `agentloop.resource_profile` when an application can supply bounded
+worker samples and span windows. Give each worker a project, tenant, host,
+process instance, and monotonic clock identity. Assign a new instance when
+the process restarts. `ProcessSampler` reads the existing local CPU, RSS, and
+I/O counters. For transport, use `ResourceSample.to_dict()` and
+`ResourceSample.from_dict()`.
+
+`build_resource_profile` correlates the samples, span windows, and optional
+clock anchors supplied by the host. It retains missing links, uncertain
+clock ordering, delivery gaps and conflicts, and unavailable values. An
+explicit enqueue/dequeue link can produce a queue wait interval.
+`otlp_resource_links` reuses imported OTLP references as correlation hints.
+The linked critical path covers the supplied windows and handoffs. Use
+`attach_profile_summary` for the native trace report and keep the full
+timeline as a separate JSON artifact.
+
+Process CPU and I/O are cumulative, RSS is an instantaneous snapshot, and
+peak RSS describes the process lifetime. Queue wait, request latency, time
+to first token, and pool concurrency have independent units and scopes.
+Only a direct span observation can carry a span attribution. The host
+provides cross-worker clock error bounds and must authorize the scope of
+every input before collection. Set sample interval, retention, worker and
+record counts, and payload limits with `ProfileLimits`.
+
+For local NVIDIA devices, `sample_nvidia_device` can query the installed
+driver utility for device memory and utilization. Driver failures stay
+unknown. These readings describe the device as a whole. Provider-host GPU,
+per-call GPU use, energy, and network time remain unmeasured.
+[NVIDIA's device query reference](https://docs.nvidia.com/deploy/nvidia-smi/)
+describes the utilization sampling window.
+
+### Controlled overhead measurement
+
+```bash
+python -m scripts.benchmark_resource_profile --pairs 24 --out resource-overhead.json
+```
+
+Add `--nvidia-device 0` to capture one local device snapshot after the CPU
+benchmark. The script counterbalances traced and untraced runs and checks
+the same output digest in each pair. It times the recording delta, a local
+process pipe round trip including serialization, and offline correlation
+separately, and retains every trial. The pipe measures local transport.
+
+On Windows 11 with Python 3.13.12, all 24 paired trials produced the same
+output digest. The untraced workload had a median of 136.63 ms. The paired
+recording increase had a median of 0.80 ms and a 95th percentile of 24.97 ms.
+The transport round trip was 1.81 ms median and 4.39 ms at the 95th percentile.
+Offline correlation was 4.53 ms median and 10.59 ms at the 95th percentile.
+A GeForce GTX 1650 using driver 566.36 reported 2,075 MiB and 99% utilization
+in one device-wide sample. Workload processes shared the host, and the GPU
+sample was taken independently of the CPU workload.
+[Raw paired observations](evidence/resource-overhead-windows-2026-12-15.json)
+
+## Provider coverage
+
+Provider queue time and device utilization require observations from the
+provider or inference server. Request latency and time to first token are
+client-side measurements.
 
 ## Overhead
 
