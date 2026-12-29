@@ -20,6 +20,7 @@ from agentloop.pass_proposals import (
     review_cache_history,
     review_cache_sizes,
 )
+from agentloop.scheduling_types import SCHEDULE_KEY
 from agentloop.session_workflow import session_status
 from agentloop.tracer import AgentTrace
 from agentloop.transformations import TransformationError
@@ -602,7 +603,8 @@ def test_a_stage_the_config_does_not_declare_abstains(tmp_path):
 
 
 def test_declared_independent_lookups_run_concurrently_and_match_the_simulation(tmp_path):
-    result = run_session(scheduling(tmp_path, racy=False), tmp_path / "out")
+    out = tmp_path / "out"
+    result = run_session(scheduling(tmp_path, racy=False), out)
     assert result["verdict"] == "recommend_for_review" and result["recommendation"] == ["c1"]
     binding = next(b for b in result["bindings"] if b["status"] == "proposed")
     assert (binding["rule_id"], binding["pass"]) == (
@@ -611,10 +613,20 @@ def test_declared_independent_lookups_run_concurrently_and_match_the_simulation(
     )
     assert '"max_concurrency": 5' in result["candidates"]["c1"]["diff"]
     (check,) = result["prediction_check"]
-    lower, upper = check["measured_interval_pct"]
-    assert check["simulated_gain_pct"] > 50 and lower > 50  # measured, not just predicted
-    assert abs(check["simulated_gain_pct"] - (lower + upper) / 2) < 15
-    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    # Five 40 ms service rounds become one on the fixture clock.
+    assert check["simulated_gain_pct"] == 80
+    assert check["measured_interval_pct"] == [80, 80]
+    assert check["simulation_inside_interval"] is True
+    assert result["acceptance"]["pairs"] == 12
+    # Independently check the real scheduler, including every held-out attempt.
+    for line in (out / "journal.jsonl").read_text(encoding="utf-8").splitlines():
+        attempt = json.loads(line)
+        trace = AgentTrace.from_json(out / attempt["trace_file"])
+        (schedule,) = trace.metadata[SCHEDULE_KEY]["records"].values()
+        assert schedule["status"] == "completed"
+        assert schedule["peak_running"] == (5 if attempt["key"]["interventions"] else 1)
+        assert attempt["result"]["quality"] == 1
+    markdown = (out / "report.md").read_text(encoding="utf-8")
     assert "## Simulation versus measurement" in markdown
 
 
@@ -624,6 +636,13 @@ def test_a_faster_agent_that_answers_wrong_under_concurrency_is_rejected(tmp_pat
     assert any(b["status"] == "proposed" for b in result["bindings"])
     assert result["verdict"] in {"no_improvement", "rejected"}
     assert result["recommendation"] == []
+    search = json.loads((tmp_path / "out/search.json").read_text(encoding="utf-8"))
+    candidates = [row for row in search["attempts"] if row["interventions"]]
+    assert candidates
+    for row in candidates:
+        assert row["status"] == "ok"
+        assert row["metrics"]["runtime_ms"] == 40
+        assert row["metrics"]["quality"] == 0
 
 
 def test_retry_limits_are_shadow_proposals_replayed_but_never_searched(tmp_path):
