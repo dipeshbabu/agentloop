@@ -308,7 +308,10 @@ def propose_limits(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     evidence = [classify_retries(run["trace"]) for run in runs]
     loops = [find_loops(run["trace"]) for run in runs]
     reasons: list[str] = []
-    changes: dict[str, Any] = {}
+    retry_limit = None
+    identical_limit = None
+    period = None
+    repeats = LoopLimits.oscillation_repeats
 
     wasted = [g for result in evidence for g in result["groups"] if g["verdict"] == "candidate"]
     unsafe = [g for result in evidence for g in result["groups"] if g.get("unsafe")]
@@ -316,7 +319,7 @@ def propose_limits(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         needed = max(
             (g["retries"] for t in completed for g in classify_retries(t)["groups"]), default=0
         )
-        changes["max_retries_per_step"] = max(needed, 1)
+        retry_limit = max(needed, 1)
         reasons.append(
             f"{len(wasted)} retry group(s) repeated schema or tool failures; completed runs "
             f"needed at most {needed} retr{'y' if needed == 1 else 'ies'} per step"
@@ -331,7 +334,7 @@ def propose_limits(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             ),
             default=2,
         )
-        changes["max_identical_calls"] = max(needed, 2)
+        identical_limit = max(needed, 2)
         reasons.append("identical calls repeated without new input")
     oscillations = [result["oscillation"] for result in loops if result["oscillation"]]
     if oscillations:
@@ -339,17 +342,21 @@ def propose_limits(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         needed = max(
             ((find_loops(t)["oscillation"] or {}).get("repeats", 0) for t in completed), default=0
         )
-        changes["oscillation_period"] = period
-        changes["oscillation_repeats"] = min(8, max(3, needed + 1))
+        repeats = min(8, max(3, needed + 1))
         reasons.append(f"calls alternated with period {period}")
-    if not changes:
+    if not (wasted or repeated or oscillations):
         return {
             "schema": SCHEMA,
             "status": "abstained",
             "reasons": ["no wasteful retries or loops were found; legitimate retries are kept"],
             "unsafe_retries": [g["step"] for g in unsafe],
         }
-    limits = LoopLimits(**{"max_retries_per_step": None, **changes})
+    limits = LoopLimits(
+        max_retries_per_step=retry_limit,
+        max_identical_calls=identical_limit,
+        oscillation_period=period,
+        oscillation_repeats=repeats,
+    )
     blocked = [
         index for index, trace in enumerate(completed) if replay_limits(limits, trace)["stopped"]
     ]
