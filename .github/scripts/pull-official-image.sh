@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pull a Docker Official Image from the first mirror that serves it.
+# Pull a Docker Official Image or a digest-pinned kind node from a registry mirror.
 #
 # Usage: pull-official-image.sh NAME:TAG [LOCAL_TAG]
 #
@@ -12,6 +12,10 @@ set -euo pipefail
 image="${1:?usage: pull-official-image.sh NAME:TAG [LOCAL_TAG]}"
 local_tag="${2:-}"
 registries=(public.ecr.aws/docker/library mirror.gcr.io/library docker.io/library)
+if [[ "$image" =~ ^kindest/node:v[0-9.]+@sha256:[0-9a-f]{64}$ ]]; then
+  # kindest/node has its own namespace and isn't in Docker's library.
+  registries=(mirror.gcr.io docker.io)
+fi
 
 for delay in 30 90 0; do
   for registry in "${registries[@]}"; do
