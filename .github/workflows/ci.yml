@@ -146,7 +146,9 @@ jobs:
       - name: Public declaration checks
         run: npm run test:types --prefix sdk/typescript
       - name: Install browser for SDK package smoke
-        run: npx --prefix sdk/typescript playwright install --with-deps chromium
+        # Hosted Ubuntu already includes Chrome's shared libraries. Installing
+        # the matching Playwright shell avoids a second, time-sensitive apt install.
+        run: npx --prefix sdk/typescript playwright install --only-shell chromium
       - name: Bundled browser application from installed tarball
         run: npm run test:browser --prefix sdk/typescript -- "${{ runner.temp }}/sdk-browser"
       - name: Set up uv and Python
@@ -204,7 +206,6 @@ jobs:
         python-version: ["3.11", "3.13", "3.14", "3.15"]
 
     env:
-      AGENTLOOP_TEST_POSTGRES_DSN: postgresql://agentloop:agentloop-ci-test-only@localhost:5432/agentloop_test
       UV_PYTHON: ${{ matrix.python-version }}
       UV_PYTHON_DOWNLOADS: never
 
@@ -218,11 +219,15 @@ jobs:
         shell: bash
         run: |
           image="$(.github/scripts/pull-official-image.sh postgres:16-alpine)"
-          docker run --detach --name agentloop-postgres --publish 5432:5432 \
+          docker run --detach --name agentloop-postgres --publish 127.0.0.1::5432 \
             --env POSTGRES_USER=agentloop \
             --env POSTGRES_PASSWORD=agentloop-ci-test-only \
             --env POSTGRES_DB=agentloop_test \
             "$image"
+          address="$(docker port agentloop-postgres 5432/tcp)"
+          [[ "$address" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          echo "TEST_POSTGRES_PORT=${address##*:}" >> "$GITHUB_ENV"
+          echo "AGENTLOOP_TEST_POSTGRES_DSN=postgresql://agentloop:agentloop-ci-test-only@$address/agentloop_test" >> "$GITHUB_ENV"
 
       - name: Set up stable Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -251,7 +256,7 @@ jobs:
       - name: Wait for Postgres readiness
         run: |
           for attempt in $(seq 1 30); do
-            if pg_isready -h 127.0.0.1 -p 5432 -U agentloop -d agentloop_test; then
+            if pg_isready -h 127.0.0.1 -p "$TEST_POSTGRES_PORT" -U agentloop -d agentloop_test; then
               exit 0
             fi
             sleep 1
@@ -602,7 +607,26 @@ jobs:
         run: docker compose config --quiet
 
       - name: Start deployment stack
-        run: docker compose up --detach --no-build
+        shell: bash
+        run: |
+          override="$RUNNER_TEMP/ci-ports.yml"
+          cat > "$override" <<'YAML'
+          services:
+            api:
+              ports: !override
+                - {target: 8000, host_ip: 127.0.0.1}
+            dashboard:
+              ports: !override
+                - {target: 8501, host_ip: 127.0.0.1}
+          YAML
+          export COMPOSE_FILE="$COMPOSE_FILE:$override"
+          echo "COMPOSE_FILE=$COMPOSE_FILE" >> "$GITHUB_ENV"
+          docker compose up --detach --no-build
+          api="$(docker compose port api 8000)"
+          dashboard="$(docker compose port dashboard 8501)"
+          [[ "$api" =~ ^127\.0\.0\.1:[0-9]+$ && "$dashboard" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          echo "AGENTLOOP_API_URL=http://$api" >> "$GITHUB_ENV"
+          echo "DASHBOARD_URL=http://$dashboard" >> "$GITHUB_ENV"
 
       - name: Wait for API and dashboard readiness
         shell: bash
@@ -619,8 +643,8 @@ jobs:
             echo "$name did not become ready" >&2
             return 1
           }
-          wait_for_url "AgentLoop API" "http://127.0.0.1:8000/readyz"
-          wait_for_url "AgentLoop dashboard" "http://127.0.0.1:8501/_stcore/health"
+          wait_for_url "AgentLoop API" "$AGENTLOOP_API_URL/readyz"
+          wait_for_url "AgentLoop dashboard" "$DASHBOARD_URL/_stcore/health"
 
       - name: Verify Python version and runtime filesystem posture
         shell: bash
@@ -646,8 +670,6 @@ jobs:
           fi
 
       - name: Verify API trace round-trip
-        env:
-          AGENTLOOP_API_URL: http://127.0.0.1:8000
         run: python3 scripts/smoke_api.py
 
       - name: Verify dashboard database connectivity
@@ -892,8 +914,8 @@ jobs:
 
       - name: Start the API and dashboard from the ARM64 image
         run: |
-          docker run --detach --name agentloop-api --publish 127.0.0.1:8000:8000 agentloop:arm64
-          docker run --detach --name agentloop-dashboard --publish 127.0.0.1:8501:8501 agentloop:arm64 \
+          docker run --detach --name agentloop-api --publish 127.0.0.1::8000 agentloop:arm64
+          docker run --detach --name agentloop-dashboard --publish 127.0.0.1::8501 agentloop:arm64 \
             streamlit run dashboard/app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
 
       - name: Verify API round-trip and dashboard health
@@ -909,9 +931,12 @@ jobs:
             echo "$1 did not become ready" >&2
             return 1
           }
-          wait_for_url http://127.0.0.1:8000/readyz
-          wait_for_url http://127.0.0.1:8501/_stcore/health
-          AGENTLOOP_API_URL=http://127.0.0.1:8000 python3 scripts/smoke_api.py
+          api="$(docker port agentloop-api 8000/tcp)"
+          dashboard="$(docker port agentloop-dashboard 8501/tcp)"
+          [[ "$api" =~ ^127\.0\.0\.1:[0-9]+$ && "$dashboard" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          wait_for_url "http://$api/readyz"
+          wait_for_url "http://$dashboard/_stcore/health"
+          AGENTLOOP_API_URL="http://$api" python3 scripts/smoke_api.py
 
       - name: Show container logs on failure
         if: failure()
@@ -948,12 +973,15 @@ jobs:
         shell: bash
         run: |
           if ! command -v kind > /dev/null; then
-            go install sigs.k8s.io/kind@v0.27.0
+            go install sigs.k8s.io/kind@v0.33.0
             echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
             export PATH="$(go env GOPATH)/bin:$PATH"
           fi
           kind version
-          kind create cluster --name agentloop --wait 180s
+          # Pin the kind v0.33.0 default image across mirrors, including on
+          # runners where Docker Hub has exhausted its anonymous pull quota.
+          node="$(.github/scripts/pull-official-image.sh kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5)"
+          kind create cluster --name agentloop --image "$node" --wait 180s
           kind load docker-image agentloop:ci agentloop-postgres:ci --name agentloop
 
       - name: Apply the manifests with CI settings
@@ -994,15 +1022,25 @@ jobs:
       - name: Verify the API through its Service
         shell: bash
         run: |
-          kubectl -n agentloop port-forward service/agentloop-api 8000:8000 > "$RUNNER_TEMP/port-forward.log" 2>&1 &
+          log="$RUNNER_TEMP/port-forward.log"
+          : > "$log"
+          kubectl -n agentloop port-forward --address 127.0.0.1 service/agentloop-api :8000 > "$log" 2>&1 &
+          forward_pid=$!
+          trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8000/readyz > /dev/null; then
+            if ! kill -0 "$forward_pid" 2>/dev/null; then
               break
+            fi
+            address="$(sed -nE 's/^Forwarding from (127\.0\.0\.1:[0-9]+) -> .*/\1/p' "$log")"
+            if [[ -n "$address" ]] && curl --max-time 3 --fail --silent "http://$address/readyz" > /dev/null; then
+              AGENTLOOP_API_URL="http://$address" python3 scripts/smoke_api.py
+              test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://$address/docs")" = 404
+              exit 0
             fi
             sleep 2
           done
-          AGENTLOOP_API_URL=http://127.0.0.1:8000 python3 scripts/smoke_api.py
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8000/docs)" = 404
+          cat "$log" >&2
+          exit 1
 
       - name: Verify the dashboard and container hardening
         shell: bash

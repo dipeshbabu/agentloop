@@ -167,7 +167,8 @@ norecursedirs = [
 ]
 
 [tool.uv]
-required-version = ">=0.11.8,<0.14"
+# Dependabot supplies its own uv. CI and release builds pin their toolchain separately.
+required-version = ">=0.11.8"
 # Security floors and Python-specific binary compatibility requirements.
 constraint-dependencies = [
   "urllib3>=2.8.0",
