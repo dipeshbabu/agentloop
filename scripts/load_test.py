@@ -18,7 +18,6 @@ import argparse
 import http.client
 import json
 import os
-import socket
 import statistics
 import subprocess  # nosec B404 - starts and stops its own uvicorn server with fixed argv
 import sys
@@ -32,15 +31,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from benchmark_scale import _trace  # noqa: E402
+from ci_loopback import wait_for_loopback  # noqa: E402
 
 PROJECT = "load"
 PURGED_PROJECT = "expired"
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 class Recorder:
@@ -119,21 +113,6 @@ def _purger(store, recorder, result: dict) -> None:
     recorder.record("purge", time.perf_counter() - started, error)
 
 
-def _wait_for_server(port: int, server: subprocess.Popen, timeout: float = 60) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if server.poll() is not None:
-            raise RuntimeError(f"server exited with code {server.returncode}")
-        try:
-            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
-            conn.request("GET", "/health")
-            if conn.getresponse().status == 200:
-                return
-        except OSError:
-            time.sleep(0.2)
-    raise RuntimeError("server did not become healthy")
-
-
 def _stop_server(server: subprocess.Popen) -> None:
     """Stop uvicorn and its worker processes."""
     if os.name == "nt":
@@ -185,29 +164,31 @@ def main() -> int:
         store.save_trace(_trace(index), project_id=PURGED_PROJECT)
     bodies = [json.dumps(_trace(index).to_dict()) for index in range(20)]
 
-    port = _free_port()
-    server = subprocess.Popen(  # noqa: S603  # nosec B603 - fixed uvicorn argv via sys.executable
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "agentloop.server:app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--workers",
-            str(args.workers),
-            "--log-level",
-            "warning",
-        ],
-        cwd=ROOT,
-        env=env,
-    )
+    log_path = workdir / "uvicorn.log"
+    with log_path.open("wb") as log:
+        server = subprocess.Popen(  # noqa: S603  # nosec B603 - fixed uvicorn argv via sys.executable
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "agentloop.server:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "0",
+                "--workers",
+                str(args.workers),
+                "--no-use-colors",
+                "--no-access-log",
+            ],
+            cwd=ROOT,
+            env=env,
+            stderr=log,
+        )
     recorder = Recorder()
     purge_result: dict = {}
     try:
-        _wait_for_server(port, server)
+        port = wait_for_loopback(server, log_path, timeout=60)
         stop = threading.Event()
         threads = [
             threading.Thread(target=_uploader, args=(port, key, stop, recorder, bodies))

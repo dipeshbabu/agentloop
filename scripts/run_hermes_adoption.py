@@ -6,13 +6,15 @@ import argparse
 import json
 import os
 import shutil
-import socket
 import subprocess  # nosec B404 - owned pinned runtime and fixed CLI commands
 import sys
-import time
-from http.client import HTTPException
 from pathlib import Path
 from urllib.request import Request, urlopen
+
+if __package__:
+    from .ci_loopback import wait_for_loopback
+else:
+    from ci_loopback import wait_for_loopback
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -58,11 +60,9 @@ def run(args):
     shutil.copyfile(ROOT / "pyproject.toml", source)
     tasks = args.out / "tasks.json"
     shutil.copyfile(ROOT / "examples/hermes_repository_tasks.json", tasks)
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
     environment = {**os.environ, "LD_LIBRARY_PATH": str(Path(runtime["server"]).parent)}
-    with (args.out / "model-server.log").open("w", encoding="utf-8") as log:
+    log_path = args.out / "model-server.log"
+    with log_path.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(  # nosec B603 - checksum-verified owned llama.cpp executable
             [
                 runtime["server"],
@@ -71,7 +71,7 @@ def run(args):
                 "--host",
                 "127.0.0.1",
                 "--port",
-                str(port),
+                "0",
                 "--ctx-size",
                 "65536",
                 "--parallel",
@@ -89,21 +89,7 @@ def run(args):
             start_new_session=True,
         )
         try:
-            ready = False
-            for _ in range(120):
-                try:
-                    with urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as response:  # nosec B310 - owned loopback readiness
-                        ready = response.status == 200
-                except (OSError, HTTPException):
-                    # Covers URLError, timeouts and resets while the server loads.
-                    pass
-                if ready:
-                    break
-                if process.poll() is not None:
-                    raise RuntimeError("Local inference server exited before readiness")
-                time.sleep(1)
-            if not ready:
-                raise RuntimeError("Local inference server did not become ready")
+            port = wait_for_loopback(process, log_path, timeout=120)
             # One declared warm-up, outside every measured task attempt.
             request = Request(
                 f"http://127.0.0.1:{port}/v1/chat/completions",
