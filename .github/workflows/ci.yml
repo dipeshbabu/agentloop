@@ -722,15 +722,47 @@ jobs:
       - name: Validate production Compose configuration without rendering secrets
         run: docker compose config --quiet
 
+      - name: Use Docker-assigned loopback ports for the smoke test
+        shell: bash
+        run: |
+          # Replace all three production bindings. Docker reserves the ports
+          # atomically at startup, even when the runner already serves 80 or 443.
+          override="$RUNNER_TEMP/ci-ports.yml"
+          cat > "$override" <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - {target: 80, host_ip: 127.0.0.1}
+                - {target: 443, host_ip: 127.0.0.1}
+                - {target: 443, host_ip: 127.0.0.1, protocol: udp}
+          YAML
+          echo "COMPOSE_FILE=$COMPOSE_FILE:$override" >> "$GITHUB_ENV"
+
       - name: Start production stack
-        run: docker compose up --detach
+        shell: bash
+        run: |
+          docker compose up --detach
+          http="$(docker compose port caddy 80)"
+          https="$(docker compose port caddy 443)"
+          quic="$(docker compose port --protocol udp caddy 443)"
+          for binding in "$http" "$https" "$quic"; do
+            if ! [[ "$binding" =~ ^127\.0\.0\.1:[0-9]+$ && "${binding##*:}" -gt 1023 ]]; then
+              echo "Expected a Docker-assigned loopback port for Caddy, got '$binding'" >&2
+              exit 1
+            fi
+          done
+          {
+            echo "HTTP_API_URL=http://api.localhost:${http##*:}"
+            echo "AGENTLOOP_API_URL=https://api.localhost:${https##*:}"
+            echo "DASHBOARD_URL=https://dashboard.localhost:${https##*:}"
+          } >> "$GITHUB_ENV"
 
       - name: Wait for HTTPS through Caddy
         shell: bash
         run: |
           for attempt in $(seq 1 60); do
             if docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > caddy-root.crt 2>/dev/null \
-              && curl --fail --silent --show-error --cacert caddy-root.crt https://api.localhost/readyz > /dev/null; then
+              && curl --fail --silent --show-error --cacert caddy-root.crt "$AGENTLOOP_API_URL/readyz" > /dev/null; then
               exit 0
             fi
             sleep 3
@@ -741,16 +773,16 @@ jobs:
       - name: Verify the API over HTTPS
         shell: bash
         run: |
-          SSL_CERT_FILE="$PWD/caddy-root.crt" AGENTLOOP_API_URL=https://api.localhost python3 scripts/smoke_api.py
-          status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://api.localhost/v1/health)"
+          SSL_CERT_FILE="$PWD/caddy-root.crt" python3 scripts/smoke_api.py
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$HTTP_API_URL/v1/health")"
           test "$status" = 308
           head -c 17000000 /dev/zero | tr '\0' 'a' > oversized.json
           status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt \
-            --header 'Content-Type: application/json' --data-binary @oversized.json https://api.localhost/v1/traces)"
+            --header 'Content-Type: application/json' --data-binary @oversized.json "$AGENTLOOP_API_URL/v1/traces")"
           test "$status" = 413
-          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt https://api.localhost/docs)"
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt "$AGENTLOOP_API_URL/docs")"
           test "$status" = 404
-          headers="$(curl --silent --show-error --dump-header - --output /dev/null --cacert caddy-root.crt https://api.localhost/v1/health)"
+          headers="$(curl --silent --show-error --dump-header - --output /dev/null --cacert caddy-root.crt "$AGENTLOOP_API_URL/v1/health")"
           grep -qi '^cache-control: no-store' <<< "$headers"
           grep -qi '^referrer-policy: no-referrer' <<< "$headers"
 
@@ -758,38 +790,38 @@ jobs:
         shell: bash
         run: |
           test "$(docker compose exec -T dashboard printenv AGENTLOOP_DASHBOARD_REQUIRE_KEY)" = true
-          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt https://dashboard.localhost/)"
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt "$DASHBOARD_URL/")"
           test "$status" = 401
           status="$(curl --silent --output /dev/null --write-out '%{http_code}' --cacert caddy-root.crt \
-            --user "operator:wrong-password" https://dashboard.localhost/)"
+            --user "operator:wrong-password" "$DASHBOARD_URL/")"
           test "$status" = 401
           for attempt in $(seq 1 40); do
             if curl --fail --silent --output /dev/null --cacert caddy-root.crt \
-              --user "operator:$DASHBOARD_PASSWORD" https://dashboard.localhost/_stcore/health; then
+              --user "operator:$DASHBOARD_PASSWORD" "$DASHBOARD_URL/_stcore/health"; then
               break
             fi
             sleep 3
           done
           curl --fail --silent --output /dev/null --cacert caddy-root.crt \
-            --user "operator:$DASHBOARD_PASSWORD" https://dashboard.localhost/
+            --user "operator:$DASHBOARD_PASSWORD" "$DASHBOARD_URL/"
 
       - name: Verify trace deletion and the retention service
         shell: bash
         run: |
           api() { curl --silent --show-error --cacert caddy-root.crt "$@"; }
-          key="$(api --fail -X POST https://api.localhost/v1/api-keys \
+          key="$(api --fail -X POST "$AGENTLOOP_API_URL/v1/api-keys" \
             -H "X-AgentLoop-Admin-Key: $AGENTLOOP_ADMIN_API_KEY" -H 'Content-Type: application/json' \
             -d '{"project_id": "retention-check", "name": "ci"}' \
             | python3 -c 'import json, sys; print(json.load(sys.stdin)["api_key"])')"
           echo "::add-mask::$key"
-          api --fail -X POST https://api.localhost/v1/traces -H "X-AgentLoop-Key: $key" \
+          api --fail -X POST "$AGENTLOOP_API_URL/v1/traces" -H "X-AgentLoop-Key: $key" \
             -H 'Content-Type: application/json' \
             -d '{"name": "delete-me", "run_id": "ci-delete-me", "metadata": {}, "events": []}' > /dev/null
           status="$(api --output /dev/null --write-out '%{http_code}' -X DELETE \
-            https://api.localhost/v1/traces/ci-delete-me -H "X-AgentLoop-Key: $key")"
+            "$AGENTLOOP_API_URL/v1/traces/ci-delete-me" -H "X-AgentLoop-Key: $key")"
           test "$status" = 200
           status="$(api --output /dev/null --write-out '%{http_code}' \
-            https://api.localhost/v1/traces/ci-delete-me/report -H "X-AgentLoop-Key: $key")"
+            "$AGENTLOOP_API_URL/v1/traces/ci-delete-me/report" -H "X-AgentLoop-Key: $key")"
           test "$status" = 404
           for attempt in $(seq 1 20); do
             if docker compose logs retention | grep -q "older than 365 days in all projects"; then
@@ -806,7 +838,7 @@ jobs:
           # Dashboard and retention settings live on their own services; pass the
           # stack's values so the check judges the deployment as a whole.
           docker compose exec -T \
-            -e AGENTLOOP_API_URL=https://api.localhost \
+            -e AGENTLOOP_API_URL="$AGENTLOOP_API_URL" \
             -e AGENTLOOP_DASHBOARD_REQUIRE_KEY="$(docker compose exec -T dashboard printenv AGENTLOOP_DASHBOARD_REQUIRE_KEY)" \
             -e AGENTLOOP_RETENTION_DAYS="$(docker compose exec -T retention printenv AGENTLOOP_RETENTION_DAYS)" \
             api agentloop production-check --no-check-api
@@ -814,9 +846,11 @@ jobs:
       - name: Verify only the proxy is published
         shell: bash
         run: |
-          for port in 8000 8501 5432; do
-            if curl --silent --max-time 3 "http://127.0.0.1:$port/" > /dev/null; then
-              echo "Port $port must not be published on the host" >&2
+          for service in api dashboard db retention; do
+            container="$(docker compose ps -q "$service")"
+            bindings="$(docker port "$container")"
+            if [[ -n "$bindings" ]]; then
+              echo "$service unexpectedly published ports on the host" >&2
               exit 1
             fi
           done
