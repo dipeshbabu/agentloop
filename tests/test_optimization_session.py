@@ -77,7 +77,9 @@ def test_the_installed_command_takes_a_real_finding_to_a_verified_verdict(finish
     assert "+@functools.lru_cache(maxsize=128)" in data["candidates"]["c1"]["diff"]
     acceptance = data["acceptance"]
     assert acceptance["verdict"] == "accepted"
-    assert acceptance["effect"]["interval"]["lower"] >= 20.0
+    # Each input contains five calls to two distinct lookups. Only misses advance the clock.
+    interval = acceptance["effect"]["interval"]
+    assert interval["lower"] == interval["upper"] == 60.0
     assert acceptance["effect"]["interval"]["task_count"] == 6
     assert data["planned_attempts"]["held_out"] == 2 * 6 * 2
     assert data["candidates"]["c1"]["rollback"]
@@ -586,7 +588,7 @@ def test_a_verifier_needed_only_on_held_out_tasks_is_detected_but_rejected(tmp_p
     # Safe removal: held-out quality drops, so equal digests and a large speedup don't count.
     assert result["verdict"] == "rejected" and result["recommendation"] == []
     assert "below the required 1" in result["reason"]
-    assert result["acceptance"]["effect"]["interval"]["lower"] > 50  # it really was faster
+    assert result["acceptance"]["effect"]["interval"]["lower"] == pytest.approx(100 * 50 / 51)
 
 
 def test_a_stage_the_config_does_not_declare_abstains(tmp_path):

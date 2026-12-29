@@ -246,7 +246,7 @@ def test_mcp_session_tools_stay_inside_the_root(tmp_path):
     assert "relative" in text(absolute)
 
 
-def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
+def _blocking_session(tmp_path):
     launched = tmp_path / "runner-launched"
     config = build(
         tmp_path,
@@ -256,6 +256,18 @@ def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
             f"from pathlib import Path; import time; Path({str(launched)!r}).touch(); time.sleep(60)",
         ],
     )
+    return config, launched
+
+
+def _wait_for_runner(launched, worker):
+    deadline = time.monotonic() + 60
+    while not launched.is_file() and worker.is_alive() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert launched.is_file(), "the runner must launch before testing cancellation"
+
+
+def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
+    config, launched = _blocking_session(tmp_path)
     server = Server(tmp_path, allow_execution=True, timeout_s=600)
     plan = call(server, "session_plan", {"config": config.name, "out": "out"})
     approval = plan["result"]["structuredContent"]["result"]["plan_id"]
@@ -267,13 +279,12 @@ def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
 
     worker = threading.Thread(target=run)
     worker.start()
-    deadline = time.monotonic() + 60
-    while not launched.is_file() and worker.is_alive() and time.monotonic() < deadline:
-        time.sleep(0.05)
-    server.handle({"jsonrpc": "2.0", "method": "notifications/cancelled",
-                   "params": {"requestId": 7}})  # fmt: skip
-    worker.join(120)
-    assert launched.is_file(), "the runner must launch before testing cancellation"
+    try:
+        _wait_for_runner(launched, worker)
+    finally:
+        server.handle({"jsonrpc": "2.0", "method": "notifications/cancelled",
+                       "params": {"requestId": 7}})  # fmt: skip
+        worker.join(120)
     assert not worker.is_alive() and outcome["response"] is None
     deadline = time.monotonic() + 60
     status = session_status(tmp_path / "out")
@@ -286,12 +297,21 @@ def test_mcp_cancellation_stops_a_session_and_answers_nothing(tmp_path):
 
 
 def test_a_baseline_cancelled_midway_is_interrupted_and_resumable(tmp_path):
-    config = build(tmp_path, runner=["{python}", "-c", "import time; time.sleep(60)"])
+    config, launched = _blocking_session(tmp_path)
     cancel = threading.Event()
-    threading.Timer(1.0, cancel.set).start()
-    started = time.monotonic()
-    result = run_session(config, tmp_path / "out", cancel=cancel)
-    assert result["status"] == "interrupted" and time.monotonic() - started < 30
+    result = {}
+
+    def run():
+        result.update(run_session(config, tmp_path / "out", cancel=cancel))
+
+    worker = threading.Thread(target=run)
+    worker.start()
+    try:
+        _wait_for_runner(launched, worker)
+    finally:
+        cancel.set()
+        worker.join(30)
+    assert not worker.is_alive() and result["status"] == "interrupted"
     status = session_status(tmp_path / "out")
     assert status["state"] == "frozen" and status["interrupted"] == "cancelled"
     assert review_session(tmp_path / "out")["verified_improvement"] is False

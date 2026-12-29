@@ -1,8 +1,7 @@
 """A minimally instrumented agent and session config for optimization-session tests.
 
-The agent repeats a slow, pure lookup inside each task. Nothing in it was
-written for AgentLoop's optimizer: one ``@traceable`` decorator, and a runner
-that speaks the guided runner protocol.
+Each task repeats a pure lookup. The generated runner uses a synthetic
+clock so the cache and verifier fixtures charge only work actually executed.
 """
 
 from __future__ import annotations
@@ -13,11 +12,33 @@ from pathlib import Path
 
 import agentloop
 
+# Imported only inside a fresh fixture process. Redirect the tracer's clock
+# locally so subprocess deadlines and the session budget still use real time.
+FIXTURE_CLOCK = '''"""A deterministic service clock for the test agent."""
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from agentloop import tracer
+
+_start = datetime.now(timezone.utc)
+_elapsed_ms = 0
+
+
+def advance(milliseconds):
+    global _elapsed_ms
+    trace = tracer.current_trace()
+    trace.metadata.update(synthetic=True, timing_basis="fixture_clock")
+    _elapsed_ms += milliseconds
+
+
+tracer.time = SimpleNamespace(perf_counter=lambda: _elapsed_ms / 1000)
+tracer.utc_now_iso = lambda: (_start + timedelta(milliseconds=_elapsed_ms)).isoformat()
+'''
+
 AGENT = '''"""Answers questions about capitals."""
 
-import time
-
 from agentloop.decorators import traceable
+from fixture_clock import advance
 
 CAPITALS = {
     "france": "Paris", "japan": "Tokyo", "peru": "Lima", "kenya": "Nairobi",
@@ -27,11 +48,8 @@ CAPITALS = {
 
 @traceable(capture_source=True)
 def lookup(country):
-    time.sleep(DELAY)
+    advance(40)
     return CAPITALS[country]
-
-
-DELAY = 0.04
 
 
 def answer(countries):
@@ -82,10 +100,10 @@ VERIFYING_AGENT = '''"""Drafts an answer from a table, then checks it with a slo
 
 import json
 import pathlib
-import time
 
 from agentloop.content_fingerprints import record_content
 from agentloop.tracer import trace_model_call
+from fixture_clock import advance
 
 STAGES = json.loads((pathlib.Path(__file__).parent / "agent.json").read_text())["stages"]
 TRUTH = {
@@ -97,13 +115,14 @@ DRAFTS = dict(TRUTH)  # DRAFT_ERRORS
 
 def verify(draft, countries):
     with trace_model_call("verify_answer", model="checker"):
-        time.sleep(0.05)
+        advance(50)
         checked = ", ".join(TRUTH[country] for country in countries)
         record_content(input=draft, output=checked)
     return checked
 
 
 def answer(countries):
+    advance(1)
     draft = ", ".join(DRAFTS[country] for country in countries)
     return verify(draft, countries) if STAGES["verify"] else draft
 '''
@@ -257,6 +276,7 @@ def build(root: Path, *, agent: str = AGENT, files: dict[str, str] | None = None
     repo = root / "repo"
     (repo / "app").mkdir(parents=True)
     (repo / "app/agent.py").write_text(agent, encoding="utf-8", newline="\n")
+    (repo / "app/fixture_clock.py").write_text(FIXTURE_CLOCK, encoding="utf-8", newline="\n")
     for name, text in (files or {}).items():
         (repo / name).write_text(text, encoding="utf-8", newline="\n")
     (repo / "runner.py").write_text(RUNNER, encoding="utf-8", newline="\n")

@@ -26,7 +26,13 @@ def test_pilot_discovers_baseline_focus_and_retains_control_after_rejection(tmp_
             (capture / "capture.json").write_text('{"runs":[]}', encoding="utf-8")
 
     monkeypatch.setattr(adoption, "cli", cli)
-    monkeypatch.setattr(adoption.subprocess, "Popen", lambda *_a, **_kw: object())
+
+    def launch(arguments, **kwargs):
+        assert arguments[arguments.index("--port") + 1] == "0"
+        return object()
+
+    monkeypatch.setattr(adoption.subprocess, "Popen", launch)
+    monkeypatch.setattr(adoption, "wait_for_loopback", lambda *_a, **_kw: 41882)
     monkeypatch.setattr(adoption, "urlopen", lambda *_a, **_kw: LocalResponse(b"{}"))
     monkeypatch.setattr(improvement, "_stop_process", lambda _process: None)
     monkeypatch.setattr(

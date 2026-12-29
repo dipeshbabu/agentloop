@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import threading
-import time
 
 import pytest
 from test_offline_policy import fixture, logged, protocol_and_policy
@@ -258,23 +257,27 @@ def test_included_text_is_marked_untrusted_and_changes_nothing(workspace):
 
 def test_slow_tools_time_out(workspace):
     server = ready(workspace, timeout_s=0.2)
+    release = threading.Event()
 
     def slow(args):
-        time.sleep(1)
+        assert release.wait(15)
         return {}
 
     server.tools["list_traces"]["handler"] = slow
-    result = call(server, "list_traces")
+    try:
+        result = call(server, "list_traces")
+    finally:
+        release.set()
     assert result["isError"] is True and "timed out" in result["content"][0]["text"]
 
 
 def test_cancelled_requests_return_no_result(workspace):
     server = ready(workspace)
-    started = threading.Event()
+    started, release = threading.Event(), threading.Event()
 
     def slow(args):
         started.set()
-        time.sleep(0.3)
+        assert release.wait(15)
         return {"value": 1}
 
     server.tools["list_traces"]["handler"] = slow
@@ -288,11 +291,15 @@ def test_cancelled_requests_return_no_result(workspace):
         )
     )  # fmt: skip
     worker.start()
-    started.wait(2)
-    server.handle(
-        {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 9}}
-    )
-    worker.join(5)
+    try:
+        assert started.wait(5)
+        server.handle(
+            {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 9}}
+        )
+        worker.join(5)
+        assert not worker.is_alive()
+    finally:
+        release.set()
     # The MCP specification: a cancelled request gets no response.
     assert holder["r"] is None
 
@@ -312,17 +319,25 @@ class _ScriptedReader:
 
 class _Collector:
     def __init__(self):
-        self.lines, self.lock = [], threading.Lock()
+        self.lines, self.written = [], threading.Condition()
 
     def write(self, text):
-        with self.lock:
+        with self.written:
             self.lines.append(text)
+            self.written.notify_all()
 
     def flush(self):
         pass
 
     def responses(self):
-        return [json.loads(line) for line in "".join(self.lines).splitlines()]
+        with self.written:
+            return [json.loads(line) for line in "".join(self.lines).splitlines()]
+
+    def wait_for_response(self, identity):
+        with self.written:
+            return self.written.wait_for(
+                lambda: any(row.get("id") == identity for row in self.responses()), timeout=5
+            )
 
 
 def _init(identity=0):
@@ -340,11 +355,10 @@ def test_serve_reads_cancellation_while_a_call_runs(workspace):
 
     def slow(args):
         started.set()
-        release.wait(5)
+        assert release.wait(15)
         return {"value": 1}
 
     server.tools["list_traces"]["handler"] = slow
-    cancelled = threading.Event()
     reader = _ScriptedReader([
         (None, _init()),
         (None, _tool(7)),
@@ -354,19 +368,15 @@ def test_serve_reads_cancellation_while_a_call_runs(workspace):
     ])  # fmt: skip
     out = _Collector()
 
-    def run():
-        server.serve(reader, out)
-        cancelled.set()
-
-    thread = threading.Thread(target=run)
+    thread = threading.Thread(target=server.serve, args=(reader, out))
     thread.start()
-    # ping is answered while the tool call is still running.
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline and not any(r.get("id") == 8 for r in out.responses()):
-        time.sleep(0.01)
-    assert any(r.get("id") == 8 for r in out.responses())
-    release.set()
-    thread.join(10)
+    try:
+        # The server must answer the ping even while the tool is blocked.
+        assert out.wait_for_response(8)
+    finally:
+        release.set()
+        thread.join(10)
+    assert not thread.is_alive()
     ids = [r.get("id") for r in out.responses()]
     assert 7 not in ids and ids.count(0) == 1 and ids.count(8) == 1
 
