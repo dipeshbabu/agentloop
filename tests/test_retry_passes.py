@@ -195,6 +195,7 @@ def test_proposal_never_stops_a_completed_run():
     )
     assert result["status"] == "candidate"
     assert result["limits"]["max_retries_per_step"] == 2
+    assert result["limits"]["oscillation_repeats"] == LoopLimits.oscillation_repeats
     assert result["would_stop"] == [0]
     assert result["mode"] == "shadow"
 
@@ -217,6 +218,7 @@ def test_oscillation_limit_admits_completed_runs():
     )
     assert result["status"] == "candidate"
     assert result["limits"]["oscillation_period"] == 2
+    assert result["limits"]["max_retries_per_step"] is None
     assert result["limits"]["oscillation_repeats"] == 4
     assert replay_limits(LoopLimits(**result["limits"]), finished) == {"stopped": False}
     assert result["would_stop"] == [0]
