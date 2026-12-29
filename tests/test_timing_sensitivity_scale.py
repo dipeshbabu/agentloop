@@ -83,7 +83,7 @@ def test_operations_beyond_the_cap_are_reported_not_estimated():
         timing_sensitivity(trace, max_simulations=-1)
 
 
-def test_large_traces_finish_quickly():
+def test_large_traces_bound_simulation_work(monkeypatch):
     trace = AgentTrace(name="wide", run_id="run")
     trace.add_event(
         AgentEvent(event_id="root", run_id="run", event_type="model_call", name="agent",
@@ -98,8 +98,20 @@ def test_large_traces_finish_quickly():
                 metadata={"depends_on": [f"t{index - 1}"] if index else []},
             )
         )  # fmt: skip
-    started = time.perf_counter()
+    # Count actual model runs independently of the summary. Use the same
+    # CPU budget even when a shared runner pauses this thread.
+    calls = 0
+    original = module._Model.run
+
+    def counted_run(self, durations):
+        nonlocal calls
+        calls += 1
+        return original(self, durations)
+
+    monkeypatch.setattr(module._Model, "run", counted_run)
+    started = time.thread_time()
     result = timing_sensitivity(trace)
     assert result["status"] == "available"
     assert result["simulations"]["simulated"] == 64
-    assert time.perf_counter() - started < 10  # about 22 s before this change
+    assert calls == 1 + 2 * 64  # baseline, then removal and scaling for every selected leaf
+    assert time.thread_time() - started < 10

@@ -41,8 +41,9 @@ def test_sample_reports_values_or_reasons():
 
 def test_resource_span_records_cpu_and_memory():
     with trace_agent("work") as trace, resource_span("crunch", metadata={"stage": "x"}):
-        deadline = time.process_time() + 0.05
-        while time.process_time() < deadline:
+        # Other process threads cannot satisfy the workload's CPU target.
+        deadline = time.thread_time() + 0.05
+        while time.thread_time() < deadline:
             sum(range(1000))
     event = trace.events[0]
     system = event.metadata[SYSTEM_KEY]
@@ -119,16 +120,17 @@ def test_subprocess_timeout_and_start_failure_are_recorded():
         run_subprocess("python -c 1")
 
 
-def test_stream_timer_measures_first_token():
+def test_stream_timer_measures_first_token(monkeypatch):
+    ticks = iter((0, 20_000_000, 24_000_000, 27_000_000))
+    monkeypatch.setattr(system_telemetry, "time", SimpleNamespace(monotonic_ns=ticks.__next__))
     timer = StreamTimer()
-    time.sleep(0.02)
     timer.token()
     timer.token()
     timer.finish()
     value = timer.metadata()[INFERENCE_KEY]
-    assert value["time_to_first_token_ms"] >= 15
+    assert value["time_to_first_token_ms"] == 20
     assert value["chunks"] == 2 and value["stream_complete"] is True
-    assert value["total_ms"] >= value["time_to_first_token_ms"]
+    assert value["total_ms"] == 27
 
 
 def test_incomplete_stream_reports_missing_values():
@@ -158,19 +160,19 @@ def test_cached_tokens_are_read_only_when_reported(usage, expected):
 
 @pytest.mark.parametrize("work_ms", [0, 20])
 def test_collector_overhead_is_small(work_ms):
-    """Short and long tasks: sampling costs well under a millisecond per span."""
+    """Check collector CPU cost independently of how late the sleeping task wakes."""
 
     def task():
         if work_ms:
             time.sleep(work_ms / 1000)
 
     def run(wrapper, count=50):
-        start = time.perf_counter()
+        start = time.thread_time()
         with trace_agent("overhead"):
             for _ in range(count):
                 with wrapper("t"):
                     task()
-        return (time.perf_counter() - start) / count
+        return (time.thread_time() - start) / count
 
     plain = run(trace_tool_call)
     measured = run(resource_span)

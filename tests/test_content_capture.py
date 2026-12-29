@@ -315,10 +315,11 @@ def test_digests_are_not_comparable_across_traces_or_after_rotation():
 
 def test_capture_overhead_is_small():
     def timed(capture):
-        start = time.perf_counter()
+        # Charge work on the capturing thread, excluding runner scheduling stalls.
+        start = time.thread_time()
         for _ in range(20):
             run(capture=capture)
-        return (time.perf_counter() - start) / 20
+        return (time.thread_time() - start) / 20
 
     timed(True)  # warm up
     off = min(timed(False) for _ in range(3))

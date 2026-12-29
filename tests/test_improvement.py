@@ -19,6 +19,7 @@ from agentloop.improvement import (
 )
 
 WORKER = """import json,sys,time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from agentloop.tracer import AgentTrace
 from agentloop.events import AgentEvent
@@ -28,9 +29,15 @@ if mode == "timeout":
     time.sleep(60)
 if mode == "missing":
     raise SystemExit(0)
-trace=AgentTrace("owned test worker",metadata={"synthetic":True,"output":request["input"] if mode != "wrong" else "wrong"})
-time.sleep(0.05 if mode == "baseline" else 0.001)
-trace.finish()
+elapsed_ms = 50 if mode == "baseline" else 1
+end = datetime.now(timezone.utc)
+trace = AgentTrace(
+    "owned test worker",
+    metadata={"synthetic": True, "output": request["input"] if mode != "wrong" else "wrong"},
+    started_at=(end - timedelta(milliseconds=elapsed_ms)).isoformat(),
+    ended_at=end.isoformat(),
+    elapsed_ms=elapsed_ms,
+)
 if mode == "baseline":
     trace.add_event(AgentEvent(event_id="retry",run_id=trace.run_id,event_type="retry",name="repair_format",started_at=trace.started_at,ended_at=trace.ended_at,duration_ms=trace.elapsed_ms,metadata={"retry_reason":"invalid_output_schema"}))
 trace.export_json(request["trace_path"])
@@ -609,15 +616,22 @@ def test_cli_accepts_repeated_control_arguments(tmp_path, workload):
     assert (tmp_path / "paired/control/capture.json").is_file()
 
 
-NOISY = """import json,sys,time
+NOISY = """import json,sys
+from datetime import datetime, timedelta, timezone
 from agentloop.tracer import AgentTrace
 request=json.loads(sys.stdin.readline())
-delays={0:0.12,1:0.12,2:0.12,3:0.12}
-fast={0:0.02,1:0.02,2:0.02,3:0.2}
-index={"first":0,"second":2}[request["task_id"]]+request["repetition"]
-trace=AgentTrace("noisy worker",metadata={"synthetic":True,"output":request["input"]})
-time.sleep((fast if sys.argv[1]=="candidate" else delays)[index])
-trace.finish()
+elapsed_ms = 120
+if sys.argv[1] == "candidate":
+    outlier = (request["task_id"], request["repetition"]) == ("second", 1)
+    elapsed_ms = 200 if outlier else 20
+end = datetime.now(timezone.utc)
+trace = AgentTrace(
+    "noisy worker",
+    metadata={"synthetic": True, "output": request["input"]},
+    started_at=(end - timedelta(milliseconds=elapsed_ms)).isoformat(),
+    ended_at=end.isoformat(),
+    elapsed_ms=elapsed_ms,
+)
 trace.export_json(request["trace_path"])
 """
 
